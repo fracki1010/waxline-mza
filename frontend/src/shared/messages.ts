@@ -74,6 +74,7 @@ export const messages = {
   cancelForm: "Cancelar",
   saved: "Cambios guardados.",
   overlapError: "Ese empleado ya tiene una cita en ese horario.",
+  changedElsewhereError: "Este registro cambió en otro equipo. Revíselo y vuelva a cargarlo.",
   endBeforeStartError: "La hora de fin debe ser posterior a la de inicio.",
   otherDayError: "La cita debe quedar dentro del día elegido.",
   unknownServiceError: "El servicio elegido no está disponible.",

@@ -5,6 +5,7 @@ import { outbox } from "../../shared/outbox";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useOutbox } from "../../shared/useOutbox";
 import { summarize } from "./useQueue";
+import { refusalText } from "../../shared/refusalText";
 
 // Pending and refused changes made on this device. A refused change stays until staff resend or discard it.
 export function OutboxScreen() {
@@ -41,7 +42,7 @@ export function OutboxScreen() {
             <span className="queue-summary">{summarize(entry)}</span>
             <span className="queue-state">
               {entry.status === "rejected"
-                ? `${messages.queueRejected}: ${entry.rejectionMessage || messages.queueRejectedFallback}`
+                ? `${messages.queueRejected}: ${refusalText(entry.rejectionCode) ?? messages.queueRejectedFallback}`
                 : messages.queuePending}
             </span>
             <button

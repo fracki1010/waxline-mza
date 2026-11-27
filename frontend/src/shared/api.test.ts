@@ -62,6 +62,13 @@ describe("apiFetch", () => {
     await expect(apiFetch("/api/x")).rejects.toBeInstanceOf(NetworkError);
   });
 
+  it("maps gateway 502, 503 and 504 to NetworkError, since the API never sends them", async () => {
+    for (const status of [502, 503, 504]) {
+      mockFetch(async () => new Response(null, { status }));
+      await expect(apiFetch("/api/x")).rejects.toBeInstanceOf(NetworkError);
+    }
+  });
+
   it("returns non-401 errors untouched", async () => {
     for (const status of [400, 403, 429, 500]) {
       mockFetch(async () => new Response(null, { status }));

@@ -45,6 +45,8 @@ export async function apiFetch(
   } catch {
     throw new NetworkError();
   }
+  // The API never sends these itself: they come from the gateway when the API cannot be reached.
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new NetworkError();
   if (res.status === 401 && options.expectSessionLoss !== false) throw new SessionLostError();
   return res;
 }

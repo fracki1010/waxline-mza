@@ -344,7 +344,8 @@ describe("sign-in", () => {
     ["server error", () => err(500, "INTERNAL_ERROR"), messages.genericError, false],
     ["forbidden origin", () => err(403, "FORBIDDEN_ORIGIN"), messages.genericError, false],
     ["unknown 429", () => err(429, "OTHER"), messages.genericError, false],
-    ["garbage body", () => new Response("<html>", { status: 502 }), messages.genericError, false],
+    ["garbage body", () => new Response("<html>", { status: 500 }), messages.genericError, false],
+    ["gateway 502", () => new Response("<html>", { status: 502 }), messages.offline, false],
     ["network failure", offline, messages.offline, false],
     ["200 without a user", () => json(200, { nope: true }), messages.genericError, false],
   ])("maps %s to its message", async (_n, handler, text, cleared) => {
