@@ -25,7 +25,7 @@ export const messages = {
   outboxVehicle: "Vehículo",
   outboxSale: "Venta",
   queueButton: "Pendientes",
-  queueRefusedTile: "revisar un cambio no aceptado",
+  queueRefusedCount: (count: string) => (count === "1" ? "1 no aceptado" : `${count} no aceptados`),
   queueTitle: "Cambios pendientes",
   queueEmpty: "No hay cambios pendientes.",
   queuePending: "Pendiente de envío",

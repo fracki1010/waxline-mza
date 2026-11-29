@@ -77,7 +77,8 @@ export function Home() {
   const [view, setView] = useState<View>("home");
   const outboxEntries = useOutbox();
   const queued = outboxEntries.filter((e) => e.status === "pending").length;
-  const refused = outboxEntries.some((e) => e.status === "rejected");
+  const refusedCount = outboxEntries.filter((e) => e.status === "rejected").length;
+  const refused = refusedCount > 0;
 
   if (view !== "home") {
     const Screen = SCREENS[view];
@@ -110,7 +111,7 @@ export function Home() {
           <HomeRow
             label={
               refused
-                ? `${messages.queueButton}: ${messages.queueRefusedTile}`
+                ? `${messages.queueButton}${queued > 0 ? ` (${queued})` : ""}: ${messages.queueRefusedCount(String(refusedCount))}`
                 : queued > 0
                   ? `${messages.queueButton} (${queued})`
                   : messages.queueButton

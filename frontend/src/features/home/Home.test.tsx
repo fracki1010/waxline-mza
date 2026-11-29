@@ -91,7 +91,12 @@ describe("Home", () => {
       await outbox.reject("a", "VALIDATION_ERROR", "Nombre inválido.");
     });
     await waitFor(() => expect(tile()).toHaveClass("queue-refused"));
-    // The colour alone is not enough: the refusal must also be said in the text.
-    expect(tile()).toHaveTextContent("revisar un cambio no aceptado");
+    // The colour alone is not enough: the refusal and its count must also be said in the text.
+    expect(tile()).toHaveTextContent("Pendientes: 1 no aceptado");
+
+    await act(async () => {
+      await outbox.enqueue({ ...base, clientId: "b", body: {} });
+    });
+    await waitFor(() => expect(tile()).toHaveTextContent("Pendientes (1): 1 no aceptado"));
   });
 });
