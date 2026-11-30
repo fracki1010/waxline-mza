@@ -73,7 +73,7 @@ export function DayView() {
       {appointments.isError && <p role="alert">{messages.genericError}</p>}
       {appointments.data?.length === 0 && <p>{messages.emptyDay}</p>}
       {cancel.isError && <p role="alert">{messages.genericError}</p>}
-      <ul>
+      <ul className="agenda">
         {queued.map((entry) => (
           <li
             key={entry.clientId}
