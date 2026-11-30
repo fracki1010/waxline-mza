@@ -98,12 +98,21 @@ ul {
   margin: 0;
   padding: 0;
 }
-/* Agenda rows: a divided list, not cards; the time leads each row. */
+/* Agenda rows: a divided list, not cards; the time leads each row in its own column. */
 .appt {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: 6.75rem 1fr;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
   padding: 0.875rem 0;
   border-bottom: 1px solid var(--line-soft);
+}
+.appt-time {
+  white-space: nowrap;
+}
+/* Actions sit under the detail, not under the time. */
+.appt-actions {
+  grid-column: 2;
 }
 /* Home figures: two tiles, the number is the largest thing on the tile. */
 .stats {
