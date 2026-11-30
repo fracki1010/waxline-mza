@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T21:52:01.805Z",
+  "generatedAt": "2026-11-30T22:38:41.017Z",
   "title": "Design System: Waxline",
   "extensions": {
     "colorMeta": {
@@ -164,8 +164,8 @@
         "section": "colors"
       },
       {
-        "name": "The Refusal Rule",
-        "body": "Red means the server refused something a person did.",
+        "name": "The Blocked-Action Rule",
+        "body": "Red marks something that stopped: a refusal, a failure, or a validation that blocks saving. It never marks a success or a hint that does not block.",
         "section": "colors"
       },
       {
@@ -182,7 +182,8 @@
     "donts": [
       "Don't add drop shadows to resting surfaces.",
       "Don't use cards for list items.",
-      "Don't use red for anything except a refused change or an error."
+      "Don't use red for anything except an error that blocks an action.",
+      "Don't show two filled primary buttons on one screen."
     ]
   }
 }

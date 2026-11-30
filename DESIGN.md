@@ -20,6 +20,8 @@ colors:
   surface-container-high: "#dde1e9"
   outline: "#6b7383"
   outline-variant: "#d5d9e2"
+  primary-hover: "#1747b5"
+  focus-ring: "#1353d8"
 typography:
   body:
     fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
@@ -58,7 +60,7 @@ components:
     padding: "0 1.25rem"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "#1747b5"
+    backgroundColor: "{colors.primary-hover}"
   button-secondary:
     backgroundColor: "{colors.surface-container-lowest}"
     textColor: "{colors.on-surface}"
@@ -139,12 +141,12 @@ Cool neutral surfaces with a single deep blue for action and red reserved for re
 - **Hairline** (#d5d9e2): row dividers.
 
 ### Error
-- **Refusal Red** (#b42318, container #fee4e2, text #55100b): only for a change the server refused. Never for a plain validation hint.
+- **Refusal Red** (#b42318, container #fee4e2, text #55100b): every error that blocks an action: a refused change, a failed request, a validation that stops a save. Alerts (`role="alert"`) use it.
 
 ### Named Rules
 **The One Voice Rule.** The primary blue fills at most one control per screen. Its rarity is what makes it the place to press.
 
-**The Refusal Rule.** Red means the server refused something a person did. It is never decoration.
+**The Blocked-Action Rule.** Red marks something that stopped: a refusal, a failure, or a validation that blocks saving. It never marks a success or a hint that does not block.
 
 ## Typography
 
@@ -193,7 +195,8 @@ Focus is a 3px solid #1353d8 outline with a 2px offset on every control.
 - **Hover / Focus:** hover tint only on fine pointers; focus ring 3px #1353d8.
 - **Secondary:** white fill, 1px outline border, ink text. Used for every non-primary action.
 - **Text (back link, sign-out):** no fill, Counter Blue text, label style, same left inset as the home rows.
-- **Destructive (cancel, discard):** secondary style, text in the error colour. Never the primary fill.
+- **Destructive (cancel, discard, cancel sale):** secondary style, text in the error colour. Never the primary fill.
+- **Pending (`aria-disabled`):** on-surface-variant text on surface-container-high. Shown while a request is in flight.
 
 ### Inputs / Fields
 - **Style:** white background, 1px outline, 8px radius, 44px height.
@@ -224,5 +227,6 @@ Focus is a 3px solid #1353d8 outline with a 2px offset on every control.
 ### Don't:
 - **Don't** add drop shadows to resting surfaces.
 - **Don't** use cards for list items; use divided rows.
-- **Don't** use red for anything except a refused change or an error message.
+- **Don't** use red for anything except an error that blocks an action.
+- **Don't** show two filled primary buttons on one screen; hide the "new" button while its form is open.
 - **Don't** disable pinch zoom or set inputs below 16px.
