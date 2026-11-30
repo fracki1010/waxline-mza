@@ -20,7 +20,9 @@ Waxline is the day-to-day operations tool for a car wash: agenda, customers and 
 
 - Used on a phone at the counter, one-handed, between customers.
 - Works offline. Changes wait in a local queue and are sent when the connection returns.
-- Interface is in Spanish. Inferred, not confirmed: Argentina (the seed uses +54 phone numbers).
+- Interface is in Spanish, used in Argentina (confirmed).
+- A typical day has 3 to 8 appointments, with peaks around 15 on Saturdays (confirmed).
+- Main job at the counter: see the next appointment of the day at a glance, and create or change an appointment quickly.
 
 ## Capabilities and Constraints
 
