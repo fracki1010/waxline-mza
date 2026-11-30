@@ -1,6 +1,5 @@
-/* Material Design 3 (CSS-only path). Light scheme generated from seed #1a56db with
-   @material/material-color-utilities; tonal surfaces replace shadows as the depth cue.
-   Contrast: on-primary #ffffff on primary #1d4ed8 >= 4.5:1; outline #6b7383 on white >= 4.5:1 (WCAG 1.4.11 needs 3:1). */
+/* Work-order world (see DESIGN.md): warm paper tokens on the MD3 variable names, so components keep one vocabulary.
+   Contrast: on-primary #ffffff on primary #2446a8 >= 4.5:1; outline #857b66 on white >= 3:1 (WCAG 1.4.11). */
 :root {
   --md-sys-color-primary: #2446a8;
   --md-sys-color-on-primary: #ffffff;

@@ -1,52 +1,112 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-30T22:38:41.017Z",
+  "generatedAt": "2026-11-30T23:18:10.000Z",
   "title": "Design System: Waxline",
   "extensions": {
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Counter Blue",
-        "canonical": "#1d4ed8",
+        "displayName": "Carbon Blue",
+        "canonical": "#2446a8",
         "tonalRamp": [
-          "#040c20",
-          "#0b1f55",
-          "#123289",
-          "#1945be",
-          "#3a65dd",
-          "#7492e7",
-          "#aec0f1",
-          "#e8edfb"
+          "#0e1a3f",
+          "#172c69",
+          "#203d93",
+          "#284fbd",
+          "#5779db",
+          "#96abe8",
+          "#cdd7f4",
+          "#edf0f7"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#fbf8f1",
+        "tonalRamp": [
+          "#3b2f11",
+          "#634e1c",
+          "#8b6d28",
+          "#b28c33",
+          "#d2b060",
+          "#e3cd9c",
+          "#f1e7cf",
+          "#f6f4ee"
         ]
       },
       "on-surface": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#161a22",
+        "canonical": "#1d1b17",
         "tonalRamp": [
-          "#030405",
-          "#090a0d",
-          "#0e1116",
-          "#13171e",
-          "#34373e",
-          "#707277",
-          "#acadb0",
-          "#e8e8e9"
+          "#2b2822",
+          "#474238",
+          "#645d4f",
+          "#807766",
+          "#a59d8d",
+          "#c7c2b8",
+          "#e4e2dd",
+          "#f3f3f1"
+        ]
+      },
+      "on-surface-variant": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#5a5246",
+        "tonalRamp": [
+          "#2b2721",
+          "#484138",
+          "#645b4e",
+          "#817664",
+          "#a69c8c",
+          "#c7c1b7",
+          "#e4e1dd",
+          "#f3f2f1"
         ]
       },
       "outline": {
         "role": "neutral",
-        "displayName": "Outline Slate",
-        "canonical": "#6b7383",
+        "displayName": "Form Rule",
+        "canonical": "#857b66",
         "tonalRamp": [
-          "#101114",
-          "#2a2d33",
-          "#444953",
-          "#5e6573",
-          "#7e8593",
-          "#a4a9b3",
-          "#cacdd3",
-          "#f0f1f3"
+          "#2b2821",
+          "#484337",
+          "#655d4d",
+          "#827864",
+          "#a69e8c",
+          "#c8c2b7",
+          "#e4e2dc",
+          "#f3f3f1"
+        ]
+      },
+      "outline-variant": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d9d0bb",
+        "tonalRamp": [
+          "#312b1b",
+          "#52472e",
+          "#736340",
+          "#938052",
+          "#b6a57c",
+          "#d1c6ad",
+          "#e9e4d8",
+          "#f4f3f0"
+        ]
+      },
+      "primary-container": {
+        "role": "neutral",
+        "displayName": "Paper Wash",
+        "canonical": "#ece4cf",
+        "tonalRamp": [
+          "#372e16",
+          "#5b4c24",
+          "#806b33",
+          "#a48941",
+          "#c5ad6d",
+          "#dbcca4",
+          "#eee6d3",
+          "#f6f4ef"
         ]
       },
       "error": {
@@ -54,41 +114,51 @@
         "displayName": "Refusal Red",
         "canonical": "#b42318",
         "tonalRamp": [
-          "#1b0504",
-          "#470e09",
-          "#72160f",
-          "#9e1f15",
-          "#be3f36",
-          "#d17871",
-          "#e4b0ac",
-          "#f8e9e8"
+          "#440d09",
+          "#70160f",
+          "#9d1f15",
+          "#ca271b",
+          "#e7564b",
+          "#f0958f",
+          "#f8ccc9",
+          "#f8edec"
         ]
       }
     },
     "typographyMeta": {
-      "body": {
-        "displayName": "Body",
-        "purpose": "Detail text and copy, weight 400."
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen h1."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Summary stub numbers, tabular."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Row titles and home navigation, weight 500."
+        "purpose": "Record titles and home rows."
       },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "One screen title per screen."
+      "body": {
+        "displayName": "Body",
+        "purpose": "Details and inputs, 16px."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Input labels, legends, secondary button text."
+        "purpose": "Field labels, legends, captions."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "elevation-1",
+        "value": "0 1px 2px rgba(27, 27, 31, 0.12)",
+        "purpose": "Declared as --md-sys-elevation-1; no rule uses it. System is flat."
+      }
+    ],
     "motion": [
       {
-        "name": "press-ease-out",
-        "value": "120ms ease-out",
-        "purpose": "Button press feedback: transform 0.97 and background tint."
+        "name": "press",
+        "value": "transform 120ms ease-out, background-color 120ms ease-out",
+        "purpose": "Button press (scale 0.97) and hover fill; disabled under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -103,87 +173,109 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single filled action on a screen.",
-      "html": "<button class=\"ds-btn-primary\">Guardar cita</button>",
-      "css": ".ds-btn-primary { background: #1d4ed8; color: #fff; min-height: 44px; padding: 0 1.25rem; border: 1px solid #1d4ed8; border-radius: 9999px; font: inherit; font-weight: 500; cursor: pointer; transition: transform 120ms ease-out, background-color 120ms ease-out; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; } @media (hover: hover) and (pointer: fine) { .ds-btn-primary:hover { background: #1747b5; } }"
+      "description": "The one filled action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Nueva cita</button>",
+      "css": ".ds-btn-primary{min-height:44px;padding:0 1.25rem;border-radius:9999px;font:inherit;font-weight:500;cursor:pointer;border:1px solid #857b66;background:#2446a8;border-color:#2446a8;color:#fff;transition:background-color 120ms ease-out,transform 120ms ease-out}.ds-btn-primary:hover{background:#1c3a8c}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:3px solid #2446a8;outline-offset:2px}"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Every non-primary action, including destructive ones in text.",
-      "html": "<button class=\"ds-btn-secondary\">Agregar vehículo</button>",
-      "css": ".ds-btn-secondary { background: #fff; color: #161a22; min-height: 44px; padding: 0 1.25rem; border: 1px solid #6b7383; border-radius: 9999px; font: inherit; font-weight: 500; cursor: pointer; transition: transform 120ms ease-out, background-color 120ms ease-out; } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; } @media (hover: hover) and (pointer: fine) { .ds-btn-secondary:hover { background: #dde1e9; } }"
+      "description": "Outlined action on paper white.",
+      "html": "<button class=\"ds-btn-secondary\">Reprogramar</button>",
+      "css": ".ds-btn-secondary{min-height:44px;padding:0 1.25rem;border-radius:9999px;font:inherit;font-weight:500;cursor:pointer;border:1px solid #857b66;background:#fff;color:#1d1b17;transition:background-color 120ms ease-out,transform 120ms ease-out}.ds-btn-secondary:hover{background:#e9e1cc}.ds-btn-secondary:active{transform:scale(.97)}.ds-btn-secondary:focus-visible{outline:3px solid #2446a8;outline-offset:2px}"
     },
     {
-      "name": "Input Field",
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive row action, red text, never filled.",
+      "html": "<button class=\"ds-btn-danger\">Cancelar</button>",
+      "css": ".ds-btn-danger{min-height:44px;padding:0 1.25rem;border-radius:9999px;font:inherit;font-weight:500;cursor:pointer;border:1px solid #857b66;background:#fff;color:#b42318}.ds-btn-danger:hover{background:#e9e1cc}.ds-btn-danger:focus-visible{outline:3px solid #2446a8;outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
       "kind": "input",
-      "refersTo": "input-field",
-      "description": "Text field with a 44px target and 16px text.",
-      "html": "<input class=\"ds-input\" aria-label=\"Cliente\" />",
-      "css": ".ds-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 0.75rem; font-size: 16px; color: #161a22; background: #fff; border: 1px solid #6b7383; border-radius: 8px; } .ds-input:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; }"
+      "refersTo": "text-field",
+      "description": "White stock field with the small corner.",
+      "html": "<label class=\"ds-field\">Cliente<input class=\"ds-input\" value=\"Marta Gómez\"></label>",
+      "css": ".ds-field{display:grid;gap:.25rem;font-family:'Roboto Flex',Roboto,system-ui,sans-serif;font-size:.875rem;font-weight:500;color:#5a5246}.ds-input{min-height:44px;box-sizing:border-box;width:100%;padding:0 .75rem;border:1px solid #857b66;border-radius:8px;background:#fff;color:#1d1b17;font:inherit;font-weight:400}.ds-input:focus-visible{outline:3px solid #2446a8;outline-offset:2px}"
+    },
+    {
+      "name": "Order Row with Time Stub",
+      "kind": "custom",
+      "description": "Agenda row: bordered time stub, then detail, divided by a hairline.",
+      "html": "<div class=\"ds-appt\"><span class=\"ds-time\">09:30</span><div><div class=\"ds-title\">Lavado completo</div><div class=\"ds-detail\">Marta Gómez, AB 123 CD</div></div></div>",
+      "css": ".ds-appt{display:grid;grid-template-columns:6.75rem 1fr;gap:.25rem .75rem;align-items:baseline;padding:.875rem 0;border-bottom:1px solid #d9d0bb;font-family:'Roboto Flex',Roboto,system-ui,sans-serif;color:#1d1b17}.ds-time{white-space:nowrap;align-self:start;padding:.25rem 0;border:1px solid #1d1b17;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}.ds-title{font-size:1.0625rem;font-weight:500;font-variant-numeric:tabular-nums}.ds-detail{color:#5a5246}"
+    },
+    {
+      "name": "Summary Stub",
+      "kind": "card",
+      "refersTo": "summary-stub",
+      "description": "Two figures split by a dashed perforation.",
+      "html": "<dl class=\"ds-stats\"><div class=\"ds-stat\"><dt>Citas hoy</dt><dd>8</dd></div><div class=\"ds-stat ds-stat-2\"><dt>Por atender</dt><dd>5</dd></div></dl>",
+      "css": ".ds-stats{display:grid;grid-template-columns:1fr 1fr;margin:0;border:1px solid #d9d0bb;border-radius:8px;background:#fff;font-family:'Roboto Flex',Roboto,system-ui,sans-serif;color:#1d1b17}.ds-stat{padding:.75rem}.ds-stat-2{border-left:1px dashed #d9d0bb}.ds-stat dt{font-size:.875rem;color:#5a5246}.ds-stat dd{margin:0;font-size:1.75rem;font-weight:500;font-variant-numeric:tabular-nums}"
     },
     {
       "name": "Home Row",
       "kind": "nav",
       "refersTo": "home-row",
-      "description": "A full-width navigation row with a divider.",
-      "html": "<button class=\"ds-row\">Agenda del día</button>",
-      "css": ".ds-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 0.75rem; font-size: 1.0625rem; font-weight: 500; color: #161a22; border-bottom: 1px solid #d5d9e2; } .ds-row:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; outline-offset: -3px; }"
-    },
-    {
-      "name": "Stat Tile",
-      "kind": "card",
-      "refersTo": "stat-tile",
-      "description": "A figure with its label; used for today's counts.",
-      "html": "<dl class=\"ds-stat\"><dt>Citas hoy</dt><dd>4</dd></dl>",
-      "css": ".ds-stat { padding: 0.75rem; background: #fff; border: 1px solid #d5d9e2; border-radius: 12px; } .ds-stat dd { margin: 0; font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }"
-    },
-    {
-      "name": "Banner",
-      "kind": "custom",
-      "refersTo": "banner",
-      "description": "Offline and sync notices.",
-      "html": "<p class=\"ds-banner\" role=\"status\">Sin conexión. Algunas acciones no estarán disponibles.</p>",
-      "css": ".ds-banner { padding: 0.75rem 1rem; background: #e6e9f0; color: #1c2230; border-radius: 8px; }"
+      "description": "Full-width 56px target with chevron, divided by hairlines.",
+      "html": "<button class=\"ds-home-row\">Agenda <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M9 6l6 6-6 6\"/></svg></button>",
+      "css": ".ds-home-row{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 .75rem;background:transparent;border:0;border-bottom:1px solid #d9d0bb;font:inherit;font-size:1.0625rem;font-weight:500;color:#1d1b17;cursor:pointer}.ds-home-row svg{color:#5a5246}.ds-home-row:focus-visible{outline:3px solid #2446a8;outline-offset:2px}"
     }
   ],
   "narrative": {
-    "northStar": "The Orderly Counter",
-    "overview": "Waxline is used standing up, one-handed, between customers. The interface should feel like a tidy counter: every thing has a place, the eye finds today's work without searching, and nothing shouts.",
+    "northStar": "The Work Order",
+    "overview": "Every customer is a numbered work order on a carbon-copy form. The screen is warm paper with ink text; structure comes from hairline rules, bordered stubs and a dashed perforation, not cards and shadows. Today's rows read top to bottom, each starting with its time in a bordered box.\n\nThe system is calm, dense and flat. One carbon-blue filled control per screen is the only saturated thing on the page; red appears only when something is blocked.",
     "keyCharacteristics": [
-      "Flat by default; depth from tonal surface steps, not shadows.",
-      "One filled primary action per screen.",
-      "Rows divided by hairlines; no nested cards.",
-      "Spanish copy, short sentences, plain verbs."
+      "Warm paper surface, ink text, tonal paper steps instead of shadows.",
+      "Divided rows with hairlines, not cards.",
+      "The time is a bordered stub; the summary is a ticket stub split by a dashed perforation.",
+      "One filled primary per screen, pill-shaped, 44px high.",
+      "Tabular figures wherever a time, count or amount sits in a column."
     ],
     "rules": [
       {
-        "name": "The One Voice Rule",
-        "body": "The primary blue fills at most one control per screen.",
+        "name": "The One Filled Rule",
+        "body": "Exactly one filled primary per screen. Everything else is outlined, transparent or text-only.",
         "section": "colors"
       },
       {
-        "name": "The Blocked-Action Rule",
-        "body": "Red marks something that stopped: a refusal, a failure, or a validation that blocks saving. It never marks a success or a hint that does not block.",
+        "name": "The Blocking Red Rule",
+        "body": "Red marks only what is blocked or refused: errors, destructive actions, a refused queued change.",
         "section": "colors"
+      },
+      {
+        "name": "The Paper Tint Rule",
+        "body": "State on a row is a paper or tonal tint, never a blue wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Times, counts and amounts use tabular figures so columns align.",
+        "section": "typography"
       },
       {
         "name": "The Flat-By-Default Rule",
-        "body": "Nothing casts a shadow at rest.",
+        "body": "Surfaces carry no shadow at rest or on hover. Hover is a tonal fill change on hover-capable fine pointers.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep one filled primary action per screen.",
-      "Do keep every touch target at least 44px tall.",
-      "Do use tabular numerals for times, counts and prices."
+      "Do keep one filled primary per screen.",
+      "Do reserve Refusal Red for blocking errors and destructive actions.",
+      "Do use tabular figures for times, counts and amounts.",
+      "Do keep surfaces flat; separate with hairlines and tonal paper steps.",
+      "Do keep targets at 44px minimum and inputs at 16px.",
+      "Do show a not-yet-sent change with the dashed outline, and a refused one with the solid red outline."
     ],
     "donts": [
-      "Don't add drop shadows to resting surfaces.",
-      "Don't use cards for list items.",
-      "Don't use red for anything except an error that blocks an action.",
-      "Don't show two filled primary buttons on one screen."
+      "Don't put a filled blue button on every row or stack identical floating cards.",
+      "Don't use shadows for depth or hover.",
+      "Don't tint queue state blue; use the paper tint.",
+      "Don't let color alone signal state.",
+      "Don't choose a typeface from this document; the face is still open."
     ]
   }
 }
