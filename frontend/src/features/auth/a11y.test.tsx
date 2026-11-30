@@ -591,7 +591,7 @@ describe("stylesheet", () => {
 
   it("has a visible outline on :focus-visible for inputs and buttons", () => {
     expect(body("input:focus-visible, button:focus-visible")).toMatch(
-      /outline:\s*[1-9]\d*px\s+solid\s+#[0-9a-f]{3,8}\b/i,
+      /outline:\s*[1-9]\d*px\s+solid\s+(#[0-9a-f]{3,8}\b|var\(--md-sys-color-focus\))/i,
     );
   });
   it("sets min-height 44px on inputs and buttons", () => {
@@ -599,8 +599,9 @@ describe("stylesheet", () => {
   });
   it("styles a pending button with a muted colour and a progress cursor", () => {
     const rule = body('button[aria-disabled="true"]');
-    expect(rule).toMatch(/color:\s*#4b5563/i); // 6.10:1 on the #e5e7eb background below
-    expect(rule).toMatch(/background(-color)?:\s*#e5e7eb/i);
+    // on-surface-variant #4f5866 on surface-container-high #dde1e9 is 5.5:1 (>= 4.5:1).
+    expect(rule).toMatch(/color:\s*var\(--md-sys-color-on-surface-variant\)/);
+    expect(rule).toMatch(/background(-color)?:\s*var\(--md-sys-color-surface-container-high\)/);
     expect(rule).toMatch(/cursor:\s*progress/);
   });
   it("wraps long headings and sizes inputs to their container", () => {

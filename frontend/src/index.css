@@ -1,6 +1,6 @@
 /* Material Design 3 (CSS-only path). Light scheme generated from seed #1a56db with
    @material/material-color-utilities; tonal surfaces replace shadows as the depth cue.
-   Contrast: on-primary #ffffff on primary #1353d8 >= 4.5:1; outline #767680 on white >= 3:1 (WCAG 1.4.11). */
+   Contrast: on-primary #ffffff on primary #1d4ed8 >= 4.5:1; outline #6b7383 on white >= 4.5:1 (WCAG 1.4.11 needs 3:1). */
 :root {
   --md-sys-color-primary: #1d4ed8;
   --md-sys-color-on-primary: #ffffff;
@@ -28,6 +28,10 @@
   --md-sys-shape-corner-full: 9999px;
 
   --md-sys-elevation-1: 0 1px 2px rgba(27, 27, 31, 0.12);
+
+  /* Interaction tones: pressed-hover action fill and the focus ring (3px, WCAG 2.4.7). */
+  --md-sys-color-primary-hover: #1747b5;
+  --md-sys-color-focus: #1353d8;
 
   /* Legacy names kept as aliases so every component reads the same scheme. */
   --ink: var(--md-sys-color-on-surface);
@@ -130,12 +134,19 @@ ul {
   border-bottom: 1px solid var(--line-soft);
 }
 .record-title {
+  font-size: 1.0625rem;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .record-detail {
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+/* Destructive row actions (discard, cancel sale): secondary button, error text. */
+.record-danger {
+  color: var(--danger);
 }
 .record-actions {
   display: flex;
@@ -255,10 +266,18 @@ ul {
 }
 .sale-line {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem;
   align-items: end;
   margin-bottom: 0.75rem;
+}
+/* The item select gets the full row: long service names would otherwise widen the column past the screen. */
+.sale-line > label,
+.sale-line > button {
+  min-width: 0;
+}
+.sale-line > label:nth-child(2) {
+  grid-column: 1 / -1;
 }
 .sale-line > button {
   grid-column: 1 / -1;
@@ -269,10 +288,14 @@ ul {
   padding: 0;
   color: var(--muted);
 }
-/* Select keeps the same 44px target as inputs and buttons. */
+/* Select keeps the same 44px target as inputs and buttons. Its width follows the field, not its longest option. */
 select {
   min-height: 44px;
   font: inherit;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 /* Controls: 44px targets. Literal values below are checked by the stylesheet test. */
 input,
@@ -327,27 +350,27 @@ button:active:not(:disabled) {
   }
   button[type="submit"]:not([aria-disabled="true"]):hover:not(:disabled),
   .day-new:hover {
-    background: #1747b5;
+    background: var(--md-sys-color-primary-hover);
   }
 }
 button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
-/* Pending: #4b5563 on #e5e7eb is 6.10:1 (>= 4.5:1). */
+/* Pending: on-surface-variant #4f5866 on surface-container-high #dde1e9 is 5.5:1 (>= 4.5:1). */
 button[aria-disabled="true"] {
-  color: #4b5563;
-  background: #e5e7eb;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container-high);
   cursor: progress;
 }
 /* Focus ring: primary tone, 3px, offset so it clears the control edge. */
 input:focus-visible,
 button:focus-visible {
-  outline: 3px solid #1353d8;
+  outline: 3px solid var(--md-sys-color-focus);
   outline-offset: 2px;
 }
 select:focus-visible {
-  outline: 3px solid #1353d8;
+  outline: 3px solid var(--md-sys-color-focus);
   outline-offset: 2px;
 }
 [role="alert"] {
@@ -392,12 +415,10 @@ select:focus-visible {
 .home-row.queue-waiting {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
-  border-radius: var(--md-sys-shape-corner-small);
 }
 .home-row.queue-refused {
   background: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
-  border-radius: var(--md-sys-shape-corner-small);
 }
 /* Wider screens get a wider column; the phone layout is unchanged. */
 @media (min-width: 48rem) {

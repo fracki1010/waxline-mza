@@ -43,9 +43,11 @@ export function SalesScreen() {
         {messages.dayLabel}
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
       </label>
-      <button type="button" className="day-new" onClick={() => setCreating(true)}>
-        {messages.newSale}
-      </button>
+      {!creating && (
+        <button type="button" className="day-new" onClick={() => setCreating(true)}>
+          {messages.newSale}
+        </button>
+      )}
       {creating && <SaleForm onDone={() => setCreating(false)} />}
       {sales.isPending && <p role="status">{messages.loading}</p>}
       {sales.isError && <p role="alert">{messages.genericError}</p>}
@@ -93,6 +95,7 @@ function SaleRow({
         <div className="record-actions">
           <button
             type="button"
+            className="record-danger"
             aria-label={`${messages.cancelSale}: ${customer}, ${time}`}
             onClick={onCancel}
           >

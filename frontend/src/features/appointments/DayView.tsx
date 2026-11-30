@@ -58,9 +58,11 @@ export function DayView() {
           {messages.nextDay}
         </button>
       </div>
-      <button type="button" className="day-new" onClick={() => setEditing("new")}>
-        {messages.newAppointment}
-      </button>
+      {editing === null && (
+        <button type="button" className="day-new" onClick={() => setEditing("new")}>
+          {messages.newAppointment}
+        </button>
+      )}
       {editing !== null && (
         <AppointmentForm
           key={editing === "new" ? "new" : editing.id}

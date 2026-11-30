@@ -48,6 +48,7 @@ export function OutboxScreen() {
             <div className="record-actions">
               <button
                 type="button"
+                className="record-danger"
                 onClick={() => {
                   if (window.confirm(messages.queueDiscardConfirm)) {
                     void outbox.remove(entry.clientId);
