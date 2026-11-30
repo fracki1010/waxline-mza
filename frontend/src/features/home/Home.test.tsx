@@ -24,7 +24,7 @@ function json(body: unknown, status = 200) {
   });
 }
 
-const appointment = (id: string, status: "active" | "cancelled") => ({
+const appointment = (id: string, status: "active" | "cancelled", startsInHours = 1) => ({
   id,
   customerName: "Cliente",
   customerPhone: "1155550000",
@@ -33,8 +33,8 @@ const appointment = (id: string, status: "active" | "cancelled") => ({
   serviceId: "s1",
   serviceName: "Lavado",
   employeeId: "e1",
-  start: new Date().toISOString(),
-  end: new Date().toISOString(),
+  start: new Date(Date.now() + startsInHours * 3_600_000).toISOString(),
+  end: new Date(Date.now() + (startsInHours + 1) * 3_600_000).toISOString(),
   status,
   revision: 1,
 });
@@ -70,7 +70,9 @@ describe("Home", () => {
         <Home />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("Hoy: 2 citas")).toBeInTheDocument();
+    const today = await screen.findByText("Citas hoy");
+    expect(today.nextElementSibling).toHaveTextContent("2");
+    expect(screen.getByText("Por atender").nextElementSibling).toHaveTextContent("2");
   });
 
   it("tints the queue tile while changes wait, and in the error colour when one was refused", async () => {

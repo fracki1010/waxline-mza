@@ -37,7 +37,8 @@ export const messages = {
   queueCount: (count: string) =>
     count === "1" ? "1 cambio pendiente" : `${count} cambios pendientes`,
   lastUpdated: (time: string) => `Actualizado a las ${time}`,
-  todayCount: (count: string) => (count === "1" ? "Hoy: 1 cita" : `Hoy: ${count} citas`),
+  statToday: "Citas hoy",
+  statUpcoming: "Por atender",
   notUpdatedYet: "Sin datos del servidor todavía.",
   backOnline: "Conexión restablecida.",
   loading: "Cargando…",

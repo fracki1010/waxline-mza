@@ -25,12 +25,26 @@ const SCREENS: Record<Exclude<View, "home">, ComponentType> = {
   queue: OutboxScreen,
 };
 
-// Today's active appointments; shows nothing until the agenda data is known.
+// Today's figures from the agenda; shows nothing until the agenda data is known.
 function TodaySummary() {
   const today = useAppointments(todayLocal());
   if (!today.data) return null;
-  const active = today.data.filter((a) => a.status === "active").length;
-  return <p className="sync-status">{messages.todayCount(String(active))}</p>;
+  // The agenda feed returns active appointments only, so cancelled ones cannot be counted here.
+  const active = today.data.filter((a) => a.status === "active");
+  const now = Date.now();
+  const upcoming = active.filter((a) => new Date(a.start).getTime() > now).length;
+  return (
+    <dl className="stats">
+      <div className="stat">
+        <dt>{messages.statToday}</dt>
+        <dd>{active.length}</dd>
+      </div>
+      <div className="stat">
+        <dt>{messages.statUpcoming}</dt>
+        <dd>{upcoming}</dd>
+      </div>
+    </dl>
+  );
 }
 
 // One row of the home list: a full-width target with a chevron, so every area reads the same way.

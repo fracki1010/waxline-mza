@@ -105,6 +105,29 @@ ul {
   padding: 0.875rem 0;
   border-bottom: 1px solid var(--line-soft);
 }
+/* Home figures: two tiles, the number is the largest thing on the tile. */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+.stat {
+  padding: 0.75rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.stat dt {
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.stat dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 /* Home: one divided list of areas; each row is a full-width target with its chevron. */
 .home-list {
   border-top: 1px solid var(--line-soft);
