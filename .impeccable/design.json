@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T21:52:01.805Z",
+  "title": "Design System: Waxline",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Counter Blue",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "#040c20",
+          "#0b1f55",
+          "#123289",
+          "#1945be",
+          "#3a65dd",
+          "#7492e7",
+          "#aec0f1",
+          "#e8edfb"
+        ]
+      },
+      "on-surface": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#161a22",
+        "tonalRamp": [
+          "#030405",
+          "#090a0d",
+          "#0e1116",
+          "#13171e",
+          "#34373e",
+          "#707277",
+          "#acadb0",
+          "#e8e8e9"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Outline Slate",
+        "canonical": "#6b7383",
+        "tonalRamp": [
+          "#101114",
+          "#2a2d33",
+          "#444953",
+          "#5e6573",
+          "#7e8593",
+          "#a4a9b3",
+          "#cacdd3",
+          "#f0f1f3"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Refusal Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#1b0504",
+          "#470e09",
+          "#72160f",
+          "#9e1f15",
+          "#be3f36",
+          "#d17871",
+          "#e4b0ac",
+          "#f8e9e8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Detail text and copy, weight 400."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Row titles and home navigation, weight 500."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One screen title per screen."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Input labels, legends, secondary button text."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "press-ease-out",
+        "value": "120ms ease-out",
+        "purpose": "Button press feedback: transform 0.97 and background tint."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "48rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single filled action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Guardar cita</button>",
+      "css": ".ds-btn-primary { background: #1d4ed8; color: #fff; min-height: 44px; padding: 0 1.25rem; border: 1px solid #1d4ed8; border-radius: 9999px; font: inherit; font-weight: 500; cursor: pointer; transition: transform 120ms ease-out, background-color 120ms ease-out; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; } @media (hover: hover) and (pointer: fine) { .ds-btn-primary:hover { background: #1747b5; } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every non-primary action, including destructive ones in text.",
+      "html": "<button class=\"ds-btn-secondary\">Agregar vehículo</button>",
+      "css": ".ds-btn-secondary { background: #fff; color: #161a22; min-height: 44px; padding: 0 1.25rem; border: 1px solid #6b7383; border-radius: 9999px; font: inherit; font-weight: 500; cursor: pointer; transition: transform 120ms ease-out, background-color 120ms ease-out; } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; } @media (hover: hover) and (pointer: fine) { .ds-btn-secondary:hover { background: #dde1e9; } }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Text field with a 44px target and 16px text.",
+      "html": "<input class=\"ds-input\" aria-label=\"Cliente\" />",
+      "css": ".ds-input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 0.75rem; font-size: 16px; color: #161a22; background: #fff; border: 1px solid #6b7383; border-radius: 8px; } .ds-input:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Home Row",
+      "kind": "nav",
+      "refersTo": "home-row",
+      "description": "A full-width navigation row with a divider.",
+      "html": "<button class=\"ds-row\">Agenda del día</button>",
+      "css": ".ds-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 0.75rem; font-size: 1.0625rem; font-weight: 500; color: #161a22; border-bottom: 1px solid #d5d9e2; } .ds-row:focus-visible { outline: 3px solid #1353d8; outline-offset: 2px; outline-offset: -3px; }"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "A figure with its label; used for today's counts.",
+      "html": "<dl class=\"ds-stat\"><dt>Citas hoy</dt><dd>4</dd></dl>",
+      "css": ".ds-stat { padding: 0.75rem; background: #fff; border: 1px solid #d5d9e2; border-radius: 12px; } .ds-stat dd { margin: 0; font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Banner",
+      "kind": "custom",
+      "refersTo": "banner",
+      "description": "Offline and sync notices.",
+      "html": "<p class=\"ds-banner\" role=\"status\">Sin conexión. Algunas acciones no estarán disponibles.</p>",
+      "css": ".ds-banner { padding: 0.75rem 1rem; background: #e6e9f0; color: #1c2230; border-radius: 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Orderly Counter",
+    "overview": "Waxline is used standing up, one-handed, between customers. The interface should feel like a tidy counter: every thing has a place, the eye finds today's work without searching, and nothing shouts.",
+    "keyCharacteristics": [
+      "Flat by default; depth from tonal surface steps, not shadows.",
+      "One filled primary action per screen.",
+      "Rows divided by hairlines; no nested cards.",
+      "Spanish copy, short sentences, plain verbs."
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "The primary blue fills at most one control per screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Refusal Rule",
+        "body": "Red means the server refused something a person did.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Nothing casts a shadow at rest.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep one filled primary action per screen.",
+      "Do keep every touch target at least 44px tall.",
+      "Do use tabular numerals for times, counts and prices."
+    ],
+    "donts": [
+      "Don't add drop shadows to resting surfaces.",
+      "Don't use cards for list items.",
+      "Don't use red for anything except a refused change or an error."
+    ]
+  }
+}
