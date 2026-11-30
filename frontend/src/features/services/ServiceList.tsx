@@ -15,7 +15,7 @@ function ServiceRow({ service }: { service: Service }) {
   }
 
   return (
-    <li>
+    <li className="record">
       {renaming ? (
         <form onSubmit={save}>
           <label>
@@ -29,22 +29,26 @@ function ServiceRow({ service }: { service: Service }) {
         </form>
       ) : (
         <>
-          <span>{service.name}</span>
-          {!service.active && <span> ({messages.inactiveTag})</span>}{" "}
-          <button
-            type="button"
-            aria-label={`${messages.renameService}: ${service.name}`}
-            onClick={() => setRenaming(true)}
-          >
-            {messages.renameService}
-          </button>{" "}
-          <button
-            type="button"
-            aria-label={`${service.active ? messages.deactivateService : messages.activateService}: ${service.name}`}
-            onClick={() => toggle.mutate({ id: service.id, active: !service.active })}
-          >
-            {service.active ? messages.deactivateService : messages.activateService}
-          </button>
+          <span className="record-title">
+            {service.name}
+            {!service.active && <span> ({messages.inactiveTag})</span>}
+          </span>
+          <div className="record-actions">
+            <button
+              type="button"
+              aria-label={`${messages.renameService}: ${service.name}`}
+              onClick={() => setRenaming(true)}
+            >
+              {messages.renameService}
+            </button>
+            <button
+              type="button"
+              aria-label={`${service.active ? messages.deactivateService : messages.activateService}: ${service.name}`}
+              onClick={() => toggle.mutate({ id: service.id, active: !service.active })}
+            >
+              {service.active ? messages.deactivateService : messages.activateService}
+            </button>
+          </div>
         </>
       )}
     </li>
@@ -79,7 +83,7 @@ export function ServiceList() {
       {services.isPending && <p role="status">{messages.loading}</p>}
       {services.isError && <p role="alert">{messages.genericError}</p>}
       {services.data?.length === 0 && <p>{messages.noServices}</p>}
-      <ul>
+      <ul className="record-list">
         {services.data?.map((service) => (
           <ServiceRow key={service.id} service={service} />
         ))}

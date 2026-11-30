@@ -46,12 +46,12 @@ function ProductRow({ product }: { product: Product }) {
   }
 
   return (
-    <li className="appt">
-      <span className="appt-time">
+    <li className="record">
+      <span className="record-title">
         {product.name}
         {!product.active && <span> ({messages.inactiveProduct})</span>}
       </span>
-      <span className="appt-detail">
+      <span className="record-detail">
         {product.unit} · ${product.price} · {messages.quantityLabel}: {product.quantity}
       </span>
       <form
@@ -74,7 +74,7 @@ function ProductRow({ product }: { product: Product }) {
         </button>
       </form>
       {error !== null && <p role="alert">{error}</p>}
-      <div className="appt-actions">
+      <div className="record-actions">
         <button
           type="button"
           aria-label={`${product.active ? messages.deactivateService : messages.activateService}: ${product.name}`}
@@ -135,7 +135,7 @@ export function ProductList() {
       {products.isPending && <p role="status">{messages.loading}</p>}
       {products.isError && <p role="alert">{messages.genericError}</p>}
       {products.data?.length === 0 && <p>{messages.productsEmpty}</p>}
-      <ul>
+      <ul className="record-list">
         {products.data?.map((product) => (
           <ProductRow key={product.id} product={product} />
         ))}

@@ -54,11 +54,11 @@ function VehicleForm({ customerId }: { customerId: string }) {
 function CustomerRow({ customer }: { customer: Customer }) {
   const [adding, setAdding] = useState(false);
   return (
-    <li className="appt">
-      <span className="appt-time">{customer.name}</span>
-      <span className="appt-detail">{customer.phone}</span>
+    <li className="record">
+      <span className="record-title">{customer.name}</span>
+      <span className="record-detail">{customer.phone}</span>
       {customer.vehicles.length === 0 ? (
-        <span className="appt-detail">{messages.vehiclesEmpty}</span>
+        <span className="record-detail">{messages.vehiclesEmpty}</span>
       ) : (
         <ul className="vehicles">
           {customer.vehicles.map((vehicle) => (
@@ -71,7 +71,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
       {adding ? (
         <VehicleForm customerId={customer.id} />
       ) : (
-        <div className="appt-actions">
+        <div className="record-actions">
           <button
             type="button"
             aria-label={`${messages.addVehicle}: ${customer.name}`}
@@ -142,7 +142,7 @@ export function CustomerList() {
       {customers.isPending && <p role="status">{messages.loading}</p>}
       {customers.isError && <p role="alert">{messages.genericError}</p>}
       {customers.data?.length === 0 && <p>{messages.customersEmpty}</p>}
-      <ul>
+      <ul className="record-list">
         {customers.data?.map((customer) => (
           <CustomerRow key={customer.id} customer={customer} />
         ))}

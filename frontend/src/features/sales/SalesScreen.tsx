@@ -51,7 +51,7 @@ export function SalesScreen() {
       {sales.isError && <p role="alert">{messages.genericError}</p>}
       {sales.data?.length === 0 && <p>{messages.emptySales}</p>}
       {cancel.isError && <p role="alert">{refusalMessage(cancel.error)}</p>}
-      <ul>
+      <ul className="record-list">
         {sales.data?.map((sale) => (
           <SaleRow
             key={sale.id}
@@ -81,16 +81,16 @@ function SaleRow({
     hour12: false,
   });
   return (
-    <li className={cancelled ? "appt appt-cancelled" : "appt"}>
-      <span className="appt-time">
+    <li className={cancelled ? "record record-cancelled" : "record"}>
+      <span className="record-title">
         {time} · {customer} · {money(sale.total)}
         {cancelled && <span> ({messages.saleCancelled})</span>}
       </span>
-      <span className="appt-detail">
+      <span className="record-detail">
         {sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
       </span>
       {!cancelled && (
-        <div className="appt-actions">
+        <div className="record-actions">
           <button
             type="button"
             aria-label={`${messages.cancelSale}: ${customer}, ${time}`}

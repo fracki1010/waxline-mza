@@ -118,6 +118,34 @@ ul {
 .agenda .appt-actions {
   grid-column: 2;
 }
+/* Records (services, products, customers, sales): same divided rows as the agenda, stacked. */
+.record-list {
+  gap: 0;
+  border-top: 1px solid var(--line-soft);
+}
+.record {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.record-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.record-detail {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.record-cancelled {
+  color: var(--muted);
+}
 /* Home figures: two tiles, the number is the largest thing on the tile. */
 .stats {
   display: grid;
