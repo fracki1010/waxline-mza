@@ -33,28 +33,30 @@ export function OutboxScreen() {
           {messages.queueRetry}
         </button>
       )}
-      <ul className="queue-list">
+      <ul className="record-list">
         {entries.map((entry) => (
           <li
             key={entry.clientId}
-            className={entry.status === "rejected" ? "queue-item queue-rejected" : "queue-item"}
+            className={entry.status === "rejected" ? "record queue-rejected" : "record"}
           >
-            <span className="queue-summary">{summarize(entry)}</span>
-            <span className="queue-state">
+            <span className="record-title">{summarize(entry)}</span>
+            <span className="record-detail queue-state">
               {entry.status === "rejected"
                 ? `${messages.queueRejected}: ${refusalText(entry.rejectionCode) ?? messages.queueRejectedFallback}`
                 : messages.queuePending}
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm(messages.queueDiscardConfirm)) {
-                  void outbox.remove(entry.clientId);
-                }
-              }}
-            >
-              {messages.queueDiscard}
-            </button>
+            <div className="record-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(messages.queueDiscardConfirm)) {
+                    void outbox.remove(entry.clientId);
+                  }
+                }}
+              >
+                {messages.queueDiscard}
+              </button>
+            </div>
           </li>
         ))}
       </ul>
