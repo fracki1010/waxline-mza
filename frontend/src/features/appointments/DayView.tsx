@@ -4,6 +4,7 @@ import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useStaff } from "../services/services";
 import { AppointmentForm } from "./AppointmentForm";
 import { useAppointments, useCancelAppointment, type Appointment } from "./appointments";
+import { currentAppointmentId } from "./currentAppointment";
 import { dayRange, todayLocal } from "./slots";
 import { useOutbox } from "../../shared/useOutbox";
 
@@ -40,6 +41,11 @@ export function DayView() {
   });
   const employeeName = (id: string) =>
     staff.data?.find((member) => member.id === id)?.displayName ?? "";
+  // The work order in progress is marked only on today's agenda.
+  const currentId =
+    day === todayLocal() && appointments.data
+      ? currentAppointmentId(appointments.data, Date.now())
+      : undefined;
 
   return (
     <section>
@@ -96,7 +102,13 @@ export function DayView() {
         {appointments.data?.map((item) => (
           <li
             key={item.id}
-            className={item.status === "cancelled" ? "appt appt-cancelled" : "appt"}
+            className={
+              item.status === "cancelled"
+                ? "appt appt-cancelled"
+                : item.id === currentId
+                  ? "appt appt-current"
+                  : "appt"
+            }
           >
             <span className="appt-time">
               {time(item.start)}–{time(item.end)}

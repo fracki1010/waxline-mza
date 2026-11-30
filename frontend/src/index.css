@@ -122,6 +122,18 @@ ul {
   border: 1px solid var(--ink);
   text-align: center;
 }
+/* The work order in progress: a tinted band across the row, its time stub inverted. */
+.agenda .appt.appt-current {
+  background: var(--md-sys-color-primary-container);
+  margin: 0 -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border-bottom-color: var(--md-sys-color-primary-container);
+}
+.agenda .appt-current .appt-time {
+  background: var(--ink);
+  color: var(--md-sys-color-surface-container-lowest);
+}
 /* Actions sit under the detail, not under the time. */
 .agenda .appt-actions {
   grid-column: 2;
