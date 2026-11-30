@@ -197,6 +197,7 @@ ul {
 }
 .signout {
   margin-top: 2rem;
+  padding: 0 0.75rem; /* same inset as .home-row, so the text shares its left edge */
   background: transparent;
   border-color: transparent;
   color: var(--md-sys-color-primary);
