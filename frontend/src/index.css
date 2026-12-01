@@ -1,24 +1,24 @@
-/* Work-order world (see DESIGN.md): warm paper tokens on the MD3 variable names, so components keep one vocabulary.
-   Contrast: on-primary #ffffff on primary #2446a8 >= 4.5:1; outline #857b66 on white >= 3:1 (WCAG 1.4.11). */
+/* Panel palette (see DESIGN.md, "The Bay Panel"): cool surface, white cards, Wash Blue primary, MD3 variable names.
+   Contrast: on-primary #ffffff on primary #006194 >= 4.5:1; outline #707881 on white >= 3:1 (WCAG 1.4.11). */
 :root {
-  --md-sys-color-primary: #2446a8;
+  --md-sys-color-primary: #006194;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #ece4cf;
-  --md-sys-color-on-primary-container: #1d1b17;
-  --md-sys-color-secondary-container: #efe8d6;
-  --md-sys-color-on-secondary-container: #1d1b17;
-  --md-sys-color-error: #b42318;
-  --md-sys-color-error-container: #fee4e2;
-  --md-sys-color-on-error-container: #55100b;
-  --md-sys-color-surface: #fbf8f1;
-  --md-sys-color-on-surface: #1d1b17;
-  --md-sys-color-on-surface-variant: #5a5246;
+  --md-sys-color-primary-container: #007bb9;
+  --md-sys-color-on-primary-container: #fdfcff;
+  --md-sys-color-secondary-container: #f2f4f6;
+  --md-sys-color-on-secondary-container: #191c1e;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-surface: #f7f9fb;
+  --md-sys-color-on-surface: #191c1e;
+  --md-sys-color-on-surface-variant: #3f4850;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f5f0e4;
-  --md-sys-color-surface-container: #efe8d6;
-  --md-sys-color-surface-container-high: #e9e1cc;
-  --md-sys-color-outline: #857b66;
-  --md-sys-color-outline-variant: #d9d0bb;
+  --md-sys-color-surface-container-low: #f2f4f6;
+  --md-sys-color-surface-container: #eceef0;
+  --md-sys-color-surface-container-high: #e6e8ea;
+  --md-sys-color-outline: #707881;
+  --md-sys-color-outline-variant: #bfc7d2;
 
   --md-sys-shape-corner-small: 8px;
   --md-sys-shape-corner-medium: 12px;
@@ -29,8 +29,8 @@
   --md-sys-elevation-1: 0 1px 2px rgba(27, 27, 31, 0.12);
 
   /* Interaction tones: pressed-hover action fill and the focus ring (3px, WCAG 2.4.7). */
-  --md-sys-color-primary-hover: #1c3a8c;
-  --md-sys-color-focus: #2446a8;
+  --md-sys-color-primary-hover: #004b73;
+  --md-sys-color-focus: #006194;
 
   /* Legacy names kept as aliases so every component reads the same scheme. */
   --ink: var(--md-sys-color-on-surface);
@@ -122,13 +122,13 @@ ul {
   border: 1px solid var(--ink);
   text-align: center;
 }
-/* The work order in progress: a tinted band across the row, its time stub inverted. */
+/* The work order in progress: a tonal band across the row (Paper Tint rule), its time stub inverted. */
 .agenda .appt.appt-current {
-  background: var(--md-sys-color-primary-container);
+  background: var(--md-sys-color-surface-container-high);
   margin: 0 -1rem;
   padding-left: 1rem;
   padding-right: 1rem;
-  border-bottom-color: var(--md-sys-color-primary-container);
+  border-bottom-color: var(--md-sys-color-surface-container-high);
 }
 .agenda .appt-current .appt-time {
   background: var(--ink);
@@ -496,8 +496,8 @@ select:focus-visible {
 }
 /* Queue row: tint while changes wait to be sent; the error tint when the server refused one. */
 .home-row.queue-waiting {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
 }
 .home-row.queue-refused {
   background: var(--md-sys-color-error-container);
