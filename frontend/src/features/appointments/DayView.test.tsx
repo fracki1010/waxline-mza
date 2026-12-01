@@ -92,4 +92,16 @@ describe("DayView", () => {
       ),
     );
   });
+
+  it("opens the order detail from an agenda row and returns to the agenda", async () => {
+    renderDayView();
+    await screen.findByText("Lavado completo", { exact: false });
+    await waitFor(() => expect(screen.getByText("Ana", { exact: false })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /Ver orden: Juan Pérez/ }));
+    expect(screen.getByRole("heading", { name: "Detalle de orden" })).toBeInTheDocument();
+    expect(screen.getByText("AB123CD")).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a la agenda" }));
+    expect(screen.getByRole("heading", { name: "Agenda del día" })).toBeInTheDocument();
+  });
 });

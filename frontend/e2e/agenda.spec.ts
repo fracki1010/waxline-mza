@@ -50,7 +50,7 @@ test("a free appointment is saved, then cancelled and removed from the day", asy
 });
 
 test("signed-in staff can go back home and sign out", async ({ page }) => {
-  await page.getByRole("button", { name: "Volver al inicio" }).click();
+  await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page.getByLabel("Usuario")).toBeVisible();
 });

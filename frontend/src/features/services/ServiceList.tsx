@@ -33,6 +33,9 @@ function ServiceRow({ service }: { service: Service }) {
             {service.name}
             {!service.active && <span> ({messages.inactiveTag})</span>}
           </span>
+          {typeof service.price === "number" && (
+            <span className="record-price">${service.price.toLocaleString("es-AR")}</span>
+          )}
           <div className="record-actions">
             <button
               type="button"

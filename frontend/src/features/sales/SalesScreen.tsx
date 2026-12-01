@@ -33,6 +33,9 @@ export function SalesScreen() {
   const customers = useCustomers("");
   const cancel = useCancelSale();
   const customerName = (id: string) => customers.data?.find((c) => c.id === id)?.name ?? "";
+  // Cash of the day counts only sales that were not cancelled.
+  const active = (sales.data ?? []).filter((sale) => sale.status !== "cancelled");
+  const cashTotal = active.reduce((sum, sale) => sum + sale.total, 0);
 
   return (
     <section>
@@ -53,6 +56,13 @@ export function SalesScreen() {
       {sales.isError && <p role="alert">{messages.genericError}</p>}
       {sales.data?.length === 0 && <p>{messages.emptySales}</p>}
       {cancel.isError && <p role="alert">{refusalMessage(cancel.error)}</p>}
+      {sales.data && (
+        <div className="cash-card">
+          <span className="cash-label">{messages.cashToday}</span>
+          <span className="cash-total">{money(cashTotal)}</span>
+          <span className="cash-count">{messages.salesCount(String(active.length))}</span>
+        </div>
+      )}
       <ul className="record-list">
         {sales.data?.map((sale) => (
           <SaleRow

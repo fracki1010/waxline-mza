@@ -584,3 +584,297 @@ select:focus-visible {
     padding: 1.5rem;
   }
 }
+
+/* App shell (Stitch): fixed top bar and five-item bottom bar on every screen; content scrolls between them. */
+.app-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 64px;
+  padding: env(safe-area-inset-top, 0px) 1rem 0;
+  background: var(--md-sys-color-surface-container-lowest);
+  border-bottom: 1px solid var(--line-soft);
+}
+.app-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
+}
+.app-brand {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.app-main {
+  max-width: 28rem;
+  padding: calc(64px + 1rem) 1rem calc(64px + 1.5rem + env(safe-area-inset-bottom, 0px));
+}
+.app-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  background: var(--md-sys-color-surface-container-lowest);
+  border-top: 1px solid var(--line-soft);
+}
+.app-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+.app-nav-item svg {
+  width: 24px;
+  height: 24px;
+}
+.app-nav-item[aria-current="page"] {
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+}
+
+/* Quick access tiles on Inicio: a 3-column grid of cards; the last tile is the one filled primary action. */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.5rem;
+}
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 88px;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+.quick-tile svg {
+  width: 24px;
+  height: 24px;
+  color: var(--md-sys-color-primary);
+}
+.quick-tile-primary {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.quick-tile-primary svg {
+  color: var(--md-sys-color-on-primary);
+}
+
+/* Stitch cards for the list screens: each record is a white card, not a divided row. */
+.record-list {
+  gap: 0.75rem;
+  border-top: 0;
+}
+.record-list .record {
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.record-price {
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.customer-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.customer-head > div {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary-fixed);
+  color: var(--md-sys-color-on-primary-fixed);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+/* Caja del día: the day's total leads, count and the list follow. */
+.cash-card {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-primary-fixed);
+  color: var(--md-sys-color-on-primary-fixed);
+}
+.cash-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.cash-total {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cash-count {
+  font-size: 0.875rem;
+}
+
+/* Agenda rows open the order; the link-style button matches the row actions. */
+.agenda .appt-actions button {
+  min-height: 2.75rem;
+}
+
+/* Detalle de orden: read-only summary of one appointment with a single edit action. */
+.order-detail {
+  display: grid;
+  gap: 1rem;
+}
+.order-back {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+}
+.order-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.order-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.order-status {
+  justify-self: start;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary-fixed);
+  color: var(--md-sys-color-on-primary-fixed);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.order-status-cancelled {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+.order-time {
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.order-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+.order-fields > div {
+  display: grid;
+  gap: 0.125rem;
+}
+.order-fields dt {
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.order-fields dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.order-edit {
+  min-height: 2.75rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 600;
+}
+
+/* Configuración: the profile card and a section title above the sync status. */
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.profile-card > div {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.settings-group {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Header profile button: a round primary mark pushed to the right edge. */
+.app-user {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.app-user svg {
+  width: 22px;
+  height: 22px;
+}
+.app-user[aria-current="page"] {
+  background: var(--md-sys-color-primary-hover);
+}
+
+/* "Ver orden" is a neutral row action; the last-child rule above is for the cancel action. */
+.agenda .appt-actions .appt-view {
+  color: var(--md-sys-color-primary);
+}

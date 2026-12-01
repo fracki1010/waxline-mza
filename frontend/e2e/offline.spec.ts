@@ -41,12 +41,12 @@ async function outboxEntries(page: Page): Promise<{ clientId: string; status: st
 }
 
 async function openFromHome(page: Page, button: string, heading: string) {
-  await page.getByRole("button", { name: button }).click();
+  await page.getByRole("main").getByRole("button", { name: button }).click();
   await expect(page.getByRole("heading", { name: heading })).toBeVisible();
 }
 
 async function backHome(page: Page) {
-  await page.getByRole("button", { name: "Volver al inicio" }).click();
+  await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await expect(page.getByRole("navigation")).toBeVisible();
 }
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
+import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useAddCustomer, useAddVehicle, useCustomers, type Customer } from "./customers";
@@ -54,9 +55,16 @@ function VehicleForm({ customerId }: { customerId: string }) {
 function CustomerRow({ customer }: { customer: Customer }) {
   const [adding, setAdding] = useState(false);
   return (
-    <li className="record">
-      <span className="record-title">{customer.name}</span>
-      <span className="record-detail">{customer.phone}</span>
+    <li className="record customer-record">
+      <div className="customer-head">
+        <span className="avatar" aria-hidden="true">
+          {initialsOf(customer.name)}
+        </span>
+        <div>
+          <span className="record-title">{customer.name}</span>
+          <span className="record-detail">{customer.phone}</span>
+        </div>
+      </div>
       {customer.vehicles.length === 0 ? (
         <span className="record-detail">{messages.vehiclesEmpty}</span>
       ) : (

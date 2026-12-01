@@ -2,6 +2,7 @@ import { useState } from "react";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useStaff } from "../services/services";
+import { AppointmentDetail } from "./AppointmentDetail";
 import { AppointmentForm } from "./AppointmentForm";
 import { useAppointments, useCancelAppointment, type Appointment } from "./appointments";
 import { currentAppointmentId } from "./currentAppointment";
@@ -29,6 +30,7 @@ export function DayView() {
   const heading = useScreenFocus();
   const [day, setDay] = useState(todayLocal());
   const [editing, setEditing] = useState<Appointment | "new" | null>(null);
+  const [viewing, setViewing] = useState<Appointment | null>(null);
   const appointments = useAppointments(day);
   const staff = useStaff();
   const cancel = useCancelAppointment();
@@ -46,6 +48,20 @@ export function DayView() {
     day === todayLocal() && appointments.data
       ? currentAppointmentId(appointments.data, Date.now())
       : undefined;
+
+  if (viewing !== null) {
+    return (
+      <AppointmentDetail
+        appointment={viewing}
+        employeeName={employeeName(viewing.employeeId)}
+        onBack={() => setViewing(null)}
+        onEdit={() => {
+          setEditing(viewing);
+          setViewing(null);
+        }}
+      />
+    );
+  }
 
   return (
     <section>
@@ -152,6 +168,16 @@ export function DayView() {
               {item.serviceName} · {employeeName(item.employeeId)} · {item.customerName} ·{" "}
               {item.plate} {item.model}
               {item.status === "cancelled" && <span> ({messages.cancelled})</span>}
+            </span>
+            <span className="appt-actions">
+              <button
+                type="button"
+                className="appt-view"
+                aria-label={`${messages.viewOrder}: ${item.customerName}, ${time(item.start)}`}
+                onClick={() => setViewing(item)}
+              >
+                {messages.viewOrder}
+              </button>
             </span>
             {item.status === "active" && (
               <span className="appt-actions">
