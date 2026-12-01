@@ -176,6 +176,7 @@ ul {
   padding: 0 0.5rem;
   border: 0;
   background: transparent;
+  color: var(--md-sys-color-primary);
 }
 .record-cancelled {
   color: var(--muted);
