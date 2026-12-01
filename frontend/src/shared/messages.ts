@@ -56,6 +56,7 @@ export const messages = {
   editAppointment: "Editar",
   cancelAppointment: "Cancelar cita",
   cancelled: "Cancelada",
+  inProgress: "En curso",
   emptyDay: "No hay citas para este día.",
   customerGroup: "Datos del cliente",
   vehicleGroup: "Vehículo",

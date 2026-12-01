@@ -265,15 +265,54 @@ ul {
 .appt-actions button:last-child {
   color: var(--danger);
 }
-/* Date on its own row; previous and next share the second row at equal width. */
+/* The day picker is one framed bar: square step buttons flank the date, like a counter ticket. */
 .day-nav {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  grid-template-columns: auto 1fr auto;
+  align-items: stretch;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--md-sys-color-surface-container-lowest);
 }
 .day-nav label {
-  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+  min-height: 2.75rem;
+}
+/* The date input is part of the bar, so it drops its own frame. */
+.day-nav input {
+  border: 0;
+  background: transparent;
+}
+/* Row actions read as text links, like the Stitch agenda, not as pills. */
+.agenda .appt-actions button {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+}
+.day-step {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+/* "En curso" sits under the time inside the inverted stub. */
+.appt-badge {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 ::selection {
   background: var(--md-sys-color-primary-container);

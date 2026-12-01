@@ -53,15 +53,49 @@ export function DayView() {
         {messages.agendaTitle}
       </h1>
       <div className="day-nav">
+        <button
+          type="button"
+          className="day-step"
+          aria-label={messages.previousDay}
+          onClick={() => setDay(shiftDay(day, -1))}
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
         <label>
           {messages.dayLabel}
           <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         </label>
-        <button type="button" onClick={() => setDay(shiftDay(day, -1))}>
-          {messages.previousDay}
-        </button>
-        <button type="button" onClick={() => setDay(shiftDay(day, 1))}>
-          {messages.nextDay}
+        <button
+          type="button"
+          className="day-step"
+          aria-label={messages.nextDay}
+          onClick={() => setDay(shiftDay(day, 1))}
+        >
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
         </button>
       </div>
       {editing === null && (
@@ -112,6 +146,7 @@ export function DayView() {
           >
             <span className="appt-time">
               {time(item.start)}–{time(item.end)}
+              {item.id === currentId && <span className="appt-badge">{messages.inProgress}</span>}
             </span>
             <span className="appt-detail">
               {item.serviceName} · {employeeName(item.employeeId)} · {item.customerName} ·{" "}
