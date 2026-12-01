@@ -44,7 +44,7 @@
 }
 body {
   margin: 0;
-  font-family: "Roboto Flex", Roboto, system-ui, sans-serif;
+  font-family: "Inter", system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--md-sys-color-on-surface);
@@ -186,58 +186,69 @@ ul {
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface-variant);
 }
-/* Home figures: two tiles, the number is the largest thing on the tile. */
-/* One ticket stub: two figures split by a dashed perforation. */
+/* Home (panel direction): headings use Plus Jakarta Sans; metric cards and area tiles are white cards with a soft shadow. */
+h1 {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-weight: 700;
+}
+/* Home figures: two white metric cards; the number is the largest thing on each. */
 .stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0;
+  gap: 0.75rem;
   margin: 0 0 1.25rem;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-surface-container-lowest);
 }
 .stat {
-  padding: 0.75rem;
-}
-.stat + .stat {
-  border-left: 1px dashed var(--line-soft);
+  padding: 0.875rem;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow:
+    0 1px 2px rgba(25, 28, 30, 0.06),
+    0 4px 12px rgba(25, 28, 30, 0.04);
 }
 .stat dt {
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface-variant);
 }
 .stat dd {
-  margin: 0;
+  margin: 0.25rem 0 0;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   font-size: 1.75rem;
-  font-weight: 500;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-/* Home: one divided list of areas; each row is a full-width target with its chevron. */
+/* Home areas: a grid of tiles; the queue tile spans the full width because its label is long. */
 .home-list {
-  border-top: 1px solid var(--line-soft);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.home-list li {
-  border-bottom: 1px solid var(--line-soft);
+.home-list li:last-child {
+  grid-column: 1 / -1;
 }
 .home-row {
   width: 100%;
-  min-height: 56px;
+  min-height: 88px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 0.75rem;
-  background: transparent;
+  justify-content: center;
+  padding: 0.75rem;
   border: 0;
-  border-radius: 0;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  text-align: left;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow:
+    0 1px 2px rgba(25, 28, 30, 0.06),
+    0 4px 12px rgba(25, 28, 30, 0.04);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
   color: var(--md-sys-color-on-surface);
 }
-.home-row svg {
-  flex: none;
-  color: var(--md-sys-color-on-surface-variant);
+.home-row:active {
+  transform: scale(0.95);
 }
 .signout {
   margin-top: 2rem;
