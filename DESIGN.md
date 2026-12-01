@@ -1,65 +1,121 @@
 ---
 name: Waxline
-description: A work-order form on warm paper, the counter tool for a car wash, tuned for one-handed use on a phone.
+description: A control panel for a car-wash counter on a phone, light cards on a cool surface, one clear action per screen, tuned for one-handed use.
 colors:
-  primary: "#2446a8"
+  primary: "#006194"
   on-primary: "#ffffff"
-  primary-hover: "#1c3a8c"
-  focus-ring: "#2446a8"
-  primary-container: "#ece4cf"
-  on-primary-container: "#1d1b17"
-  secondary-container: "#efe8d6"
-  on-secondary-container: "#1d1b17"
-  error: "#b42318"
-  error-container: "#fee4e2"
-  on-error-container: "#55100b"
-  surface: "#fbf8f1"
-  on-surface: "#1d1b17"
-  on-surface-variant: "#5a5246"
+  primary-container: "#007bb9"
+  on-primary-container: "#fdfcff"
+  primary-fixed: "#cce5ff"
+  primary-fixed-dim: "#93ccff"
+  on-primary-fixed: "#001d31"
+  on-primary-fixed-variant: "#004b73"
+  secondary: "#00687a"
+  on-secondary: "#ffffff"
+  secondary-container: "#57dffe"
+  on-secondary-container: "#006172"
+  secondary-fixed: "#acedff"
+  on-secondary-fixed: "#001f26"
+  on-secondary-fixed-variant: "#004e5c"
+  tertiary: "#006947"
+  on-tertiary: "#ffffff"
+  tertiary-container: "#00855b"
+  tertiary-fixed: "#6ffbbe"
+  tertiary-fixed-dim: "#4edea3"
+  on-tertiary-fixed: "#002113"
+  on-tertiary-fixed-variant: "#005236"
+  error: "#ba1a1a"
+  error-container: "#ffdad6"
+  on-error: "#ffffff"
+  on-error-container: "#93000a"
+  background: "#f7f9fb"
+  on-background: "#191c1e"
+  surface: "#f7f9fb"
+  surface-dim: "#d8dadc"
+  surface-bright: "#f7f9fb"
+  surface-variant: "#e0e3e5"
   surface-container-lowest: "#ffffff"
-  surface-container-low: "#f5f0e4"
-  surface-container: "#efe8d6"
-  surface-container-high: "#e9e1cc"
-  outline: "#857b66"
-  outline-variant: "#d9d0bb"
+  surface-container-low: "#f2f4f6"
+  surface-container: "#eceef0"
+  surface-container-high: "#e6e8ea"
+  surface-container-highest: "#e0e3e5"
+  on-surface: "#191c1e"
+  on-surface-variant: "#3f4850"
+  outline: "#707881"
+  outline-variant: "#bfc7d2"
+  inverse-surface: "#2d3133"
+  inverse-on-surface: "#eff1f3"
+  inverse-primary: "#93ccff"
 typography:
-  headline:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
+  headline-lg:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.75rem"
-    fontWeight: 500
-    lineHeight: "2.5rem"
+    fontWeight: 700
+    lineHeight: "2.125rem"
+    letterSpacing: "-0.02em"
+  headline-md:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 600
+    lineHeight: "1.75rem"
+    letterSpacing: "-0.015em"
+  headline-sm:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: "1.5rem"
     letterSpacing: "-0.01em"
-  figure:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 500
-    fontFeature: "tnum"
-  title:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "1.0625rem"
-    fontWeight: 500
-    fontFeature: "tnum"
-  body:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
+  title-md:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 600
+    lineHeight: "1.375rem"
+  body-lg:
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
+    lineHeight: "1.5rem"
+  body-md:
+    fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 500
+    fontWeight: 400
+    lineHeight: "1.25rem"
+  body-sm:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: "1.125rem"
+  label-lg:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: "1.25rem"
     letterSpacing: "0.01em"
+  label-md:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: "1rem"
+    letterSpacing: "0.02em"
+  label-sm:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 600
+    lineHeight: "0.875rem"
+    letterSpacing: "0.03em"
 rounded:
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "28px"
+  DEFAULT: "4px"
+  lg: "8px"
+  xl: "12px"
   full: "9999px"
 spacing:
   xs: "0.25rem"
   sm: "0.5rem"
   md: "1rem"
-  lg: "1.25rem"
+  lg: "1.5rem"
+  xl: "2rem"
+  gutter: "0.75rem"
+  margin: "1rem"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -67,163 +123,160 @@ components:
     rounded: "{rounded.full}"
     padding: "0 1.25rem"
     height: "44px"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
   button-secondary:
     backgroundColor: "{colors.surface-container-lowest}"
     textColor: "{colors.on-surface}"
     rounded: "{rounded.full}"
-    padding: "0 1.25rem"
     height: "44px"
-  button-secondary-hover:
-    backgroundColor: "{colors.surface-container-high}"
-  button-danger:
-    backgroundColor: "{colors.surface-container-lowest}"
-    textColor: "{colors.error}"
+  status-pill:
+    backgroundColor: "{colors.tertiary-fixed}"
+    textColor: "{colors.on-tertiary-fixed}"
     rounded: "{rounded.full}"
+    padding: "0.5rem 0.875rem"
     height: "44px"
-  text-field:
+  card:
     backgroundColor: "{colors.surface-container-lowest}"
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.sm}"
-    padding: "0 0.75rem"
-    height: "44px"
-  time-stub:
-    textColor: "{colors.on-surface}"
-    padding: "0.25rem 0"
-    width: "6.75rem"
-  summary-stub:
+    rounded: "{rounded.xl}"
+    padding: "0.875rem"
+  quick-access-tile:
     backgroundColor: "{colors.surface-container-lowest}"
-    rounded: "{rounded.sm}"
-    padding: "0.75rem"
-  home-row:
-    textColor: "{colors.on-surface}"
-    padding: "0 0.75rem"
-    height: "56px"
-  banner:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-secondary-container}"
-    rounded: "{rounded.sm}"
-    padding: "0.75rem 1rem"
+    rounded: "{rounded.xl}"
+    height: "88px"
+  quick-access-tile-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.xl}"
+    height: "88px"
+  top-bar:
+    backgroundColor: "{colors.surface-container-lowest}"
+    height: "64px"
+  bottom-nav:
+    backgroundColor: "{colors.surface-container-lowest}"
+    textColor: "{colors.on-surface-variant}"
+    height: "64px"
 ---
 
 # Design System: Waxline
 
 ## Overview
 
-**Creative North Star: "The Work Order"**
+**Creative North Star: "The Bay Panel"**
 
-Every customer is a numbered work order on a carbon-copy form. The screen is warm paper (#fbf8f1) with ink text (#1d1b17); the structure comes from hairline rules, bordered stubs and a dashed perforation, not from cards and shadows. The staff member should never hunt for the next order: today's rows read top to bottom, each starting with its time in a bordered box, like the number box on a printed form.
+The staff member sees the wash bay at a glance: a light control panel where each area is a card, each state is a colored pill, and one action is always clear. The screen is a cool, near-white surface (#f7f9fb) with white cards lifted by a faint shadow, and dark ink text (#191c1e).
 
-The system is calm, dense and flat. One carbon-blue filled control per screen is the only saturated thing on the page; red appears only when something is blocked. It refuses the category default of identical floating cards with a blue button on every row.
+The system is light, airy and readable in sunlight. The primary blue (#006194) is the one saturated action on a screen; green marks a healthy state, and red appears only when something is blocked or failed. It refuses the old carbon-copy form look: this is a dashboard, not a printed ledger.
 
 **Key Characteristics:**
-- Warm paper surface, ink text, tonal paper steps instead of shadows.
-- Divided rows with hairlines, not cards.
-- The time is a bordered stub; the summary is a ticket stub split by a dashed perforation.
-- One filled primary per screen, pill-shaped, 44px high.
-- Tabular figures wherever a time, count or amount sits in a column.
+- Cool near-white surface with white cards and a soft, low shadow.
+- Status is a colored pill with a dot; the dot pulses only for live states.
+- Quick access is a grid of tiles with an icon and a short label.
+- A fixed top bar and a fixed bottom navigation with five destinations.
+- Tabular figures wherever a count or amount sits in a column.
 
 ## Colors
 
-Warm paper and ink, with a single carbon-blue action and a reserved red.
+A blue primary with cyan and green supporting tones, on a cool neutral surface.
 
 ### Primary
-- **Carbon Blue** (#2446a8): the filled primary action, text-style actions (back link, sign out) and the focus ring. Hover deepens to Pressed Carbon (#1c3a8c). White text on it passes AA.
+- **Wash Blue** (#006194): the filled primary action, the active navigation item and the highlighted quick-access tile. Hover and container use Deep Wash (#007bb9).
+- **Wash Blue Tint** (#cce5ff): the icon background of inactive tiles, and the "En lavado" pill.
+
+### Secondary and Tertiary
+- **Teal** (#00687a) and **Cyan Mist** (#57dffe): supporting tones for secondary icons and badges.
+- **Healthy Green** (#006947) and **Mint** (#6ffbbe): the open or ready state. The status pill for "Abierto" and "Listo" uses Mint with dark green text.
 
 ### Neutral
-- **Warm Paper** (#fbf8f1): page background.
-- **Ink** (#1d1b17): body text, headings, the time stub border.
-- **Faded Ink** (#5a5246): labels, details, secondary text, the chevron.
-- **White Stock** (#ffffff): inputs, buttons and the summary stub, the lightest layer on the paper.
-- **Carbon Copy Tint** (#f5f0e4), **Tinted Stock** (#efe8d6), **Pressed Stock** (#e9e1cc): tonal paper steps. Tinted Stock is the notice banner fill; Pressed Stock is the secondary-button hover and the pending (aria-disabled) fill.
-- **Form Rule** (#857b66): control borders and the dashed outline on a change not yet sent. At least 3:1 on paper.
-- **Hairline** (#d9d0bb): row dividers, the summary stub border and its dashed perforation.
-- **Paper Wash** (#ece4cf): primary container, text selection, and the queue-waiting tint on the home row.
+- **Surface** (#f7f9fb): page background.
+- **Card White** (#ffffff): cards, the top bar, the bottom bar.
+- **Tonal Steps** (#f2f4f6, #eceef0, #e6e8ea, #e0e3e5): low to high container fills for sections and inactive states.
+- **Ink** (#191c1e): headings and body text.
+- **Slate** (#3f4850): secondary text, labels and inactive navigation.
+- **Outline** (#707881) and **Outline Variant** (#bfc7d2): borders and dividers.
 
 ### Error
-- **Refusal Red** (#b42318): error text, destructive row actions, refused-change outline. Tint #fee4e2 with text #55100b marks a refused queue row.
+- **Blocked Red** (#ba1a1a) with tint #ffdad6 and text #93000a: a refused or failed item. Never decorative.
 
 ### Named Rules
-**The One Filled Rule.** Exactly one filled primary per screen: `button[type=submit]` or the full-width `.day-new`. Everything else is outlined, transparent or text-only.
+**The One Filled Rule.** One filled primary per screen. Other actions are white, outlined or text-only.
 
-**The Blocking Red Rule.** Red marks only what is blocked or refused: errors, destructive actions, a refused queued change. Never decoration, never a plain warning.
+**The Blocked Red Rule.** Red marks only failures and refusals. Pending work uses a neutral or teal pill, never red.
 
-**The Paper Tint Rule.** State on a row is a paper or tonal tint, never a blue wash. A queued change waiting to send uses Paper Wash; a refused one uses the red tint.
+**The Status-Not-Color Rule.** Every colored state carries a text label and a dot. Color is never the only signal.
 
 ## Typography
 
-**Display Font:** Roboto Flex (with Roboto, system-ui, sans-serif)
-**Body Font:** Roboto Flex (same stack)
+**Display Font:** Plus Jakarta Sans (with system-ui, sans-serif fallback)
+**Body Font:** Inter (with system-ui, sans-serif fallback)
 
-**Character:** One family, differentiated by size and weight 500 against 400. Roboto Flex is the current face as shipped; the final typeface has not been chosen yet, so do not treat it as a decision.
+**Character:** A geometric display face for headings and figures, paired with a neutral text face for dense data. Both are loaded from Google Fonts, so the app needs the fonts cached for offline use.
 
 ### Hierarchy
-- **Headline** (500, 1.75rem, line-height 2.5rem, tracking -0.01em): the `h1` of each screen.
-- **Figure** (500, 1.75rem, tabular): the two numbers on the summary stub.
-- **Title** (500, 1.0625rem, tabular): record titles and home rows.
-- **Body** (400, 1rem, line-height 1.5): details and inputs (16px inputs prevent mobile zoom).
-- **Label** (500, 0.875rem, tracking 0.01em): field labels, legends, stub captions, in Faded Ink.
+- **Headline LG** (700, 1.75rem): the screen title, as on the home screen.
+- **Headline MD** (600, 1.375rem): the greeting.
+- **Headline SM** (600, 1.125rem): section titles such as "Bahías activas" and "Accesos rápidos".
+- **Title MD** (600, 1rem): card titles and tile labels.
+- **Body LG / MD / SM** (400, 1rem / 0.875rem / 0.8125rem): details, inputs and helper text. Inputs stay at 16px to prevent mobile zoom.
+- **Label LG / MD / SM** (600, 0.875rem / 0.75rem / 0.6875rem): pills, badges and captions in Slate.
 
 ### Named Rules
-**The Tabular Rule.** Times, counts and amounts use tabular figures so columns align.
+**The Tabular Rule.** Counts and amounts in a column use tabular figures so they align.
 
 ## Layout
 
-A single column on a phone: `.screen` is max 28rem wide, centered, 1rem padding. From 48rem up it widens to 44rem with 1.5rem padding; the phone layout is otherwise unchanged. Forms and lists sit on a 1rem grid gap; list rows use 0.875rem vertical padding. In the agenda, each row is a two-column grid: a 6.75rem time stub, then the detail and actions, which sit under the detail rather than under the time. Day navigation puts the date on its own row and previous/next side by side at equal width. All targets are at least 44px; home rows are 56px.
+A single column on a phone with a 1rem side margin. The fixed top bar (64px) and bottom navigation (64px) bracket the content; content has 4rem top padding and 6rem bottom padding to clear them. Sections are stacked with 1rem gaps. Metric cards sit in a three-column grid with 0.75rem gutters. Quick-access tiles form a three-column grid. Every target is at least 44px high.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tonal paper steps and hairlines; the only shadow token, `--md-sys-elevation-1` (`0 1px 2px rgba(27,27,31,0.12)`), is declared but no rule uses it. Press feedback is a `scale(0.97)` on `button:active`, not a shadow.
+Cards use a soft shadow (Tailwind `shadow-sm`). The top bar and bottom navigation carry a faint shadow (0 1px 8px rgba(0,0,0,0.04)) and a translucent white backdrop blur. Press feedback is `scale(0.95)` to `scale(0.99)`, not a shadow change.
 
 ### Named Rules
-**The Flat-By-Default Rule.** Surfaces carry no shadow at rest or on hover. Hover is a tonal fill change, available only on hover-capable fine pointers.
+**The Quiet-Shadow Rule.** Shadows stay low and light. Depth comes from the white-on-cool-surface contrast first, and the shadow second.
 
 ## Shapes
 
-Two corner voices. Buttons are pills (9999px). Fields, the summary stub and the banner use the small corner (8px). The time stub is square-cornered, a plain 1px ink rectangle. Dividers are 1px hairlines; "not yet sent" is a 2px dashed outline in Form Rule, a refused change a 2px solid red outline. The summary perforation is a 1px dashed hairline.
+Cards and tiles use 12px corners. Pills and the primary button are fully rounded. Icon containers use 12px corners. Inputs and small badges use 4 to 8px.
 
 ## Components
 
 ### Buttons
-- **Shape:** pill (9999px), 44px minimum height, 0 1.25rem padding, weight 500.
-- **Primary:** Carbon Blue fill, white text; hover Pressed Carbon.
-- **Secondary:** White Stock fill, Form Rule 1px border, ink text; hover Pressed Stock.
-- **Danger:** secondary button with Refusal Red text; the last action on an appointment row.
-- **Text actions:** transparent with Carbon Blue text (back link, sign out).
-- **Pending:** aria-disabled buttons use Faded Ink on Pressed Stock; `disabled` drops to 60% opacity.
-- **Focus:** 3px Carbon Blue outline, 2px offset.
+- **Primary:** Wash Blue fill, white text, pill-shaped, 44px high.
+- **Secondary:** white fill, outline border, ink text, pill-shaped.
+- **Text action:** blue text, no fill, for low-stakes links such as "Ver todas" and "Reintentar".
+- **Press:** `active:scale-95`.
 
-### Inputs / Fields
-- **Style:** White Stock fill, 1px Form Rule border, 8px radius, 44px high, 0 0.75rem padding. Selects share it and stay full width of the field.
-- **Focus:** same 3px outline, 2px offset. Error text uses Refusal Red in `[role=alert]`.
+### Status Pill
+A pill with a 6px dot and a label. Mint for open or ready, Wash Blue Tint for in progress, neutral Tonal Steps for closed, Blocked Red tint for failed. The dot pulses only for live states such as "En lavado".
 
-### Time Stub (signature)
-The time of each agenda row sits in a 1px ink-bordered, square box, centered, no wrap, tabular figures, in a 6.75rem column, like the number box on a work order.
+### Cards and Tiles
+- **Metric card:** white, 12px corners, label in Slate with a small icon, figure in headline size.
+- **Bay card:** white card row with an icon tile on the left, title and detail in the middle, status pill and elapsed time on the right.
+- **Quick-access tile:** white, 88px high, icon in a tinted square, label below. The new-appointment tile is the one filled primary tile.
 
-### Summary Stub (signature)
-Home figures sit in one White Stock box with a 1px hairline border and 8px corners, split into two cells by a 1px dashed hairline perforation. Label in Faded Ink 0.875rem; figure 1.75rem.
-
-### Rows
-- **Agenda and record rows:** divided by 1px hairlines, no card chrome; title 1.0625rem, detail in Faded Ink. Record lists add a top rule.
-- **Home rows:** full-width 56px targets with a trailing chevron; queue states tint the row (Paper Wash waiting, red tint refused).
+### Top Bar and Bottom Navigation
+- **Top bar:** logo, app name and current section on the left; a connection pill on the right. Fixed, 64px.
+- **Bottom navigation:** five items with an icon and label. The active item is Wash Blue and bold. Fixed, 64px.
 
 ### Banner
-Tinted Stock fill, ink text, 8px corners, 0.75rem 1rem padding; kept in the DOM when empty so the live region persists.
+A sync banner on a Tonal Steps fill with an icon and a text action. It turns to a mint tint when sync completes.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** keep one filled primary per screen.
-- **Do** reserve Refusal Red for blocking errors and destructive actions.
-- **Do** use tabular figures for times, counts and amounts.
-- **Do** keep surfaces flat; separate with hairlines and tonal paper steps.
+- **Do** pair every status with a text label and a dot.
 - **Do** keep targets at 44px minimum and inputs at 16px.
-- **Do** show a not-yet-sent change with the dashed outline, and a refused one with the solid red outline.
+- **Do** use tabular figures for counts and amounts.
+- **Do** keep red for failures and refusals only.
 
 ### Don't:
-- **Don't** put a filled blue button on every row or stack identical floating cards.
-- **Don't** use shadows for depth or hover.
-- **Don't** tint queue state blue; use the paper tint.
-- **Don't** let color alone signal state.
-- **Don't** choose a typeface from this document; the face is still open.
+- **Don't** use shadows heavier than the Quiet-Shadow Rule allows.
+- **Don't** show sample data (bay codes, plates, names) in production screens.
+- **Don't** rely on color alone for a state.
+- **Don't** add a bottom navigation item the app does not have a screen for.
+
+## Source and Open Decisions
+
+- Derived from the Stitch page "Inicio" in the "Car Wash PWA Design" project. Colors, type and radii are the values in that page's Tailwind config. Other new pages in that project have not been reviewed yet, and they may refine this.
+- The Stitch project-level theme still reads "The Work Order". It has not been updated to match this file.
+- The `.impeccable/design.json` sidecar still describes The Work Order and needs to be regenerated from this file.
+- The screen names ("Bay Panel") and the pill and tile rules are a proposal for review.
