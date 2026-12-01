@@ -1,13 +1,14 @@
 import { messages } from "../../shared/messages";
 import { initialsOf } from "../../shared/initials";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useSession } from "../auth/session";
+import { useSession, useSignOut } from "../auth/session";
 import { SyncStatus } from "../queue/SyncStatus";
 
-// Only what the app really knows: the signed-in staff member and the sync state.
+// Only what the app really knows: the signed-in staff member, the sync state and sign-out.
 export function SettingsScreen() {
   const heading = useScreenFocus();
   const { data } = useSession();
+  const signOut = useSignOut();
   const name = data?.displayName ?? "";
   return (
     <section>
@@ -25,6 +26,14 @@ export function SettingsScreen() {
       </div>
       <h2 className="settings-group">{messages.syncLabel}</h2>
       <SyncStatus />
+      <button
+        type="button"
+        className="signout"
+        disabled={signOut.isPending}
+        onClick={() => signOut.mutate(undefined)}
+      >
+        {signOut.isPending ? messages.signingOut : messages.signOutButton}
+      </button>
     </section>
   );
 }

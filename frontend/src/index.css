@@ -878,3 +878,37 @@ select:focus-visible {
 .agenda .appt-actions .appt-view {
   color: var(--md-sys-color-primary);
 }
+
+/* Nueva Cita (Stitch): each section of the form is a white card with a title line. */
+.form-card {
+  padding: 1rem;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+/* Agenda (Stitch): each appointment is a card; the time stub and details keep their layout. */
+.agenda .appt {
+  margin: 0 0 0.75rem;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+}
+.agenda .appt.appt-current {
+  margin: 0 0 0.75rem;
+  padding: 1rem;
+  border: 0;
+  background: var(--md-sys-color-primary-fixed);
+}
+.agenda .appt.appt-cancelled {
+  opacity: 0.7;
+}
+
+/* A card's legend sits inside the card, not on its top border. */
+.form-card > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}

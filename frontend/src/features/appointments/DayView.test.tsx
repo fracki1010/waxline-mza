@@ -85,7 +85,7 @@ describe("DayView", () => {
     fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Fiat" } });
     fireEvent.click(within(form).getByRole("radio", { name: /Lavado completo/ }));
     fireEvent.change(within(form).getByLabelText("Empleado"), { target: { value: "e1" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Guardar cita" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Confirmar cita" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Ese empleado ya tiene una cita en ese horario.",

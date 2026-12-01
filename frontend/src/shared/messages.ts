@@ -72,7 +72,7 @@ export const messages = {
   customSlot: "Horario personalizado",
   startLabel: "Inicio",
   endLabel: "Fin",
-  saveAppointment: "Guardar cita",
+  saveAppointment: "Confirmar cita",
   cancelForm: "Cancelar",
   saved: "Cambios guardados.",
   overlapError: "Ese empleado ya tiene una cita en ese horario.",

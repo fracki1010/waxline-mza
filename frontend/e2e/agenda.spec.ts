@@ -28,7 +28,7 @@ test("a clashing appointment is refused with the overlap message", async ({ page
   await form.getByRole("radio", { name: /Lavado completo/ }).check();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
   await form.getByRole("radio", { name: "10:00" }).check();
-  await form.getByRole("button", { name: "Guardar cita" }).click();
+  await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByRole("alert")).toContainText("Ese empleado ya tiene una cita");
 });
 
@@ -42,7 +42,7 @@ test("a free appointment is saved, then cancelled and removed from the day", asy
   await form.getByRole("radio", { name: /Lavado completo/ }).check();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
   await form.getByRole("radio", { name: "15:00" }).check();
-  await form.getByRole("button", { name: "Guardar cita" }).click();
+  await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByText("Lucía")).toBeVisible();
 
   await page.getByRole("button", { name: /^Cancelar cita: Lucía/ }).click();
@@ -60,7 +60,7 @@ test("an existing appointment can be edited to another time", async ({ page }) =
   await page.getByRole("button", { name: /^Editar: Juan Pérez/ }).click();
   const form = page.getByRole("form", { name: "Editar" });
   await form.getByRole("radio", { name: "12:00" }).check();
-  await form.getByRole("button", { name: "Guardar cita" }).click();
+  await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByRole("form", { name: "Editar" })).toHaveCount(0);
   await expect(page.getByText("12:00")).toBeVisible();
 });

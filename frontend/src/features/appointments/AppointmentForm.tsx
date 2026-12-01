@@ -92,7 +92,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
       onSubmit={submit}
       aria-label={initial ? messages.editAppointment : messages.newAppointment}
     >
-      <fieldset>
+      <fieldset className="form-card">
         <legend>{messages.customerGroup}</legend>
         <label>
           {messages.customerNameLabel}
@@ -108,7 +108,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           />
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset className="form-card">
         <legend>{messages.vehicleGroup}</legend>
         <label>
           {messages.plateLabel}
@@ -119,7 +119,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           <input value={model} onChange={(e) => setModel(e.target.value)} required />
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset className="form-card">
         <legend>{messages.serviceGroup}</legend>
         <div className="choice-cards">
           {selectableServices.map((service) => (
@@ -151,7 +151,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           </select>
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset className="form-card">
         <legend>{messages.slotLabel}</legend>
         <div className="choice-chips">
           {FIXED_SLOT_STARTS.map((time) => (
