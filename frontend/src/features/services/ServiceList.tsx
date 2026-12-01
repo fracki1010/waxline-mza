@@ -15,7 +15,7 @@ function ServiceRow({ service }: { service: Service }) {
   }
 
   return (
-    <li className="record">
+    <li className={service.active ? "record" : "record record-cancelled"}>
       {renaming ? (
         <form onSubmit={save}>
           <label>

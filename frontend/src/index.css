@@ -170,6 +170,13 @@ ul {
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
+/* Row actions read as text links, the same as the agenda rows. */
+.record-actions button {
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+}
 .record-cancelled {
   color: var(--muted);
 }
