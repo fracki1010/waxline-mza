@@ -173,6 +173,12 @@ ul {
 .record-cancelled {
   color: var(--muted);
 }
+/* Home: the date sits above the greeting, muted, so the title stays the first heading. */
+.home-date {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
 /* Home figures: two tiles, the number is the largest thing on the tile. */
 /* One ticket stub: two figures split by a dashed perforation. */
 .stats {

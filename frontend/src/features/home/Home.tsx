@@ -107,8 +107,18 @@ export function Home() {
     );
   }
 
+  // Today's date, in the staff's locale, shown above the greeting. Spanish keeps "de" lowercase,
+  // so only the first letter is capitalised.
+  const rawDate = new Intl.DateTimeFormat("es-AR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+  const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
+
   return (
     <main className="screen">
+      <p className="home-date">{dateLabel}</p>
       <h1 ref={heading} tabIndex={-1}>
         {messages.welcome(data?.displayName ?? "")}
       </h1>
@@ -135,6 +145,9 @@ export function Home() {
           />
         </ul>
       </nav>
+      <button type="button" className="day-new" onClick={() => setView("agenda")}>
+        {messages.newAppointment}
+      </button>
       <button
         type="button"
         className="signout"
