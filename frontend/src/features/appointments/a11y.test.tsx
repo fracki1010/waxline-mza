@@ -89,7 +89,10 @@ describe("accessibility of appointment and service screens", () => {
     });
     fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "XY999ZZ" } });
     fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Fiat" } });
-    fireEvent.change(within(form).getByLabelText("Servicio"), { target: { value: "s1" } });
+    await waitFor(() =>
+      expect(within(form).getByRole("radio", { name: /Lavado completo/ })).toBeInTheDocument(),
+    );
+    fireEvent.click(within(form).getByRole("radio", { name: /Lavado completo/ }));
     fireEvent.change(within(form).getByLabelText("Empleado"), { target: { value: "e1" } });
     fireEvent.click(within(form).getByRole("button", { name: "Guardar cita" }));
     await screen.findByRole("alert");

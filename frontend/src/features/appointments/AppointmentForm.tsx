@@ -12,6 +12,8 @@ const REFUSAL_MESSAGES: Record<string, string> = {
   OFFLINE_BLOCKED: messages.offlineBlocked,
 };
 
+const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
+
 interface Props {
   day: string;
   initial?: Appointment;
@@ -119,17 +121,24 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
       </fieldset>
       <fieldset>
         <legend>{messages.serviceGroup}</legend>
-        <label>
-          {messages.serviceLabel}
-          <select value={serviceId} onChange={(e) => setServiceId(e.target.value)} required>
-            <option value="">—</option>
-            {selectableServices.map((service) => (
-              <option key={service.id} value={service.id}>
-                {service.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="choice-cards">
+          {selectableServices.map((service) => (
+            <label key={service.id} className="choice-card">
+              <input
+                type="radio"
+                name="service"
+                value={service.id}
+                checked={serviceId === service.id}
+                onChange={() => setServiceId(service.id)}
+                required
+              />
+              <span>{service.name}</span>
+              {typeof service.price === "number" && (
+                <span className="choice-price">{money(service.price)}</span>
+              )}
+            </label>
+          ))}
+        </div>
         <label>
           {messages.employeeLabel}
           <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required>
@@ -143,18 +152,31 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </label>
       </fieldset>
       <fieldset>
-        <legend>{messages.scheduleGroup}</legend>
-        <label>
-          {messages.slotLabel}
-          <select value={slot} onChange={(e) => pickSlot(e.target.value)}>
-            {FIXED_SLOT_STARTS.map((time) => (
-              <option key={time} value={time}>
-                {time}
-              </option>
-            ))}
-            <option value="">{messages.customSlot}</option>
-          </select>
-        </label>
+        <legend>{messages.slotLabel}</legend>
+        <div className="choice-chips">
+          {FIXED_SLOT_STARTS.map((time) => (
+            <label key={time} className="choice-chip">
+              <input
+                type="radio"
+                name="slot"
+                value={time}
+                checked={slot === time}
+                onChange={() => pickSlot(time)}
+              />
+              <span>{time}</span>
+            </label>
+          ))}
+          <label className="choice-chip choice-chip-wide">
+            <input
+              type="radio"
+              name="slot"
+              value=""
+              checked={slot === ""}
+              onChange={() => pickSlot("")}
+            />
+            <span>{messages.customSlot}</span>
+          </label>
+        </div>
         {/* Fixed slots already set start and end; the time fields are only for a custom slot. */}
         {slot === "" && (
           <>

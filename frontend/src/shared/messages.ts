@@ -61,7 +61,6 @@ export const messages = {
   customerGroup: "Datos del cliente",
   vehicleGroup: "Vehículo",
   serviceGroup: "Servicio y empleado",
-  scheduleGroup: "Turno",
   customerNameLabel: "Cliente",
   customerPhoneLabel: "Teléfono",
   plateLabel: "Patente",

@@ -70,9 +70,9 @@ describe("DayView", () => {
     await screen.findByText("Lavado completo", { exact: false });
     fireEvent.click(screen.getByRole("button", { name: "Nueva cita" }));
     const form = screen.getByRole("form", { name: "Nueva cita" });
-    // The selects fill from their own queries; wait for the options before choosing them.
+    // The service cards and the employee select fill from their own queries; wait before choosing them.
     await waitFor(() =>
-      expect(within(form).getByRole("option", { name: "Lavado completo" })).toBeInTheDocument(),
+      expect(within(form).getByRole("radio", { name: /Lavado completo/ })).toBeInTheDocument(),
     );
     await waitFor(() =>
       expect(within(form).getByRole("option", { name: "Ana" })).toBeInTheDocument(),
@@ -83,7 +83,7 @@ describe("DayView", () => {
     });
     fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "xy999zz" } });
     fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Fiat" } });
-    fireEvent.change(within(form).getByLabelText("Servicio"), { target: { value: "s1" } });
+    fireEvent.click(within(form).getByRole("radio", { name: /Lavado completo/ }));
     fireEvent.change(within(form).getByLabelText("Empleado"), { target: { value: "e1" } });
     fireEvent.click(within(form).getByRole("button", { name: "Guardar cita" }));
     await waitFor(() =>

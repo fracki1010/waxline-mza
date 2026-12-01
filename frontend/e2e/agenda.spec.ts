@@ -25,9 +25,9 @@ test("a clashing appointment is refused with the overlap message", async ({ page
   await form.getByLabel("Teléfono").fill("+54 11 5555-9999");
   await form.getByLabel("Patente").fill("XY999ZZ");
   await form.getByLabel("Modelo").fill("Fiat");
-  await form.getByLabel("Servicio").selectOption({ label: "Lavado completo" });
+  await form.getByRole("radio", { name: /Lavado completo/ }).check();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
-  await form.getByLabel("Horario").selectOption("10:00");
+  await form.getByRole("radio", { name: "10:00" }).check();
   await form.getByRole("button", { name: "Guardar cita" }).click();
   await expect(page.getByRole("alert")).toContainText("Ese empleado ya tiene una cita");
 });
@@ -39,9 +39,9 @@ test("a free appointment is saved, then cancelled and removed from the day", asy
   await form.getByLabel("Teléfono").fill("+54 11 5555-7777");
   await form.getByLabel("Patente").fill("LM456KL");
   await form.getByLabel("Modelo").fill("Peugeot 208");
-  await form.getByLabel("Servicio").selectOption({ label: "Lavado completo" });
+  await form.getByRole("radio", { name: /Lavado completo/ }).check();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
-  await form.getByLabel("Horario").selectOption("15:00");
+  await form.getByRole("radio", { name: "15:00" }).check();
   await form.getByRole("button", { name: "Guardar cita" }).click();
   await expect(page.getByText("Lucía")).toBeVisible();
 
@@ -59,7 +59,7 @@ test("signed-in staff can go back home and sign out", async ({ page }) => {
 test("an existing appointment can be edited to another time", async ({ page }) => {
   await page.getByRole("button", { name: /^Editar: Juan Pérez/ }).click();
   const form = page.getByRole("form", { name: "Editar" });
-  await form.getByLabel("Horario").selectOption("12:00");
+  await form.getByRole("radio", { name: "12:00" }).check();
   await form.getByRole("button", { name: "Guardar cita" }).click();
   await expect(page.getByRole("form", { name: "Editar" })).toHaveCount(0);
   await expect(page.getByText("12:00")).toBeVisible();
