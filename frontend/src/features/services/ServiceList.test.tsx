@@ -12,7 +12,9 @@ function json(body: unknown, status = 200) {
 }
 
 const calls: { path: string; method: string; body?: string }[] = [];
-let services = [{ id: "s1", name: "Lavado completo", active: true }];
+let services: { id: string; name: string; active: boolean; category?: string }[] = [
+  { id: "s1", name: "Lavado completo", active: true },
+];
 
 beforeEach(() => {
   calls.length = 0;
@@ -63,7 +65,7 @@ describe("ServiceList", () => {
       expect.objectContaining({
         path: "/api/services",
         method: "POST",
-        body: '{"name":"Encerado"}',
+        body: '{"name":"Encerado","category":"lavados"}',
       }),
     );
   });
@@ -80,6 +82,19 @@ describe("ServiceList", () => {
     expect(screen.getByText("Encerado cerámico")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Buscar servicio"), { target: { value: "zzz" } });
     expect(screen.getByText("Ningún servicio coincide con la búsqueda.")).toBeInTheDocument();
+  });
+
+  it("shows only the services of the selected category", async () => {
+    services = [
+      { id: "s1", name: "Lavado completo", active: true },
+      { id: "s3", name: "Encerado cerámico", active: true, category: "detailing" },
+    ];
+    renderList();
+    await screen.findByText("Lavado completo");
+    expect(screen.queryByText("Encerado cerámico")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Detailing" }));
+    expect(screen.getByText("Encerado cerámico")).toBeInTheDocument();
+    expect(screen.queryByText("Lavado completo")).not.toBeInTheDocument();
   });
 
   it("deactivates a service with its availability switch", async () => {

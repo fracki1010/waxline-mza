@@ -2,11 +2,24 @@ import { ObjectId, type Db } from "mongodb";
 
 const COLLECTION = "services";
 
+export const SERVICE_CATEGORIES = ["lavados", "detailing"] as const;
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
+
+export interface ServiceFields {
+  name?: string;
+  active?: boolean;
+  price?: number;
+  category?: ServiceCategory;
+  durationMinutes?: number;
+}
+
 export interface ServiceDoc {
   _id: ObjectId;
   name: string;
   active: boolean;
   price?: number; // whole pesos; services recorded before pricing have none
+  category?: ServiceCategory; // services recorded before categories have none
+  durationMinutes?: number; // services recorded before durations have none
   createdBy: string;
   updatedBy: string;
   createdAt: Date;
@@ -31,7 +44,7 @@ export function createServiceModel(db: Db) {
     },
 
     async insert(
-      input: { name: string; price?: number },
+      input: { name: string; price?: number; category?: ServiceCategory; durationMinutes?: number },
       by: string,
       now: Date,
     ): Promise<ServiceDoc> {
@@ -39,6 +52,8 @@ export function createServiceModel(db: Db) {
         name: input.name,
         active: true,
         ...(input.price === undefined ? {} : { price: input.price }),
+        ...(input.category === undefined ? {} : { category: input.category }),
+        ...(input.durationMinutes === undefined ? {} : { durationMinutes: input.durationMinutes }),
         createdBy: by,
         updatedBy: by,
         createdAt: now,
@@ -51,7 +66,7 @@ export function createServiceModel(db: Db) {
     // Only the fields given change; services are never deleted, so old appointments keep their name.
     async update(
       id: ObjectId,
-      changes: { name?: string; active?: boolean; price?: number },
+      changes: ServiceFields,
       by: string,
       now: Date,
     ): Promise<ServiceDoc | null> {

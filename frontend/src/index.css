@@ -969,3 +969,25 @@ select:focus-visible {
 .service-toggle[aria-checked="true"] .switch-thumb {
   transform: translateX(1.25rem);
 }
+/* Servicios: category tabs and the duration/category fields, in the Stitch pill style. */
+.service-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-low);
+}
+.service-tabs button {
+  flex: 1;
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 600;
+}
+.service-tabs button[aria-pressed="true"] {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}

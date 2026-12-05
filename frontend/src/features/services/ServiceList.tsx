@@ -1,29 +1,92 @@
 import { useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useSaveService, useServices, useSetServiceActive, type Service } from "./services";
+import {
+  useSaveService,
+  useServices,
+  useSetServiceActive,
+  type Service,
+  type ServiceCategory,
+  type ServiceInput,
+} from "./services";
+
+const CATEGORIES: ServiceCategory[] = ["lavados", "detailing"];
+
+// Services recorded before categories existed are listed under Lavados.
+const categoryOf = (service: Service): ServiceCategory => service.category ?? "lavados";
+
+const categoryLabel = (category: ServiceCategory) =>
+  category === "lavados" ? messages.categoryLavados : messages.categoryDetailing;
+
+// Builds the request from what the form holds; an empty duration is left out, not sent as zero.
+function toInput(name: string, category: ServiceCategory, duration: string): ServiceInput {
+  const minutes = duration.trim() === "" ? undefined : Number(duration);
+  return { name, category, ...(minutes === undefined ? {} : { durationMinutes: minutes }) };
+}
+
+function CategoryField({
+  value,
+  onChange,
+}: {
+  value: ServiceCategory;
+  onChange: (category: ServiceCategory) => void;
+}) {
+  return (
+    <label>
+      {messages.serviceCategoryLabel}
+      <select value={value} onChange={(e) => onChange(e.target.value as ServiceCategory)}>
+        {CATEGORIES.map((category) => (
+          <option key={category} value={category}>
+            {categoryLabel(category)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function DurationField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label>
+      {messages.serviceDurationLabel}
+      <input
+        type="number"
+        min={1}
+        max={1440}
+        step={1}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
 
 function ServiceRow({ service }: { service: Service }) {
-  const [renaming, setRenaming] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState(service.name);
-  const rename = useSaveService(service.id);
+  const [category, setCategory] = useState<ServiceCategory>(categoryOf(service));
+  const [duration, setDuration] = useState(service.durationMinutes?.toString() ?? "");
+  const save = useSaveService(service.id);
   const toggle = useSetServiceActive();
 
-  function save(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    rename.mutate(name, { onSuccess: () => setRenaming(false) });
+    save.mutate(toInput(name, category, duration), { onSuccess: () => setEditing(false) });
   }
 
   return (
     <li className={service.active ? "record" : "record record-cancelled"}>
-      {renaming ? (
-        <form onSubmit={save}>
+      {editing ? (
+        <form onSubmit={submit}>
           <label>
             {messages.serviceNameLabel}
             <input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
-          <button type="submit">{messages.saveName}</button>
-          <button type="button" onClick={() => setRenaming(false)}>
+          <CategoryField value={category} onChange={setCategory} />
+          <DurationField value={duration} onChange={setDuration} />
+          <button type="submit">{messages.saveService}</button>
+          <button type="button" onClick={() => setEditing(false)}>
             {messages.cancelForm}
           </button>
         </form>
@@ -34,16 +97,21 @@ function ServiceRow({ service }: { service: Service }) {
               {service.name}
               {!service.active && <span> ({messages.inactiveTag})</span>}
             </span>
+            {service.durationMinutes !== null && (
+              <span className="record-detail">
+                {messages.durationMinutes(String(service.durationMinutes))}
+              </span>
+            )}
             {typeof service.price === "number" && (
               <span className="record-price">${service.price.toLocaleString("es-AR")}</span>
             )}
             <div className="record-actions">
               <button
                 type="button"
-                aria-label={`${messages.renameService}: ${service.name}`}
-                onClick={() => setRenaming(true)}
+                aria-label={`${messages.editService}: ${service.name}`}
+                onClick={() => setEditing(true)}
               >
-                {messages.renameService}
+                {messages.editService}
               </button>
             </div>
           </div>
@@ -69,17 +137,29 @@ export function ServiceList() {
   const heading = useScreenFocus();
   const services = useServices();
   const [name, setName] = useState("");
+  const [category, setCategory] = useState<ServiceCategory>("lavados");
+  const [duration, setDuration] = useState("");
+  const [tab, setTab] = useState<ServiceCategory>("lavados");
   const [query, setQuery] = useState("");
   const add = useSaveService();
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    add.mutate(name, { onSuccess: () => setName("") });
+    add.mutate(toInput(name, category, duration), {
+      onSuccess: () => {
+        setName("");
+        setDuration("");
+      },
+    });
   }
 
+  const all = services.data ?? [];
   const search = query.trim().toLowerCase();
-  const visible = services.data?.filter((service) => service.name.toLowerCase().includes(search));
-  const activeCount = services.data?.filter((service) => service.active).length ?? 0;
+  // Searching looks across every category, the way the Stitch screen does.
+  const visible = all.filter((service) =>
+    search ? service.name.toLowerCase().includes(search) : categoryOf(service) === tab,
+  );
+  const activeCount = visible.filter((service) => service.active).length;
 
   return (
     <section>
@@ -95,17 +175,29 @@ export function ServiceList() {
           placeholder={messages.serviceSearchLabel}
         />
       </label>
-      {services.data && services.data.length > 0 && (
+      <div className="service-tabs" role="group" aria-label={messages.serviceCategoryLabel}>
+        {CATEGORIES.map((category) => (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={tab === category}
+            onClick={() => setTab(category)}
+          >
+            {categoryLabel(category)}
+          </button>
+        ))}
+      </div>
+      {all.length > 0 && (
         <p className="service-count">{messages.activeServicesCount(String(activeCount))}</p>
       )}
       {services.isPending && <p role="status">{messages.loading}</p>}
       {services.isError && <p role="alert">{messages.genericError}</p>}
-      {services.data?.length === 0 && <p>{messages.noServices}</p>}
-      {visible?.length === 0 && services.data && services.data.length > 0 && (
-        <p>{messages.noServiceMatches}</p>
+      {all.length === 0 && services.isSuccess && <p>{messages.noServices}</p>}
+      {all.length > 0 && visible.length === 0 && (
+        <p>{search ? messages.noServiceMatches : messages.noServicesInCategory}</p>
       )}
       <ul className="record-list">
-        {visible?.map((service) => (
+        {visible.map((service) => (
           <ServiceRow key={service.id} service={service} />
         ))}
       </ul>
@@ -113,7 +205,9 @@ export function ServiceList() {
         <label>
           {messages.serviceNameLabel}
           <input value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>{" "}
+        </label>
+        <CategoryField value={category} onChange={setCategory} />
+        <DurationField value={duration} onChange={setDuration} />
         <button type="submit" disabled={add.isPending}>
           {messages.addService}
         </button>
