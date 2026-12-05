@@ -68,11 +68,26 @@ describe("ServiceList", () => {
     );
   });
 
-  it("deactivates a service and shows it as inactive", async () => {
+  it("filters the list by the search text", async () => {
+    services = [
+      { id: "s1", name: "Lavado completo", active: true },
+      { id: "s3", name: "Encerado cerámico", active: true },
+    ];
+    renderList();
+    await screen.findByText("Lavado completo");
+    fireEvent.change(screen.getByLabelText("Buscar servicio"), { target: { value: "cera" } });
+    expect(screen.queryByText("Lavado completo")).not.toBeInTheDocument();
+    expect(screen.getByText("Encerado cerámico")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Buscar servicio"), { target: { value: "zzz" } });
+    expect(screen.getByText("Ningún servicio coincide con la búsqueda.")).toBeInTheDocument();
+  });
+
+  it("deactivates a service with its availability switch", async () => {
     renderList();
     const row = (await screen.findByText("Lavado completo")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: /^Desactivar/ }));
+    fireEvent.click(within(row).getByRole("switch", { name: "Disponibilidad de Lavado completo" }));
     await waitFor(() => expect(row).toHaveTextContent("Inactivo"));
+    expect(within(row).getByRole("switch")).toHaveAttribute("aria-checked", "false");
     expect(calls).toContainEqual(
       expect.objectContaining({
         path: "/api/services/s1",

@@ -912,3 +912,60 @@ select:focus-visible {
   width: 100%;
   margin-bottom: 0.5rem;
 }
+/* Servicios (Stitch): name and price on the left, availability switch on the right. */
+.service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.service-info {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+.service-search {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+.service-count {
+  margin: 0 0 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+}
+.service-toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 3rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.switch-track {
+  position: relative;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: #e0e3e5;
+  transition: background 200ms ease-out;
+}
+.switch-thumb {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-1);
+  transition: transform 200ms ease-out;
+}
+.service-toggle[aria-checked="true"] .switch-track {
+  background: var(--md-sys-color-primary);
+}
+.service-toggle[aria-checked="true"] .switch-thumb {
+  transform: translateX(1.25rem);
+}
