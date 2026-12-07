@@ -137,6 +137,7 @@ projection.upcoming(now) -> Array<{ productId, currentQty, projectedQty }>
 | #8 cancel restores consumption | integration | stock after cancel equals stock before sale | none |
 | #9 unit cost change keeps old sale cost | integration | stored `lineCost` unchanged after product cost edit | none |
 | #10 projection after appointments and weight change | integration + manual | projected numbers match; updates after weight change | fixed clock for `now` |
+| #11 margin visible to all staff, pesos and percent | integration | sale margin = total − stored cost; service margin = price − recipe cost; percent rounding; `sin costo` when unknown | none (real session, real database) |
 
 - Decimal serialization has its own test: the API returns quantities as strings and never as `$numberDecimal` objects.
 - The e2e line: one manual check at 375px for the projection screen and the settings screen. No automated e2e in this change; the project has no e2e runner wired for these screens yet.
@@ -219,7 +220,13 @@ Test commands: backend `cd backend && npx vitest run test/<file>`; frontend `cd 
 | T026 |  | Implement the vehicle-type select in the vehicle and appointment forms | T025 green | T025 | AC10 | 1 |
 | T027 | [P] | Write failing frontend tests for the projection view: lists current and projected quantity per product | `cd frontend && npx vitest run src/features/products/Projection` fails | T018 | AC10 | 1 |
 | T028 |  | Implement the projection view; read-only | T027 green | T027 | AC10 | 1 |
-| T029 |  | Manual check at 375px: settings, product cost, recipe editor, projection; record results in the plan's progress note | Walk the four screens in a real browser at 375px; no horizontal scroll; keyboard reaches every control | T020, T022, T024, T026, T028 | AC1–AC10 (manual) | 1 |
+| T031 | [P] | Write failing tests for margin: sale margin = total − stored cost; service margin = price − recipe cost; percent = margin ÷ price × 100 rounded half-up; `sin costo` when cost unknown; percent `—` when price is 0 | `cd backend && npx vitest run test/margin.test.ts` fails | T014, T012 | AC11 | 1 |
+| T032 |  | Implement margin on sale and service responses (`margin: { pesos, percent }` or `null` with `costKnown: false`) | T031 green | T031 | AC11 | 1 |
+| T033 |  | Show margin in pesos and percent on the sale and service screens for every signed-in user | Frontend test under `src/features/sales` and `src/features/services` green; shows `sin costo` for an unknown cost | T032 | AC11 | 1 |
+| T034 | [P] | Write failing test: after a weight change from 2 to 3, the recipe amount for 5 autos + 1 camioneta moves from 1.4 to 1.6 on read (analysis finding 4) | `cd backend && npx vitest run test/weight-recipe.test.ts` fails | T012 | AC4 | 1 |
+| T035 | [P] | Write failing test: vehicle entry on a product without `yieldAutos` is refused with `VALIDATION_ERROR`; direct entry works without yield (decision D2, analysis finding 5) | `cd backend && npx vitest run test/recipe-yield.test.ts` fails | T008, T012 | AC3 (D2) | 1 |
+| T036 |  | Implement the refusals and conversions required by T034 and T035 in the recipe route | T034 and T035 green | T034, T035 | AC3, AC4 | 1 |
+| T029 |  | Manual check at 375px: settings, product cost, recipe editor, projection, margin; record results in `02-DOCS/wiki/sdd/progress/cost-and-stock-usage.md` (analysis finding 7) | Walk the five screens in a real browser at 375px; no horizontal scroll; keyboard reaches every control; the progress file has a dated result line | T020, T022, T024, T026, T028, T033 | AC1–AC11 (manual) | 1 |
 | T030 |  | Closer: full gate passes and every row above checked | `npm --prefix backend run lint && npm --prefix backend run typecheck && npm --prefix backend test` and the same for frontend, all exit 0 | all | all ACs | — |
 
 **Interfaces (attached to the rows that depend on a contract)**
@@ -234,14 +241,22 @@ Test commands: backend `cd backend && npx vitest run test/<file>`; frontend `cd 
   - Produces: sale line `{ kind, refId, name, quantity, unitPrice, lineTotal, lineCost: integer | null, consumption: [{productId, amount: string}] }`; sale `{ total, cost, costKnown }`.
 - **T018 — Interfaces**
   - Produces: `GET /api/projection` → `[{ productId, name, currentQty: string, projectedQty: string }]`.
+- **T024 — Interfaces** (analysis finding 6)
+  - Consumes: service response `recipe` and `cost`/`costKnown` (T012); `autoEquivalents` rules (T004) for the live preview.
+  - Produces: `PUT /api/services/:id/recipe` body `{ lines: [{ productId, mode: "direct", amount: string } | { productId, mode: "vehicles", counts: Record<string, number> }] }` → `200` recipe | `400 VALIDATION_ERROR`.
+- **T028 — Interfaces** (analysis finding 6)
+  - Consumes: `GET /api/projection` (T018).
+  - Produces: read-only view; no writes.
+- **T032 — Interfaces** (AC11)
+  - Produces: sale `{ ..., margin: { pesos: integer, percent: integer } | null }`; service `{ ..., margin: { pesos: integer, percent: integer } | null }`; `null` when `costKnown` is false or price is 0 for percent only.
 
 **Review Workload Forecast**
 
 | Dimension | Forecast | Why |
 | --- | --- | --- |
-| Estimated changed lines | 900–1,200 | 30 tasks, about 15 test files and 15 implementation files across backend and frontend |
+| Estimated changed lines | 1,000–1,400 | 36 tasks, about 18 test files and 18 implementation files across backend and frontend |
 | Files / areas | ~35 files in 4 areas: product and migration, consumption and vehicle types, services and sales, frontend screens | per task table |
 | Risk | max tier 1; 0 tasks at tier 2 (forecast from `rsc risk`; `implement` recomputes on the real diff) | — |
-| Suggested delivery | ask-on-risk: the diff is far above `review_budget.line_budget` (400) | split into three commit groups on `main`: (A) T001–T008; (B) T009–T016; (C) T017–T030 |
+| Suggested delivery | ask-on-risk: the diff is far above `review_budget.line_budget` (400) | split into three commit groups on `main`: (A) T001–T008; (B) T009–T016; (C) T017–T036 |
 
 Generated by `tasks` on 2026-12-07. Decision needed before `implement`: confirm the three-group split (ask-on-risk).
