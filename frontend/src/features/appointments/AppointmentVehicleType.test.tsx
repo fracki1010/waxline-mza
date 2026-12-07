@@ -67,7 +67,7 @@ describe("vehicle type on an appointment", () => {
         <AppointmentForm day="2026-03-05" onDone={onDone} />
       </QueryClientProvider>,
     );
-    await screen.findByRole("option", { name: "Lavado" });
+    await screen.findByRole("radio", { name: /Lavado/ });
     await screen.findByRole("option", { name: "Ana" });
 
     const typeSelect = screen.getByRole("combobox", { name: "Tipo de vehículo" });
@@ -78,9 +78,9 @@ describe("vehicle type on an appointment", () => {
     fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: "1155551234" } });
     fireEvent.change(screen.getByLabelText("Patente"), { target: { value: "AB123CD" } });
     fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: "Gol" } });
-    fireEvent.change(screen.getByLabelText("Servicio"), { target: { value: "s1" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Lavado/ }));
     fireEvent.change(screen.getByLabelText("Empleado"), { target: { value: "e1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar cita" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar cita" }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls).toContainEqual(

@@ -17,7 +17,15 @@ import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 
 type View =
-  "home" | "agenda" | "services" | "vehicleTypes" | "products" | "customers" | "sales" | "queue" | "settings";
+  | "home"
+  | "agenda"
+  | "services"
+  | "vehicleTypes"
+  | "products"
+  | "customers"
+  | "sales"
+  | "queue"
+  | "settings";
 
 const SCREENS: Record<Exclude<View, "home">, ComponentType> = {
   agenda: DayView,
