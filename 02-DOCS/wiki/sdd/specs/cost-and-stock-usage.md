@@ -7,12 +7,12 @@ timestamp: 2026-12-07T00:00:00Z
 topic: sdd
 slug: cost-and-stock-usage
 branch: main
-status: drafted
+status: approved
 ---
 
 # Spec — Job cost and stock consumption
 
-> Slug: `cost-and-stock-usage` · Status: drafted, waiting for owner review (no code written) · Created: 2026-12-07
+> Slug: `cost-and-stock-usage` · Status: approved by owner 2026-12-07 (A1–A4 and O1–O3 resolved; no code written yet) · Created: 2026-12-07
 > Inherits: [constitution](../constitution.md) · Depends on: [sales-and-stock](sales-and-stock.md), [appointments](appointments.md)
 
 ## Problem & why

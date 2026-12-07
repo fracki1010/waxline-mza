@@ -6,12 +6,12 @@ tags: [sdd, plan]
 timestamp: 2026-12-07T00:00:00Z
 topic: sdd
 slug: cost-and-stock-usage
-status: draft
+status: approved
 ---
 
 # Plan — Job cost and stock consumption
 
-> Spec: [../specs/cost-and-stock-usage.md](../specs/cost-and-stock-usage.md) · Constitution: [../constitution.md](../constitution.md) · Status: draft (not approved)
+> Spec: [../specs/cost-and-stock-usage.md](../specs/cost-and-stock-usage.md) · Constitution: [../constitution.md](../constitution.md) · Status: approved by owner 2026-12-07 (D1–D5 resolved)
 > Last updated: 2026-12-07
 
 ## 0. Global Constraints
@@ -175,10 +175,10 @@ projection.upcoming(now) -> Array<{ productId, currentQty, projectedQty }>
 
 - **D1 (spec O1)** — one way per recipe line: direct or vehicles. Closes when the owner confirms.
 - **D2 (spec O3)** — yield is required only for vehicle-unit entry; direct entry works without it. Closes when the owner confirms.
-- **D1 (spec O1)** — open, proposed: one way per recipe line (direct or vehicles). Owner to confirm.
-- **D2 (spec O3)** — open, proposed: yield is required only for vehicle-unit entry. Owner to confirm.
+- **D1 (spec O1)** — confirmed by owner 2026-12-07: one way per recipe line (direct or vehicles).
+- **D2 (spec O3)** — confirmed by owner 2026-12-07: yield is required only for vehicle-unit entry.
 - **D3 (spec A2)** — confirmed by owner 2026-12-07: appointments get `vehicleTypeId`, default `auto`, copied from the vehicle.
-- **D4 (spec A4)** — open, proposed: cancel restores service consumption too. Owner to confirm.
+- **D4 (spec A4)** — confirmed by owner 2026-12-07: cancel restores service consumption too.
 - **D5** — resolved 2026-12-07: no production product data exists. The `quantity` change is a plain schema change; no backup step is required.
 
 Significant decisions (§2 top architectural decision) go to `02-DOCS/wiki/sdd/decisions.md` once the owner approves the plan.
