@@ -9,6 +9,8 @@ import { createSaleModel } from "./models/sale.js";
 import { createProductModel } from "./models/product.js";
 import { createServiceModel } from "./models/service.js";
 import { createStaffModel } from "./models/staff.js";
+import { createVehicleTypeModel } from "./models/vehicle-type.js";
+import { createVehicleTypesRouter } from "./routes/vehicle-types.js";
 import { createAppointmentsRouter } from "./routes/appointments.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createCustomersRouter } from "./routes/customers.js";
@@ -37,6 +39,7 @@ export interface Services {
   products: ReturnType<typeof createProductModel>;
   customers: ReturnType<typeof createCustomerModel>;
   sales: ReturnType<typeof createSaleModel>;
+  vehicleTypes: ReturnType<typeof createVehicleTypeModel>;
 }
 
 declare module "express-serve-static-core" {
@@ -62,6 +65,7 @@ export function createApp(deps: AppDeps): Express {
     products: createProductModel(deps.db),
     customers: createCustomerModel(deps.db),
     sales: createSaleModel(deps.db),
+    vehicleTypes: createVehicleTypeModel(deps.db),
   };
   app.use((_req, res, next) => {
     // One clock reading per request, shared by every service call.
@@ -81,6 +85,7 @@ export function createApp(deps: AppDeps): Express {
   protectedRoutes.use("/services", createServicesRouter());
   protectedRoutes.use("/staff", createStaffListRouter());
   protectedRoutes.use("/products", createProductsRouter());
+  protectedRoutes.use("/vehicle-types", createVehicleTypesRouter());
   protectedRoutes.use("/customers", createCustomersRouter());
   protectedRoutes.use("/sales", createSalesRouter());
   deps.mountProtected?.(protectedRoutes);

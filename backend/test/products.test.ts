@@ -54,12 +54,14 @@ describe("products", () => {
       name: "Cera",
       unit: "unidad",
       price: 1500,
-      quantity: 10,
+      quantity: "10.000",
       active: true,
     });
 
     const list = await withSession(request(app).get("/api/products"));
-    expect(list.body.products).toEqual([expect.objectContaining({ name: "Cera", quantity: 10 })]);
+    expect(list.body.products).toEqual([
+      expect.objectContaining({ name: "Cera", quantity: "10.000" }),
+    ]);
   });
 
   it("adds stock with a positive delta and takes it out with a negative one", async () => {
@@ -67,11 +69,11 @@ describe("products", () => {
     const up = await withSession(request(app).post(`/api/products/${body.id}/adjust`)).send({
       delta: 5,
     });
-    expect(up.body.quantity).toBe(8);
+    expect(up.body.quantity).toBe("8.000");
     const down = await withSession(request(app).post(`/api/products/${body.id}/adjust`)).send({
       delta: -2,
     });
-    expect(down.body.quantity).toBe(6);
+    expect(down.body.quantity).toBe("6.000");
   });
 
   it("refuses a removal larger than the stock and leaves the quantity unchanged", async () => {
@@ -83,7 +85,7 @@ describe("products", () => {
     expect(res.body.error.code).toBe("INSUFFICIENT_STOCK");
 
     const list = await withSession(request(app).get("/api/products"));
-    expect(list.body.products[0].quantity).toBe(3);
+    expect(list.body.products[0].quantity).toBe("3.000");
   });
 
   it("deactivates a product and keeps it in the list", async () => {
@@ -117,14 +119,14 @@ describe("products", () => {
     expect(negative.status).toBe(400);
   });
 
-  it("refuses a zero or fractional adjustment", async () => {
+  it("refuses a zero adjustment or one finer than 3 decimals", async () => {
     const { body } = await addProduct();
     const zero = await withSession(request(app).post(`/api/products/${body.id}/adjust`)).send({
       delta: 0,
     });
     expect(zero.status).toBe(400);
     const fraction = await withSession(request(app).post(`/api/products/${body.id}/adjust`)).send({
-      delta: 1.5,
+      delta: 0.0005,
     });
     expect(fraction.status).toBe(400);
   });

@@ -1,12 +1,17 @@
 import { Router } from "express";
-import { ObjectId } from "mongodb";
+import { Decimal128, ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
-import type { ProductDoc } from "../models/product.js";
+import { toDecimal, type ProductDoc } from "../models/product.js";
 
 const HEX24 = /^[0-9a-f]{24}$/i;
 const MAX_NAME = 100;
 const MAX_UNIT = 20;
 const MAX_INT = 1_000_000_000;
+
+// Quantities leave the API as strings with 3 decimals: never a JS float, never a Decimal128 object.
+function formatQuantity(quantity: Decimal128): string {
+  return Number(quantity.toString()).toFixed(3);
+}
 
 function toJson(doc: ProductDoc) {
   return {
@@ -14,9 +19,27 @@ function toJson(doc: ProductDoc) {
     name: doc.name,
     unit: doc.unit,
     price: doc.price,
-    quantity: doc.quantity,
+    quantity: formatQuantity(doc.quantity),
+    unitCost: doc.unitCost ?? null,
+    yieldAutos: doc.yieldAutos ? formatQuantity(doc.yieldAutos) : null,
     active: doc.active,
   };
+}
+
+// A yield must be more than zero: a unit that covers no autos cannot be used in vehicle entries.
+function parseYield(value: unknown): number | null {
+  if (typeof value !== "number" || !isDecimal3(value)) return null;
+  return value > 0 && value <= MAX_INT ? value : null;
+}
+
+// Up to 3 decimal places; the round trip rejects anything finer.
+function isDecimal3(value: number): boolean {
+  return Number.isFinite(value) && Number(value.toFixed(3)) === value;
+}
+
+function parseDecimal(value: unknown, min: number): number | null {
+  if (typeof value !== "number" || !isDecimal3(value)) return null;
+  return value >= min && value <= MAX_INT ? value : null;
 }
 
 function parseText(value: unknown, max: number): string | null {
@@ -45,13 +68,23 @@ export function createProductsRouter(): Router {
     const name = parseText(raw.name, MAX_NAME);
     const unit = parseText(raw.unit, MAX_UNIT);
     const price = parseWhole(raw.price, 0);
-    const quantity = raw.quantity === undefined ? 0 : parseWhole(raw.quantity, 0);
+    const quantity = raw.quantity === undefined ? 0 : parseDecimal(raw.quantity, 0);
+    const unitCost = raw.unitCost === undefined ? null : parseWhole(raw.unitCost, 0);
+    const yieldAutos = raw.yieldAutos === undefined ? null : parseYield(raw.yieldAutos);
     if (name === null || unit === null || price === null || quantity === null) {
       sendError(res, 400, "VALIDATION_ERROR", "Name, unit, price and quantity are required.");
       return;
     }
+    if (unitCost === null && raw.unitCost !== undefined) {
+      sendError(res, 400, "VALIDATION_ERROR", "Unit cost must be whole pesos.");
+      return;
+    }
+    if (yieldAutos === null && raw.yieldAutos !== undefined) {
+      sendError(res, 400, "VALIDATION_ERROR", "Yield must be more than 0 autos.");
+      return;
+    }
     const doc = await products.insert(
-      { name, unit, price, quantity },
+      { name, unit, price, quantity, unitCost, yieldAutos },
       res.locals.staff.id,
       res.locals.now,
     );
@@ -65,7 +98,30 @@ export function createProductsRouter(): Router {
       return;
     }
     const raw = (req.body ?? {}) as Record<string, unknown>;
-    const changes: { name?: string; unit?: string; price?: number; active?: boolean } = {};
+    const changes: {
+      name?: string;
+      unit?: string;
+      price?: number;
+      active?: boolean;
+      unitCost?: number | null;
+      yieldAutos?: Decimal128 | null;
+    } = {};
+    if ("unitCost" in raw) {
+      const unitCost = parseWhole(raw.unitCost, 0);
+      if (unitCost === null) {
+        sendError(res, 400, "VALIDATION_ERROR", "Unit cost must be whole pesos.");
+        return;
+      }
+      changes.unitCost = unitCost;
+    }
+    if ("yieldAutos" in raw) {
+      const yieldAutos = parseYield(raw.yieldAutos);
+      if (yieldAutos === null) {
+        sendError(res, 400, "VALIDATION_ERROR", "Yield must be more than 0 autos.");
+        return;
+      }
+      changes.yieldAutos = toDecimal(yieldAutos);
+    }
     if ("name" in raw) {
       const name = parseText(raw.name, MAX_NAME);
       if (name === null) {
@@ -123,11 +179,16 @@ export function createProductsRouter(): Router {
     const delta = (req.body as { delta?: unknown } | null)?.delta;
     if (
       typeof delta !== "number" ||
-      !Number.isInteger(delta) ||
+      !isDecimal3(delta) ||
       delta === 0 ||
       Math.abs(delta) > MAX_INT
     ) {
-      sendError(res, 400, "VALIDATION_ERROR", "Delta must be a whole, non-zero number.");
+      sendError(
+        res,
+        400,
+        "VALIDATION_ERROR",
+        "Delta must be a non-zero number with up to 3 decimals.",
+      );
       return;
     }
     const result = await products.adjust(

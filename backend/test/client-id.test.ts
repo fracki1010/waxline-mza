@@ -42,7 +42,7 @@ async function addProduct(name: string, price: number, quantity: number): Promis
 
 async function stockOf(id: string): Promise<number> {
   const list = await withSession(request(app).get("/api/products"));
-  return list.body.products.find((p: { id: string }) => p.id === id).quantity;
+  return Number(list.body.products.find((p: { id: string }) => p.id === id).quantity);
 }
 
 beforeAll(async () => {
