@@ -89,6 +89,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 - The cost of a sale is the sum of its lines' costs at the unit cost in force when the sale was recorded. It is stored with the sale, so later changes do not change it.
 - Margin = price − cost is shown per sale and per service. No profit report is in scope.
 - Who sees it: every signed-in staff member (owner decision, 2026-12-07). Owner-only visibility needs roles and is out of scope.
+- Format: margin in pesos and as a percentage of the price (owner decision, 2026-12-07). Percentage = margin ÷ price × 100, rounded half-up to a whole number (suposición tomada). If the price is 0, the percentage shows "—".
 - Per sale: margin = sale total − stored sale cost (the snapshot from the sale).
 - Per service: margin = current service price − current recipe cost (suposición tomada: no stored cost exists on the service; basis: the service screen shows today's situation).
 - If any cost is unknown (`costKnown: false`), the margin shows "sin costo", never a number.
@@ -110,7 +111,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 8. Cancelling that sale restores the stock consumed. [Test on the cancel route.]
 9. Changing a unit cost does not change the cost stored on an earlier sale. [Test.]
 10. The projection lists the stock after upcoming appointments and updates after a weight change. [Test plus manual check at 375px width.]
-11. Every signed-in staff member sees the margin per sale and per service; a sale or service with unknown cost shows "sin costo" instead of a margin. [Integration test with a staff session, plus a sale with a product that has no unit cost.]
+11. Every signed-in staff member sees the margin in pesos and as a whole-number percentage, per sale and per service; a sale or service with unknown cost shows "sin costo" instead of a margin. [Integration test with a staff session, plus a sale with a product that has no unit cost.]
 
 ## Assumptions to confirm
 - **A1** Decided (2026-12-07, owner delegated the answer): the conversion divides auto-equivalents by yield (formula above). The camioneta weight is set in the app, so the example value 2 is not fixed.
@@ -136,4 +137,4 @@ Owner reviews this spec, answers A1–A4 and O1–O3, and says whether the chang
 ## Clarifications
 - 2026-12-07 — Margin visibility → every signed-in staff member → no roles exist yet; owner-only needs roles (out of scope). Owner decided.
 - 2026-12-07 — Per-service margin basis → current price − current recipe cost → no stored cost on services; suposición tomada, to be vetoed at approval.
-- Open: margin format (pesos only, or pesos and percentage) → pending owner answer.
+- 2026-12-07 — Margin format → pesos and percentage of the price → comparable across services of different prices. Owner decided. Percentage rounding and zero price are suposiciones tomadas.
