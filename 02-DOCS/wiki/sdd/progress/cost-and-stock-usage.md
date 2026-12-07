@@ -16,8 +16,10 @@ Plan: [../plans/cost-and-stock-usage.md](../plans/cost-and-stock-usage.md) · Sp
 
 ## Manual check at 375px (T029)
 
-- Result: **not run**. The walk needs the backend, a seeded database, a signed-in session, and a real browser at 375px width. Not performed in this session.
-- Screens to walk when it runs: vehicle types, product cost and yield, recipe editor, projection, margin on the sales and service screens.
+- Result (2026-12-07): **run**, viewport 375×812 in the built-in browser. API and Vite dev server ran locally against the test database `waxline_e2e`, signed in as the local test account.
+- Passed: vehicle types list, weight button and add form; services margin line ("sin costo") and recipe editor with add-line and save buttons; product cost ($900) and yield (4) saved, projection list; sales row margin "$2100 · 70 %" for a sale of $3000 with cost $900; customer vehicle form with the "Tipo de vehículo" select defaulting to "auto". No horizontal scroll on any of these screens.
+- Not covered: recipe editor with a vehicle-unit line (only the default vehicle type exists); projection with upcoming appointments (the seeded appointment is already past); the new-sale form and the agenda form at 375px.
+- Test data created in `waxline_e2e`: product "Cera e2e", customer "Cliente e2e" with one vehicle, and one sale.
 
 ## Decisions taken while implementing group C
 
