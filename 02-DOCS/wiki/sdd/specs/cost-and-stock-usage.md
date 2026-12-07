@@ -100,6 +100,11 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 - The projection is read-only; it does not lower stock until the job is done.
 - The projection updates as soon as a weight, a recipe or an appointment changes.
 
+## Offline
+- Every new write (sales with consumption, service recipes, vehicle types and weights, product unit cost and yield, vehicle type on vehicles and appointments) is refused without connection with the `OFFLINE_BLOCKED` message, the same as sales and product changes today (owner decision, 2026-12-07). They are not queued.
+- Appointments keep their current behaviour (queued through the outbox); this spec does not change it.
+- Reads show the last loaded data and say so when offline; nothing is computed from stale data for a write.
+
 ## Acceptance criteria
 1. A new install has one vehicle type, auto, weight 1. [Test: settings read on empty database.]
 2. Adding camioneta with weight 2 is accepted; weight 0, negative or above 10 is refused. [Test on the vehicle-type endpoint.]
@@ -112,6 +117,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 9. Changing a unit cost does not change the cost stored on an earlier sale. [Test.]
 10. The projection lists the stock after upcoming appointments and updates after a weight change. [Test plus manual check at 375px width.]
 11. Every signed-in staff member sees the margin in pesos and as a whole-number percentage, per sale and per service; a sale or service with unknown cost shows "sin costo" instead of a margin. [Integration test with a staff session, plus a sale with a product that has no unit cost.]
+12. Offline, every new write is refused with `OFFLINE_BLOCKED` and nothing is queued; the appointment queue behaves as before. [Frontend test with the connection off for each new write screen.]
 
 ## Assumptions to confirm
 - **A1** Decided (2026-12-07, owner delegated the answer): the conversion divides auto-equivalents by yield (formula above). The camioneta weight is set in the app, so the example value 2 is not fixed.
@@ -138,3 +144,4 @@ Owner reviews this spec, answers A1–A4 and O1–O3, and says whether the chang
 - 2026-12-07 — Margin visibility → every signed-in staff member → no roles exist yet; owner-only needs roles (out of scope). Owner decided.
 - 2026-12-07 — Per-service margin basis → current price − current recipe cost → no stored cost on services; suposición tomada, to be vetoed at approval.
 - 2026-12-07 — Margin format → pesos and percentage of the price → comparable across services of different prices. Owner decided. Percentage rounding and zero price are suposiciones tomadas.
+- 2026-12-07 — Offline behaviour of new writes → refused with OFFLINE_BLOCKED, not queued → sales and products already block offline, and consumption and cost need current server stock and prices. Owner decided. Analysis finding 2 closed in the spec; tasks must carry the rule.
