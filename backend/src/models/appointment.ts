@@ -9,6 +9,7 @@ export interface AppointmentDoc {
   plate: string;
   model: string;
   serviceId: ObjectId;
+  vehicleTypeId?: ObjectId; // default auto; missing on appointments created before this field
   employeeId: ObjectId;
   start: Date;
   end: Date;
@@ -33,7 +34,7 @@ export type AppointmentFields = Pick<
   | "employeeId"
   | "start"
   | "end"
->;
+> & { vehicleTypeId?: ObjectId };
 
 export async function ensureAppointmentIndexes(db: Db): Promise<void> {
   // Serves the overlap check: same employee, ordered by start.

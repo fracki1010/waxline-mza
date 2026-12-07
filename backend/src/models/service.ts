@@ -1,12 +1,18 @@
-import { ObjectId, type Db } from "mongodb";
+import { type Decimal128, ObjectId, type Db } from "mongodb";
 
 const COLLECTION = "services";
+
+// One way per line (decision D1): a direct amount in product units, or vehicle counts that are converted on read.
+export type RecipeLine =
+  | { productId: ObjectId; mode: "direct"; amount: Decimal128 }
+  | { productId: ObjectId; mode: "vehicles"; counts: Record<string, number> };
 
 export interface ServiceDoc {
   _id: ObjectId;
   name: string;
   active: boolean;
   price?: number; // whole pesos; services recorded before pricing have none
+  recipe?: RecipeLine[]; // missing or empty: the service uses no stock
   createdBy: string;
   updatedBy: string;
   createdAt: Date;
@@ -46,6 +52,20 @@ export function createServiceModel(db: Db) {
       };
       const { insertedId } = await services.insertOne(doc as ServiceDoc);
       return { ...doc, _id: insertedId } as ServiceDoc;
+    },
+
+    // The whole recipe is replaced at once, so a service never holds half of an old and half of a new recipe.
+    async setRecipe(
+      id: ObjectId,
+      recipe: RecipeLine[],
+      by: string,
+      now: Date,
+    ): Promise<ServiceDoc | null> {
+      return services.findOneAndUpdate(
+        { _id: id },
+        { $set: { recipe, updatedBy: by, updatedAt: now } },
+        { returnDocument: "after" },
+      );
     },
 
     // Only the fields given change; services are never deleted, so old appointments keep their name.

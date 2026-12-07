@@ -1,8 +1,9 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
-import type { SaleDoc, SaleLine } from "../models/sale.js";
+import type { SaleConsumption, SaleDoc, SaleLine } from "../models/sale.js";
 import { isDuplicateKey, parseClientId } from "../models/client-id.js";
+import { consumeRecipe, loadRecipeContext, type RecipeContext } from "../services/recipe.js";
 
 const HEX24 = /^[0-9a-f]{24}$/i;
 const MAX_LINES = 50;
@@ -21,8 +22,16 @@ function saleJson(doc: SaleDoc) {
       quantity: line.quantity,
       unitPrice: line.unitPrice,
       lineTotal: line.lineTotal,
+      lineCost: line.lineCost ?? null,
+      consumption: (line.consumption ?? []).map((c) => ({
+        productId: c.productId.toHexString(),
+        amount: c.amount,
+        unitCost: c.unitCost,
+      })),
     })),
     total: doc.total,
+    cost: doc.cost ?? null,
+    costKnown: doc.costKnown ?? false,
     status: doc.status,
     createdAt: doc.createdAt.toISOString(),
   };
@@ -36,6 +45,23 @@ function parseQuantity(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY
     ? value
     : null;
+}
+
+// One stock movement of a sale: a product line sells its quantity, a service line takes its recipe.
+interface Take {
+  productId: ObjectId;
+  amount: number;
+}
+
+function takesOf(lines: SaleLine[]): Take[] {
+  return lines.flatMap((line) =>
+    line.kind === "product"
+      ? [{ productId: line.refId, amount: line.quantity }]
+      : (line.consumption ?? []).map((c: SaleConsumption) => ({
+          productId: c.productId,
+          amount: Number(c.amount),
+        })),
+  );
 }
 
 export function createSalesRouter(): Router {
@@ -96,6 +122,7 @@ export function createSalesRouter(): Router {
     }
 
     // Validate every line before touching stock, so a bad line never leaves a half-made sale.
+    let ctx: RecipeContext | null = null;
     const lines: SaleLine[] = [];
     for (const item of raw.lines as Record<string, unknown>[]) {
       const refId = parseId(item.refId);
@@ -127,6 +154,17 @@ export function createSalesRouter(): Router {
           sendError(res, 400, "VALIDATION_ERROR", `${service.name} has no price yet.`);
           return;
         }
+        ctx ??= await loadRecipeContext(services);
+        const { items, lineCost } = consumeRecipe(service.recipe ?? [], ctx, quantity);
+        if (items === null) {
+          sendError(
+            res,
+            400,
+            "VALIDATION_ERROR",
+            `${service.name} has a recipe that cannot be computed yet.`,
+          );
+          return;
+        }
         lines.push({
           kind: "service",
           refId,
@@ -134,6 +172,8 @@ export function createSalesRouter(): Router {
           quantity,
           unitPrice: service.price,
           lineTotal: service.price * quantity,
+          consumption: items,
+          lineCost,
         });
       } else {
         const product = await services.products.findById(refId);
@@ -152,26 +192,29 @@ export function createSalesRouter(): Router {
           quantity,
           unitPrice: product.price,
           lineTotal: product.price * quantity,
+          lineCost: product.unitCost == null ? null : product.unitCost * quantity,
         });
       }
     }
 
-    // Stock first: each product is taken with a conditional update. If one fails, the earlier ones are given back.
-    const taken: SaleLine[] = [];
+    const takes = takesOf(lines);
+
+    // Stock first: each take is a conditional update. If one fails, the earlier ones are given back.
+    const taken: Take[] = [];
     const giveBack = async () => {
-      for (const line of taken) {
+      for (const take of taken) {
         await services.products.adjust(
-          line.refId,
-          line.quantity,
+          take.productId,
+          take.amount,
           res.locals.staff.id,
           res.locals.now,
         );
       }
     };
-    for (const line of lines.filter((l) => l.kind === "product")) {
+    for (const take of takes) {
       const result = await services.products.adjust(
-        line.refId,
-        -line.quantity,
+        take.productId,
+        -take.amount,
         res.locals.staff.id,
         res.locals.now,
       );
@@ -180,15 +223,17 @@ export function createSalesRouter(): Router {
         if (result.status === "not_found") {
           sendError(res, 404, "NOT_FOUND", "Product not found.");
         } else {
-          sendError(res, 409, "INSUFFICIENT_STOCK", `Not enough stock of ${line.name}.`);
+          const name = (await services.products.findById(take.productId))?.name ?? "a product";
+          sendError(res, 409, "INSUFFICIENT_STOCK", `Not enough stock of ${name}.`);
         }
         return;
       }
-      taken.push(line);
+      taken.push(take);
     }
 
     try {
       const total = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+      const costKnown = lines.every((line) => line.lineCost != null);
       const doc = await services.sales.insert(
         {
           customerId,
@@ -197,6 +242,8 @@ export function createSalesRouter(): Router {
           ...(clientId ? { clientId } : {}),
           lines,
           total,
+          cost: costKnown ? lines.reduce((sum, line) => sum + (line.lineCost ?? 0), 0) : null,
+          costKnown,
         },
         res.locals.staff.id,
         res.locals.now,
@@ -212,7 +259,7 @@ export function createSalesRouter(): Router {
     }
   });
 
-  router.post("/:id/cancel", async (req, res) => {
+  router.post("/:id/cancel", async (req: Request, res) => {
     const services = req.app.locals.services;
     const id = parseId(req.params.id);
     if (id === null) {
@@ -228,13 +275,20 @@ export function createSalesRouter(): Router {
       sendError(res, 409, "ALREADY_CANCELLED", "This sale is already cancelled.");
       return;
     }
-    for (const line of result.doc.lines.filter((l) => l.kind === "product")) {
-      await services.products.adjust(
-        line.refId,
-        line.quantity,
+    // Gives back what the sale took at sale time (the snapshot), not what the recipe says today.
+    // A failed increment does not stop the others; the sale id is logged so the stock can be fixed by hand.
+    for (const take of takesOf(result.doc.lines)) {
+      const restored = await services.products.adjust(
+        take.productId,
+        take.amount,
         res.locals.staff.id,
         res.locals.now,
       );
+      if (restored.status !== "ok") {
+        console.error(
+          `Sale ${id.toHexString()} cancelled but stock was not restored for product ${take.productId.toHexString()}.`,
+        );
+      }
     }
     res.json(saleJson(result.doc));
   });

@@ -37,6 +37,23 @@ export function createVehicleTypeModel(db: Db) {
       );
     },
 
+    // Resolves the type a vehicle or appointment names, or the default when none is named.
+    // Null when the id is malformed, unknown or inactive.
+    async resolve(requested: unknown, by: string, now: Date): Promise<ObjectId | null> {
+      await this.ensureDefault(by, now);
+      if (requested === undefined) {
+        const fallback = await types.findOne(
+          { name: DEFAULT_VEHICLE_TYPE },
+          { projection: { _id: 1 } },
+        );
+        return fallback?._id ?? null;
+      }
+      if (typeof requested !== "string" || !/^[0-9a-f]{24}$/i.test(requested)) return null;
+      const id = new ObjectId(requested);
+      const found = await types.countDocuments({ _id: id, active: true }, { limit: 1 });
+      return found > 0 ? id : null;
+    },
+
     async list(): Promise<VehicleTypeDoc[]> {
       return types.find({}).sort({ name: 1 }).toArray();
     },

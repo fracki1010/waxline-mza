@@ -78,6 +78,7 @@ function toJson(doc: AppointmentDoc, serviceName: string) {
     model: doc.model,
     serviceId: doc.serviceId.toHexString(),
     serviceName,
+    vehicleTypeId: doc.vehicleTypeId?.toHexString() ?? null,
     employeeId: doc.employeeId.toHexString(),
     start: doc.start.toISOString(),
     end: doc.end.toISOString(),
@@ -170,7 +171,16 @@ export function createAppointmentsRouter(): Router {
       sendError(res, 400, "VALIDATION_ERROR", "All appointment fields are required.");
       return;
     }
-    const fields = parsed as AppointmentFields;
+    const vehicleTypeId = await req.app.locals.services.vehicleTypes.resolve(
+      (req.body ?? {}).vehicleTypeId,
+      res.locals.staff.id,
+      res.locals.now,
+    );
+    if (vehicleTypeId === null) {
+      sendError(res, 400, "VALIDATION_ERROR", "Vehicle type is unknown or inactive.");
+      return;
+    }
+    const fields: AppointmentFields = { ...(parsed as AppointmentFields), vehicleTypeId };
     const refusal = await checkFields(fields, undefined, true, req);
     if (refusal !== null) {
       sendError(res, refusal.status, refusal.code, refusal.message);

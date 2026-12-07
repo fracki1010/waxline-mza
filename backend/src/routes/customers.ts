@@ -15,7 +15,12 @@ function parseText(value: unknown, max: number): string | null {
 }
 
 function vehicleJson(vehicle: VehicleDoc) {
-  return { id: vehicle._id.toHexString(), plate: vehicle.plate, model: vehicle.model };
+  return {
+    id: vehicle._id.toHexString(),
+    plate: vehicle.plate,
+    model: vehicle.model,
+    vehicleTypeId: vehicle.vehicleTypeId?.toHexString() ?? null,
+  };
 }
 
 // Each customer comes back with its vehicles, so one search answers "who is this and what do they drive".
@@ -110,11 +115,20 @@ export function createCustomersRouter(): Router {
       sendError(res, 400, "VALIDATION_ERROR", "Plate and model are required.");
       return;
     }
+    const vehicleTypeId = await req.app.locals.services.vehicleTypes.resolve(
+      raw.vehicleTypeId,
+      res.locals.staff.id,
+      res.locals.now,
+    );
+    if (vehicleTypeId === null) {
+      sendError(res, 400, "VALIDATION_ERROR", "Vehicle type is unknown or inactive.");
+      return;
+    }
     let vehicle: VehicleDoc;
     try {
       vehicle = await customers.insertVehicle(
         customerId,
-        { plate, model },
+        { plate, model, vehicleTypeId },
         res.locals.staff.id,
         res.locals.now,
         clientId,

@@ -13,13 +13,13 @@ export class NoYield extends Error {
   }
 }
 
-function toMilli(value: string): bigint {
+export function toMilli(value: string): bigint {
   const match = /^(\d+)(?:\.(\d{1,3}))?$/.exec(value);
   if (!match) throw new Error(`Not a decimal with up to 3 places: ${value}`);
   return BigInt(match[1] ?? 0) * SCALE + BigInt((match[2] ?? "").padEnd(3, "0"));
 }
 
-function fromMilli(milli: bigint): string {
+export function fromMilli(milli: bigint): string {
   const whole = milli / SCALE;
   const fraction = (milli % SCALE).toString().padStart(3, "0");
   return `${whole}.${fraction}`;

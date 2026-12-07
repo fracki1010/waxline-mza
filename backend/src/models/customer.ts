@@ -18,6 +18,7 @@ export interface VehicleDoc {
   customerId: ObjectId;
   plate: string;
   model: string;
+  vehicleTypeId?: ObjectId; // legacy vehicles have none; new ones always store it
   clientId?: string;
   createdBy: string;
   createdAt: Date;
@@ -83,7 +84,7 @@ export function createCustomerModel(db: Db) {
 
     async insertVehicle(
       customerId: ObjectId,
-      input: { plate: string; model: string },
+      input: { plate: string; model: string; vehicleTypeId: ObjectId },
       by: string,
       now: Date,
       clientId?: string,

@@ -3,6 +3,13 @@ import { ObjectId, type Db } from "mongodb";
 const COLLECTION = "sales";
 const LIST_LIMIT = 200;
 
+// Stock a service line took, frozen at sale time so a later recipe change never alters this sale.
+export interface SaleConsumption {
+  productId: ObjectId;
+  amount: string; // 3-decimal product units for the whole line
+  unitCost: number | null; // whole pesos at sale time
+}
+
 export interface SaleLine {
   kind: "service" | "product";
   refId: ObjectId;
@@ -10,6 +17,8 @@ export interface SaleLine {
   quantity: number;
   unitPrice: number; // whole pesos, copied at sale time so later price changes do not move old sales
   lineTotal: number;
+  consumption?: SaleConsumption[]; // service lines only; empty when the service uses no stock
+  lineCost?: number | null; // whole pesos; null while a unit cost is unknown
 }
 
 export interface SaleDoc {
@@ -20,6 +29,8 @@ export interface SaleDoc {
   clientId?: string;
   lines: SaleLine[];
   total: number;
+  cost?: number | null; // whole pesos; sales recorded before costs have none
+  costKnown?: boolean;
   status: "active" | "cancelled";
   createdBy: string;
   updatedBy: string;
