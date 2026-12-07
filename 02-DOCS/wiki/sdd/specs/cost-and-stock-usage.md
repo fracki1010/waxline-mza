@@ -83,7 +83,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 - When a sale line for a service is recorded (see [sales-and-stock](sales-and-stock.md)), the app lowers the stock of each product in the service's recipe by the recipe amount × the number of jobs.
 - The same check as products applies: if any product would go below zero, the sale is refused with a clear message naming the product. Nothing is partially lowered.
 - Cancelling the sale gives back the stock consumed by its service lines, in the same way it already gives back product lines.
-- Stock quantities for products are stored with up to 3 decimals, so "1.4 shampoo" can be represented. This changes the current integer-only rule for `quantity`; see Open points.
+- Stock quantities for products are stored as exact decimals (MongoDB `Decimal128`) with up to 3 decimals, so "1.4 shampoo" is represented exactly. Trade-off: the driver returns `Decimal128` values, which the API must convert to numbers for display; see O2.
 
 ### Cost of a sale
 - The cost of a sale is the sum of its lines' costs at the unit cost in force when the sale was recorded. It is stored with the sale, so later changes do not change it.
@@ -108,14 +108,14 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 10. The projection lists the stock after upcoming appointments and updates after a weight change. [Test plus manual check at 375px width.]
 
 ## Assumptions to confirm
-- **A1** The conversion divides auto-equivalents by yield (formula above). Owner to confirm the numbers in the examples.
+- **A1** Decided (2026-12-07, owner delegated the answer): the conversion divides auto-equivalents by yield (formula above). The camioneta weight is set in the app, so the example value 2 is not fixed.
 - **A2** Upcoming appointments are linked to a service and a vehicle. The current appointment model must be checked before planning; if the link to a vehicle is missing, the projection uses weight 1 for every appointment and this is stated in the screen.
 - **A3** Vehicle weights are changed only by the owner, but any signed-in staff member can technically change them until roles exist.
 - **A4** Cancelling a sale restores stock for service lines too, not only product lines. Current code (verified in `backend/src/routes/sales.ts`) restores product lines only; this is a change.
 
 ## Open points (owner decides)
 - **O1** Should a recipe line be allowed to be entered in both ways at once (for example, a base amount plus a per-camioneta extra)? Proposed answer: no; one way per line.
-- **O2** Product `quantity` is integer-only today. Allowing decimals (for "1.4 shampoo") changes the stock rules in [sales-and-stock](sales-and-stock.md). Proposed answer: yes, up to 3 decimals, with the same never-below-zero rule.
+- **O2** Decided (2026-12-07, owner: "como hacen las demás empresas"): product quantities are exact decimals with a fixed precision per unit (up to 3 decimals), not floats. This is how inventory systems such as SAP, Odoo and NetSuite store quantities. The same never-below-zero rule applies. Changes [sales-and-stock](sales-and-stock.md) (quantity is no longer integer-only).
 - **O3** Should the vehicle-unit entry also be allowed on products without a yield? Proposed answer: no; the yield is required for that entry only.
 
 ## Dependencies on existing code
