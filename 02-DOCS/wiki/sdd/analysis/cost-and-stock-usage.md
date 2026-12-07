@@ -13,7 +13,7 @@ slug: cost-and-stock-usage
 > Inputs: [constitution](../constitution.md) · [spec](../specs/cost-and-stock-usage.md) · [plan and tasks](../plans/cost-and-stock-usage.md) · related: [sales-and-stock plan](../plans/sales-and-stock.md)
 > Run 2 (2026-12-07), after margin clarification and tasks T031–T036 were added. Run 1 found 2 HIGH, 4 MEDIUM, 1 LOW.
 
-**GATE: BLOCKED** — 1 HIGH, 1 MEDIUM, 0 LOW. CRITICAL: 0.
+**GATE: PASS** (after finding 1 was resolved on 2026-12-07; 0 CRITICAL, 0 HIGH, 1 MEDIUM). Gate was BLOCKED before that edit.
 
 ## Coverage map
 
@@ -44,7 +44,7 @@ R18    | Cancel restore: service consumption too (D4)        | §4 cancel       
 
 | # | Severity | Type | Artifact A (location) | Artifact B (location) | Conflict | Resolve in |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | HIGH | Contradiction | Plan cost-and-stock §4: `quantity` is `Decimal128` (decision O2) | Plan [sales-and-stock](../plans/sales-and-stock.md) §Data: `quantity` (integer ≥ 0) | Two plans disagree on the same field; the sales-and-stock plan is stale after O2 | `plan` (amend sales-and-stock, or record supersession in both) |
+| 1 | HIGH (resolved) | Contradiction | Plan cost-and-stock §4: `quantity` is `Decimal128` (decision O2) | Plan [sales-and-stock](../plans/sales-and-stock.md) §Data | Resolved 2026-12-07: the sales-and-stock data row now says exact decimal, with a pointer to O2 | — |
 | 2 | MEDIUM | Ambiguity / Drift | Plan §7 risk row "Offline sale replayed from outbox": "Accepted" | Spec: no offline requirement for sales or the new screens; constitution §6.20 requires a clear error offline | The plan accepts a behaviour the spec never defined, and the new writes have no offline rule | `clarify` |
 
 Resolved since run 1: margin (was finding 1, now R11 with T031–T033), weight-change test (was 4, now T034), yield refusal (was 5, now T035–T036), interfaces for T024 and T028 (was 6), progress note path (was 7).
