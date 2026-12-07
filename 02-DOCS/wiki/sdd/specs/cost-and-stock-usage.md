@@ -109,7 +109,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 
 ## Assumptions to confirm
 - **A1** Decided (2026-12-07, owner delegated the answer): the conversion divides auto-equivalents by yield (formula above). The camioneta weight is set in the app, so the example value 2 is not fixed.
-- **A2** Corrected 2026-12-07 after reading the code: appointments store `plate` and `model` as free text and have no vehicle type or vehicle id. The projection therefore needs a vehicle type on each appointment. Proposed: the appointment form asks for it (default auto), and the appointment copies it from the vehicle when one is chosen. Detailed in the plan.
+- **A2** Corrected 2026-12-07 after reading the code: appointments store `plate` and `model` as free text and have no vehicle type or vehicle id. The projection therefore needs a vehicle type on each appointment. Confirmed by owner 2026-12-07: the appointment form asks for it (default auto), and the appointment copies it from the vehicle when one is chosen. Detailed in the plan.
 - **A3** Vehicle weights are changed only by the owner, but any signed-in staff member can technically change them until roles exist.
 - **A4** Cancelling a sale restores stock for service lines too, not only product lines. Current code (verified in `backend/src/routes/sales.ts`) restores product lines only; this is a change.
 

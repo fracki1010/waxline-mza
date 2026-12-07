@@ -119,7 +119,7 @@ projection.upcoming(now) -> Array<{ productId, currentQty, projectedQty }>
 **Consistency boundaries:** stock decrements are atomic per product, and the sale is all-or-nothing through compensation. Recipes, weights and costs are read-then-use; they are eventually consistent with a sale that is already recorded (by design: the snapshot).
 
 **Migration impact (required, not optional):**
-- `products.quantity` changes from integer to `Decimal128`. One-off script converts existing values before the new code deploys; the script is idempotent (skips values already `Decimal128`).
+- `products.quantity` changes from integer to `Decimal128`. No production data exists (D5), so the one-off conversion script only runs on development databases; it is idempotent (skips values already `Decimal128`).
 - New fields are optional or defaulted on read; no backfill needed for `vehicleTypeId` beyond the default `auto`.
 - `vehicle_types` collection is created with the `auto` row on first start.
 
@@ -165,7 +165,7 @@ projection.upcoming(now) -> Array<{ productId, currentQty, projectedQty }>
 | Risk | Trigger | Impact | Mitigation / spike to retire it |
 | --- | --- | --- | --- |
 | `Decimal128` leaks to JSON as an object | Express `res.json` on a raw document | Frontend shows garbage or NaN | Route mapper converts to string; test in §5 |
-| Migration of `quantity` on live data | Products already exist in production | Stock wrong if the script stops halfway | Idempotent script, dry-run count first, backup export before running |
+| Migration of `quantity` on a development database with old data | Dev data created before the change | Stock wrong if the script stops halfway | Idempotent script; run it once on each dev database and check counts |
 | Cancel is not atomic across products | Crash between increments | Stock lower than it should be | Log the sale id; reconciliation note; spike: check whether a Mongo transaction is available on Atlas tier |
 | Appointments booked without a vehicle type | Staff keeps default `auto` on a camioneta | Projection too low for vehicles | Form asks for the type; default only when no vehicle is chosen; show the type in the list |
 | Offline sale replayed from outbox after a weight change | Outbox replays later | Consumption uses the weight at replay time | Server computes at replay; the snapshot then records the weight in force at replay. Accepted; add a note in the sale |
@@ -175,8 +175,10 @@ projection.upcoming(now) -> Array<{ productId, currentQty, projectedQty }>
 
 - **D1 (spec O1)** — one way per recipe line: direct or vehicles. Closes when the owner confirms.
 - **D2 (spec O3)** — yield is required only for vehicle-unit entry; direct entry works without it. Closes when the owner confirms.
-- **D3 (spec A2)** — appointments get `vehicleTypeId`, default `auto`, copied from the vehicle. Closes when the owner confirms.
-- **D4 (spec A4)** — cancel restores service consumption too. Closes when the owner confirms.
-- **D5** — is there production product data today? If yes, the migration in #1 needs a backup step; if no, it is a plain schema change. Closes when the owner answers.
+- **D1 (spec O1)** — open, proposed: one way per recipe line (direct or vehicles). Owner to confirm.
+- **D2 (spec O3)** — open, proposed: yield is required only for vehicle-unit entry. Owner to confirm.
+- **D3 (spec A2)** — confirmed by owner 2026-12-07: appointments get `vehicleTypeId`, default `auto`, copied from the vehicle.
+- **D4 (spec A4)** — open, proposed: cancel restores service consumption too. Owner to confirm.
+- **D5** — resolved 2026-12-07: no production product data exists. The `quantity` change is a plain schema change; no backup step is required.
 
 Significant decisions (§2 top architectural decision) go to `02-DOCS/wiki/sdd/decisions.md` once the owner approves the plan.
