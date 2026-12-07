@@ -373,6 +373,39 @@ h1 {
   margin: 0.25rem 0 0.5rem;
   padding: 0;
   color: var(--muted);
+  display: grid;
+  gap: 0.375rem;
+}
+/* One vehicle: plate and model on the left, its type as a chip on the right. */
+.vehicle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--md-sys-color-surface-container-low);
+  min-width: 0;
+}
+.vehicle-plate {
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+}
+.vehicle-model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.vehicle-chip {
+  flex: none;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  background: var(--md-sys-color-primary-fixed);
+  color: var(--md-sys-color-on-primary-fixed);
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 /* Select keeps the same 44px target as inputs and buttons. Its width follows the field, not its longest option. */
 select {

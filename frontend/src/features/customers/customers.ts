@@ -9,6 +9,7 @@ export interface Vehicle {
   id: string;
   plate: string;
   model: string;
+  vehicleTypeId?: string | null;
 }
 
 export interface Customer {

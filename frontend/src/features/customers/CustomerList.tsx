@@ -5,6 +5,7 @@ import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useAddCustomer, useAddVehicle, useCustomers, type Customer } from "./customers";
 import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
+import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
 
 function refusalMessage(err: unknown): string {
   return err instanceof ApiRefusal && err.code === "VALIDATION_ERROR"
@@ -57,6 +58,8 @@ function VehicleForm({ customerId }: { customerId: string }) {
 
 function CustomerRow({ customer }: { customer: Customer }) {
   const [adding, setAdding] = useState(false);
+  const types = useVehicleTypes();
+  const typeName = (id: string | null | undefined) => types.data?.find((t) => t.id === id)?.name;
   return (
     <li className="record customer-record">
       <div className="customer-head">
@@ -73,8 +76,12 @@ function CustomerRow({ customer }: { customer: Customer }) {
       ) : (
         <ul className="vehicles">
           {customer.vehicles.map((vehicle) => (
-            <li key={vehicle.id}>
-              {vehicle.plate} · {vehicle.model}
+            <li key={vehicle.id} className="vehicle-row">
+              <span className="vehicle-plate">{vehicle.plate}</span>
+              <span className="vehicle-model">{vehicle.model}</span>
+              {typeName(vehicle.vehicleTypeId) && (
+                <span className="vehicle-chip">{typeName(vehicle.vehicleTypeId)}</span>
+              )}
             </li>
           ))}
         </ul>

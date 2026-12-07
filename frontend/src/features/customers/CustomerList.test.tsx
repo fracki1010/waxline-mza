@@ -58,7 +58,8 @@ describe("CustomerList", () => {
   it("lists customers with their vehicles, or a note when they have none", async () => {
     renderList();
     const withCar = (await screen.findByText("Ana Pérez")).closest("li") as HTMLElement;
-    expect(withCar).toHaveTextContent("AB123CD · Gol");
+    expect(withCar).toHaveTextContent("AB123CD");
+    expect(withCar).toHaveTextContent("Gol");
     const noCar = screen.getByText("Luis Gómez").closest("li") as HTMLElement;
     expect(noCar).toHaveTextContent("Sin vehículos cargados.");
   });
