@@ -12,6 +12,7 @@ export interface Appointment {
   customerPhone: string;
   plate: string;
   model: string;
+  vehicleTypeId?: string | null; // null for appointments recorded before vehicle types
   serviceId: string;
   serviceName: string;
   employeeId: string;
@@ -25,6 +26,7 @@ export interface AppointmentInput {
   customerPhone: string;
   plate: string;
   model: string;
+  vehicleTypeId?: string; // omitted means the default type (auto)
   serviceId: string;
   employeeId: string;
   start: Date;

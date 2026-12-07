@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api";
 import { refusalOf } from "../../shared/apiRefusal";
-import { sendQueueable } from "../../shared/offlineWrite";
+import { requireOnline, sendQueueable } from "../../shared/offlineWrite";
 import { messages } from "../../shared/messages";
 import { newClientId } from "../../shared/outbox";
 
@@ -63,14 +63,18 @@ export function useAddVehicle() {
       customerId,
       plate,
       model,
+      vehicleTypeId,
     }: {
       customerId: string;
       plate: string;
       model: string;
+      vehicleTypeId?: string;
     }) => {
       const clientId = newClientId();
       const path = `/api/customers/${customerId}/vehicles`;
-      const body = { plate, model, clientId };
+      // A chosen vehicle type changes stock projections, so it is not queued while offline.
+      if (vehicleTypeId) requireOnline();
+      const body = { plate, model, clientId, ...(vehicleTypeId ? { vehicleTypeId } : {}) };
       await sendQueueable(
         clientId,
         { method: "POST", path, body, label: messages.outboxVehicle },

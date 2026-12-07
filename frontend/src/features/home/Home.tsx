@@ -5,6 +5,7 @@ import { DayView } from "../appointments/DayView";
 import { useAppointments } from "../appointments/appointments";
 import { todayLocal } from "../appointments/slots";
 import { ServiceList } from "../services/ServiceList";
+import { VehicleTypeList } from "../vehicleTypes/VehicleTypeList";
 import { ProductList } from "../products/ProductList";
 import { CustomerList } from "../customers/CustomerList";
 import { SalesScreen } from "../sales/SalesScreen";
@@ -16,11 +17,12 @@ import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 
 type View =
-  "home" | "agenda" | "services" | "products" | "customers" | "sales" | "queue" | "settings";
+  "home" | "agenda" | "services" | "vehicleTypes" | "products" | "customers" | "sales" | "queue" | "settings";
 
 const SCREENS: Record<Exclude<View, "home">, ComponentType> = {
   agenda: DayView,
   services: ServiceList,
+  vehicleTypes: VehicleTypeList,
   products: ProductList,
   customers: CustomerList,
   sales: SalesScreen,
@@ -182,6 +184,7 @@ export function Home() {
           </button>
         </div>
         <ul className="home-list">
+          <HomeRow label={messages.vehicleTypesButton} onClick={() => setView("vehicleTypes")} />
           <HomeRow
             label={queueLabel}
             className={refused ? "queue-refused" : queued > 0 ? "queue-waiting" : undefined}

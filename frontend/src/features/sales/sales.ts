@@ -21,6 +21,9 @@ export interface Sale {
   vehicleId: string;
   lines: SaleLine[];
   total: number;
+  cost?: number | null;
+  costKnown?: boolean;
+  margin?: { pesos: number; percent: number | null } | null; // null while the cost is unknown
   status: "active" | "cancelled";
   createdAt: string;
 }
@@ -51,6 +54,8 @@ export function useRecordSale() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: SaleInput) => {
+      // A service consumes its recipe from stock, so a sale with a service is not queued while offline.
+      if (input.lines.some((line) => line.kind === "service")) requireOnline();
       // Stock is taken on the server when the sale is replayed; the clientId keeps a retry from taking it twice.
       const clientId = newClientId();
       const body = { ...input, clientId };

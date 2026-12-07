@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { messages } from "../../shared/messages";
+import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useCustomers } from "../customers/customers";
 import { useProducts } from "../products/products";
@@ -100,6 +101,9 @@ function SaleRow({
       </span>
       <span className="record-detail">
         {sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
+      </span>
+      <span className="record-detail">
+        {messages.marginLabel}: <span>{marginLabel(sale.margin)}</span>
       </span>
       {!cancelled && (
         <div className="record-actions">

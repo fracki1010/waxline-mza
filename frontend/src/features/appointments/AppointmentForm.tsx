@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { useServices, useStaff } from "../services/services";
+import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
 import { useSaveAppointment, type Appointment } from "./appointments";
 import { FIXED_SLOT_STARTS, addOneHour, instantOn, rangeProblem } from "./slots";
 
@@ -31,6 +32,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
   const [model, setModel] = useState(initial?.model ?? "");
   const [serviceId, setServiceId] = useState(initial?.serviceId ?? "");
   const [employeeId, setEmployeeId] = useState(initial?.employeeId ?? "");
+  const [vehicleTypeId, setVehicleTypeId] = useState(initial?.vehicleTypeId ?? "");
   const initialStart = initial ? new Date(initial.start) : undefined;
   const initialEnd = initial ? new Date(initial.end) : undefined;
   const toTime = (d: Date) => d.toTimeString().slice(0, 5);
@@ -75,7 +77,17 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
       return;
     }
     save.mutate(
-      { customerName, customerPhone, plate, model, serviceId, employeeId, start, end },
+      {
+        customerName,
+        customerPhone,
+        plate,
+        model,
+        serviceId,
+        employeeId,
+        start,
+        end,
+        vehicleTypeId: vehicleTypeId || undefined,
+      },
       {
         onSuccess: onDone,
         onError: (err) => {
@@ -118,6 +130,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           {messages.modelLabel}
           <input value={model} onChange={(e) => setModel(e.target.value)} required />
         </label>
+        <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
       </fieldset>
       <fieldset className="form-card">
         <legend>{messages.serviceGroup}</legend>

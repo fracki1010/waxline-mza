@@ -8,7 +8,9 @@ export interface Product {
   name: string;
   unit: string;
   price: number;
-  quantity: number;
+  quantity: number | string; // the server sends a 3-decimal string
+  unitCost: number | null; // whole pesos; null until known
+  yieldAutos: string | null; // autos one unit covers; null when the product has no yield
   active: boolean;
 }
 
@@ -17,6 +19,8 @@ export interface ProductInput {
   unit: string;
   price: number;
   quantity: number;
+  unitCost?: number;
+  yieldAutos?: number;
 }
 
 const KEY = "products";

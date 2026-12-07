@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
+import { Projection } from "./Projection";
 import {
   useAddProduct,
   useAdjustStock,
@@ -52,7 +53,8 @@ function ProductRow({ product }: { product: Product }) {
         {!product.active && <span> ({messages.inactiveProduct})</span>}
       </span>
       <span className="record-detail">
-        {product.unit} · ${product.price} · {messages.quantityLabel}: {product.quantity}
+        {product.unit} · ${product.price} · {messages.quantityLabel}: {product.quantity} ·{" "}
+        {product.unitCost === null ? messages.noCost : `costo $${product.unitCost}`}
       </span>
       <form
         className="stock-form"
@@ -95,31 +97,47 @@ export function ProductList() {
   const [unit, setUnit] = useState("");
   const [price, setPrice] = useState("");
   const [quantity, setQuantity] = useState("0");
+  const [unitCost, setUnitCost] = useState("");
+  const [yieldAutos, setYieldAutos] = useState("");
+  const [showProjection, setShowProjection] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const priceValue = Number(price);
     const quantityValue = Number(quantity);
+    const costValue = unitCost === "" ? undefined : Number(unitCost);
+    const yieldValue = yieldAutos === "" ? undefined : Number(yieldAutos);
     if (
       !name ||
       !unit ||
       !Number.isInteger(priceValue) ||
       priceValue < 0 ||
       !Number.isInteger(quantityValue) ||
-      quantityValue < 0
+      quantityValue < 0 ||
+      (costValue !== undefined && (!Number.isInteger(costValue) || costValue < 0)) ||
+      (yieldValue !== undefined && (!Number.isFinite(yieldValue) || yieldValue <= 0))
     ) {
       setError(messages.validationError);
       return;
     }
     add.mutate(
-      { name, unit, price: priceValue, quantity: quantityValue },
+      {
+        name,
+        unit,
+        price: priceValue,
+        quantity: quantityValue,
+        ...(costValue === undefined ? {} : { unitCost: costValue }),
+        ...(yieldValue === undefined ? {} : { yieldAutos: yieldValue }),
+      },
       {
         onSuccess: () => {
           setName("");
           setUnit("");
           setPrice("");
           setQuantity("0");
+          setUnitCost("");
+          setYieldAutos("");
           setError(null);
         },
         onError: (err) => setError(refusalMessage(err)),
@@ -132,6 +150,14 @@ export function ProductList() {
       <h1 ref={heading} tabIndex={-1}>
         {messages.productsTitle}
       </h1>
+      <button
+        type="button"
+        aria-expanded={showProjection}
+        onClick={() => setShowProjection((open) => !open)}
+      >
+        {messages.projectionButton}
+      </button>
+      {showProjection && <Projection />}
       {products.isPending && <p role="status">{messages.loading}</p>}
       {products.isError && <p role="alert">{messages.genericError}</p>}
       {products.data?.length === 0 && <p>{messages.productsEmpty}</p>}
@@ -170,6 +196,28 @@ export function ProductList() {
             min="0"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
+          />
+        </label>
+        <label>
+          {messages.unitCostLabel}
+          <input
+            type="number"
+            inputMode="numeric"
+            step="1"
+            min="0"
+            value={unitCost}
+            onChange={(e) => setUnitCost(e.target.value)}
+          />
+        </label>
+        <label>
+          {messages.yieldLabel}
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.001"
+            min="0"
+            value={yieldAutos}
+            onChange={(e) => setYieldAutos(e.target.value)}
           />
         </label>
         {error !== null && <p role="alert">{error}</p>}

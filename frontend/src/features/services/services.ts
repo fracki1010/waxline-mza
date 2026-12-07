@@ -3,11 +3,26 @@ import { apiFetch } from "../../shared/api";
 import { refusalOf } from "../../shared/apiRefusal";
 import { requireOnline } from "../../shared/offlineWrite";
 
+export interface RecipeLineView {
+  productId: string;
+  mode: "direct" | "vehicles";
+  amount: string | null; // product units per job; null while it cannot be computed
+  counts?: Record<string, number>; // vehicle type id → count, for vehicle lines
+}
+
+export type RecipeInputLine =
+  | { productId: string; mode: "direct"; amount: number }
+  | { productId: string; mode: "vehicles"; counts: Record<string, number> };
+
 export interface Service {
   id: string;
   name: string;
   active: boolean;
   price: number | null; // null for services recorded before pricing
+  recipe: RecipeLineView[];
+  cost: number | null; // whole pesos; null while a unit cost is unknown
+  costKnown: boolean;
+  margin: { pesos: number; percent: number | null } | null; // null while the cost is unknown
 }
 
 export interface StaffMember {
@@ -54,6 +69,23 @@ export function useSetServiceActive() {
         body: JSON.stringify({ active }),
       });
       if (!res.ok) throw await refusalOf(res);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+// Replaces the whole recipe of a service; the server answers with the service as it now reads.
+export function useSaveRecipe(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (lines: RecipeInputLine[]): Promise<Service> => {
+      requireOnline();
+      const res = await apiFetch(`/api/services/${id}/recipe`, {
+        method: "PUT",
+        body: JSON.stringify({ lines }),
+      });
+      if (!res.ok) throw await refusalOf(res);
+      return res.json();
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
   });

@@ -4,6 +4,7 @@ import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useAddCustomer, useAddVehicle, useCustomers, type Customer } from "./customers";
+import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
 
 function refusalMessage(err: unknown): string {
   return err instanceof ApiRefusal && err.code === "VALIDATION_ERROR"
@@ -14,13 +15,14 @@ function refusalMessage(err: unknown): string {
 function VehicleForm({ customerId }: { customerId: string }) {
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
+  const [vehicleTypeId, setVehicleTypeId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const add = useAddVehicle();
 
   function submit(event: FormEvent) {
     event.preventDefault();
     add.mutate(
-      { customerId, plate, model },
+      { customerId, plate, model, vehicleTypeId: vehicleTypeId || undefined },
       {
         onSuccess: () => {
           setPlate("");
@@ -42,6 +44,7 @@ function VehicleForm({ customerId }: { customerId: string }) {
         {messages.modelLabel}
         <input value={model} onChange={(e) => setModel(e.target.value)} required />
       </label>
+      <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
       {error !== null && <p role="alert">{error}</p>}
       <div className="form-actions">
         <button type="submit" disabled={add.isPending}>
