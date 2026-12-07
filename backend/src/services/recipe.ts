@@ -105,3 +105,10 @@ export function consumeRecipe(
   }
   return { items, lineCost: known ? Number((totalMilli + 500n) / 1000n) : null };
 }
+
+// An appointment is one vehicle of its type: vehicle-unit lines count that single vehicle.
+export function projectRecipe(lines: RecipeLine[], vehicleTypeId: string): RecipeLine[] {
+  return lines.map((line) =>
+    line.mode === "vehicles" ? { ...line, counts: { [vehicleTypeId]: 1 } } : line,
+  );
+}

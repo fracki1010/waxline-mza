@@ -4,6 +4,7 @@ import { sendError } from "../middleware/errors.js";
 import type { SaleConsumption, SaleDoc, SaleLine } from "../models/sale.js";
 import { isDuplicateKey, parseClientId } from "../models/client-id.js";
 import { consumeRecipe, loadRecipeContext, type RecipeContext } from "../services/recipe.js";
+import { marginOf } from "../services/margin.js";
 
 const HEX24 = /^[0-9a-f]{24}$/i;
 const MAX_LINES = 50;
@@ -32,6 +33,7 @@ function saleJson(doc: SaleDoc) {
     total: doc.total,
     cost: doc.cost ?? null,
     costKnown: doc.costKnown ?? false,
+    margin: marginOf(doc.total, doc.cost ?? null),
     status: doc.status,
     createdAt: doc.createdAt.toISOString(),
   };

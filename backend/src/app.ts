@@ -15,6 +15,7 @@ import { createAppointmentsRouter } from "./routes/appointments.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createCustomersRouter } from "./routes/customers.js";
 import { createProductsRouter } from "./routes/products.js";
+import { createProjectionRouter } from "./routes/projection.js";
 import { createSalesRouter } from "./routes/sales.js";
 import { createServicesRouter } from "./routes/services.js";
 import { createStaffListRouter } from "./routes/staff.js";
@@ -88,6 +89,7 @@ export function createApp(deps: AppDeps): Express {
   protectedRoutes.use("/vehicle-types", createVehicleTypesRouter());
   protectedRoutes.use("/customers", createCustomersRouter());
   protectedRoutes.use("/sales", createSalesRouter());
+  protectedRoutes.use("/projection", createProjectionRouter());
   deps.mountProtected?.(protectedRoutes);
   api.use(protectedRoutes);
   app.use("/api", api);

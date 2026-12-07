@@ -130,6 +130,11 @@ export function createAppointmentModel(db: Db) {
       );
     },
 
+    // Active appointments that have not started yet; they drive the stock projection.
+    async upcoming(now: Date): Promise<AppointmentDoc[]> {
+      return appointments.find({ status: "active", start: { $gte: now } }).toArray();
+    },
+
     // Active appointments whose start falls in [from, to), ordered by start.
     async listBetween(from: Date, to: Date): Promise<AppointmentDoc[]> {
       return appointments

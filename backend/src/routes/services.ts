@@ -3,6 +3,7 @@ import { Decimal128, ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
 import type { RecipeLine, ServiceDoc } from "../models/service.js";
 import { evaluateRecipe, loadRecipeContext, type RecipeContext } from "../services/recipe.js";
+import { marginOf } from "../services/margin.js";
 
 const HEX24 = /^[0-9a-f]{24}$/i;
 const MAX_NAME = 100;
@@ -26,6 +27,7 @@ function toJson(doc: ServiceDoc, ctx: RecipeContext) {
     name: doc.name,
     active: doc.active,
     price: doc.price ?? null,
+    margin: doc.price === undefined ? null : marginOf(doc.price, view.cost),
     recipe: view.recipe,
     cost: view.cost,
     costKnown: view.costKnown,
@@ -66,6 +68,8 @@ async function parseLine(
   }
 
   if (raw.mode === "vehicles") {
+    // Vehicle units convert through the product's yield (decision D2): without one the amount is undefined.
+    if (product.yieldAutos == null) return null;
     if (typeof raw.counts !== "object" || raw.counts === null || Array.isArray(raw.counts)) {
       return null;
     }
