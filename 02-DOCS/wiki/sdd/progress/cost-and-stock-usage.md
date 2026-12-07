@@ -23,6 +23,6 @@ Plan: [../plans/cost-and-stock-usage.md](../plans/cost-and-stock-usage.md) · Sp
 
 ## Decisions taken while implementing group C
 
-- **Offline rule (AC12):** a sale with a service line, and a vehicle created with a chosen vehicle type, are refused offline with `OFFLINE_BLOCKED` and not queued. Appointments still queue. Product-only sales still queue as before. Confirm this reading before the manual check.
+- **Offline rule (AC12):** a sale with a service line, and a vehicle created with a chosen vehicle type, are refused offline with `OFFLINE_BLOCKED` and not queued. Appointments still queue. Product-only sales still queue as before. Confirmed by the owner on 2026-12-07.
 - **Projection:** an upcoming appointment that cannot be computed (for example a vehicle-unit recipe on a product without yield) is left out of the projection. Shortcut, to be flagged in a later change.
 - **Margin percent:** rounded half-up to a whole number; `—` when the price is 0.
