@@ -65,7 +65,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 - A service has a recipe: a list of lines, each with a product and an amount per job, in the product's unit.
 - A recipe line can be entered in two ways:
   1. **Direct**: the amount in product units (for example 0.1 litre per job).
-  2. **By vehicle**: a combination of vehicle counts, for example "5 autos + 1 camioneta". The app converts it into autos using the weights, then divides by the product's yield (see Conversion below). The result is stored as an amount in product units, so the recipe always holds one number per product.
+  2. **By vehicle**: a combination of vehicle counts, for example "5 autos + 1 camioneta". The app converts it into autos using the weights, then divides by the product's yield (see Conversion below). The recipe keeps the vehicle counts and the weights are applied on read, so a weight change reaches the recipe (AC4). A sale takes a snapshot of the amount in product units when it is recorded.
 - A product can appear once per recipe.
 - The cost of a service is the sum over its recipe lines of: amount × unit cost of the product. A line with no unit cost makes the cost "sin costo", not zero.
 
@@ -77,7 +77,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
   - 5 autos → 5 / 5 = 1 shampoo.
   - 5 autos + 1 camioneta → (5 + 2) / 5 = 1.4 shampoo.
   - 1 auto + 2 camionetas → (1 + 4) / 5 = 1 shampoo.
-- The converted amount is stored as the recipe amount. Rounding: stored with up to 3 decimals; shown with the product's unit.
+- The amount is computed on read and rounded to 3 decimals; shown with the product's unit.
 
 ### Job done: stock consumption
 - When a sale line for a service is recorded (see [sales-and-stock](sales-and-stock.md)), the app lowers the stock of each product in the service's recipe by the recipe amount × the number of jobs.
@@ -109,7 +109,7 @@ Signed-in staff. Any staff member can view costs and record jobs. Only the owner
 
 ## Assumptions to confirm
 - **A1** Decided (2026-12-07, owner delegated the answer): the conversion divides auto-equivalents by yield (formula above). The camioneta weight is set in the app, so the example value 2 is not fixed.
-- **A2** Upcoming appointments are linked to a service and a vehicle. The current appointment model must be checked before planning; if the link to a vehicle is missing, the projection uses weight 1 for every appointment and this is stated in the screen.
+- **A2** Corrected 2026-12-07 after reading the code: appointments store `plate` and `model` as free text and have no vehicle type or vehicle id. The projection therefore needs a vehicle type on each appointment. Proposed: the appointment form asks for it (default auto), and the appointment copies it from the vehicle when one is chosen. Detailed in the plan.
 - **A3** Vehicle weights are changed only by the owner, but any signed-in staff member can technically change them until roles exist.
 - **A4** Cancelling a sale restores stock for service lines too, not only product lines. Current code (verified in `backend/src/routes/sales.ts`) restores product lines only; this is a change.
 

@@ -16,3 +16,5 @@
 | SDD runtime config | `02-DOCS/wiki/sdd/config.yaml` |
 | Spec — Staff sign-in | `02-DOCS/wiki/sdd/specs/staff-auth.md` |
 | Plan — Staff sign-in | `02-DOCS/wiki/sdd/plans/staff-auth.md` |
+| Spec — Job cost and stock consumption | `02-DOCS/wiki/sdd/specs/cost-and-stock-usage.md` |
+| Plan — Job cost and stock consumption | `02-DOCS/wiki/sdd/plans/cost-and-stock-usage.md` |
