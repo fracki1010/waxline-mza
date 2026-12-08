@@ -79,6 +79,10 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: "sales", label: messages.salesButton, icon: "receipt" },
 ];
 
+const tileClass =
+  "flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl bg-surface-container-lowest p-3.5 font-label-md text-label-md text-on-surface shadow-sm transition-transform active:scale-95";
+const tileIconClass = "flex h-10 w-10 items-center justify-center rounded-xl";
+
 // Today's figures from the agenda; shows nothing until the agenda data is known.
 function TodaySummary() {
   const today = useAppointments(todayLocal());
@@ -87,15 +91,21 @@ function TodaySummary() {
   const active = today.data.filter((a) => a.status === "active");
   const now = Date.now();
   const upcoming = active.filter((a) => new Date(a.start).getTime() > now).length;
+  const card =
+    "flex flex-col justify-between gap-1 p-3.5 rounded-xl bg-surface-container-lowest shadow-sm";
   return (
-    <dl className="stats">
-      <div className="stat">
-        <dt>{messages.statToday}</dt>
-        <dd>{active.length}</dd>
+    <dl className="m-0 grid grid-cols-2 gap-gutter">
+      <div className={card}>
+        <dt className="font-label-sm text-label-sm text-on-surface-variant truncate">
+          {messages.statToday}
+        </dt>
+        <dd className="m-0 font-headline-lg text-headline-lg text-on-surface">{active.length}</dd>
       </div>
-      <div className="stat">
-        <dt>{messages.statUpcoming}</dt>
-        <dd>{upcoming}</dd>
+      <div className={card}>
+        <dt className="font-label-sm text-label-sm text-on-surface-variant truncate">
+          {messages.statUpcoming}
+        </dt>
+        <dd className="m-0 font-headline-lg text-headline-lg text-on-surface">{upcoming}</dd>
       </div>
     </dl>
   );
@@ -115,7 +125,7 @@ function HomeRow({
     <li>
       <button
         type="button"
-        className={className ? `home-row ${className}` : "home-row"}
+        className={`flex w-full min-h-[44px] items-center justify-between gap-space-sm p-3.5 rounded-xl bg-surface-container-lowest shadow-sm text-left font-label-lg text-label-lg text-on-surface active:scale-[0.99] transition-transform ${className ?? ""}`}
         onClick={onClick}
       >
         <span>{label}</span>
@@ -154,63 +164,89 @@ export function Home() {
   if (view === "home") {
     body = (
       <>
-        <p className="home-date">{dateLabel}</p>
-        <h1 ref={heading} tabIndex={-1}>
-          {messages.welcome(data?.displayName ?? "")}
-        </h1>
-        <OfflineBanner />
-        <TodaySummary />
-        <SyncStatus />
-        <div className="quick-grid">
-          <button type="button" className="quick-tile" onClick={() => setView("agenda")}>
-            <Icon name="calendar" />
-            <span>{messages.agendaButton}</span>
-          </button>
-          <button type="button" className="quick-tile" onClick={() => setView("services")}>
-            <Icon name="droplet" />
-            <span>{messages.servicesButton}</span>
-          </button>
-          <button type="button" className="quick-tile" onClick={() => setView("products")}>
-            <Icon name="box" />
-            <span>{messages.productsButton}</span>
-          </button>
-          <button type="button" className="quick-tile" onClick={() => setView("customers")}>
-            <Icon name="users" />
-            <span>{messages.customersButton}</span>
-          </button>
-          <button type="button" className="quick-tile" onClick={() => setView("sales")}>
-            <Icon name="receipt" />
-            <span>{messages.salesButton}</span>
-          </button>
+        <section className="flex flex-col gap-space-md py-space-sm">
+          <div className="flex min-w-0 flex-col">
+            <p className="font-body-sm text-body-sm text-on-surface-variant">{dateLabel}</p>
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="truncate font-headline-md text-headline-md text-on-surface outline-none"
+            >
+              {messages.welcome(data?.displayName ?? "")}
+            </h1>
+          </div>
+          <OfflineBanner />
+          <TodaySummary />
+          <SyncStatus />
+          <div className="grid grid-cols-3 gap-gutter">
+            <button type="button" className={tileClass} onClick={() => setView("agenda")}>
+              <span className={`${tileIconClass} bg-primary-fixed/50 text-on-primary-fixed`}>
+                <Icon name="calendar" />
+              </span>
+              <span className="truncate">{messages.agendaButton}</span>
+            </button>
+            <button type="button" className={tileClass} onClick={() => setView("services")}>
+              <span className={`${tileIconClass} bg-secondary-fixed/50 text-on-secondary-fixed`}>
+                <Icon name="droplet" />
+              </span>
+              <span className="truncate">{messages.servicesButton}</span>
+            </button>
+            <button type="button" className={tileClass} onClick={() => setView("products")}>
+              <span className={`${tileIconClass} bg-tertiary-fixed/50 text-on-tertiary-fixed`}>
+                <Icon name="box" />
+              </span>
+              <span className="truncate">{messages.productsButton}</span>
+            </button>
+            <button type="button" className={tileClass} onClick={() => setView("customers")}>
+              <span className={`${tileIconClass} bg-surface-container text-on-surface`}>
+                <Icon name="users" />
+              </span>
+              <span className="truncate">{messages.customersButton}</span>
+            </button>
+            <button type="button" className={tileClass} onClick={() => setView("sales")}>
+              <span className={`${tileIconClass} bg-primary-fixed/50 text-on-primary-fixed`}>
+                <Icon name="receipt" />
+              </span>
+              <span className="truncate">{messages.salesButton}</span>
+            </button>
+            <button
+              type="button"
+              className="flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl bg-primary p-3.5 font-label-md text-label-md text-on-primary shadow-sm transition-transform active:scale-95"
+              onClick={() => setView("agenda")}
+            >
+              <span className={`${tileIconClass} bg-on-primary/15 text-on-primary`}>
+                <Icon name="plus" />
+              </span>
+              <span className="truncate">{messages.newAppointment}</span>
+            </button>
+          </div>
+          <ul className="flex flex-col gap-space-sm">
+            <HomeRow label={messages.vehicleTypesButton} onClick={() => setView("vehicleTypes")} />
+            <HomeRow
+              label={queueLabel}
+              className={
+                refused
+                  ? "queue-refused bg-error-container text-on-error-container"
+                  : queued > 0
+                    ? "queue-waiting bg-secondary-fixed/50 text-on-secondary-fixed"
+                    : undefined
+              }
+              onClick={() => setView("queue")}
+            />
+          </ul>
           <button
             type="button"
-            className="quick-tile quick-tile-primary"
-            onClick={() => setView("agenda")}
+            className="min-h-[44px] rounded-xl font-label-lg text-label-lg text-primary"
+            aria-disabled={signOut.isPending}
+            onClick={() => {
+              if (busy.current || signOut.isPending) return;
+              busy.current = true;
+              signOut.mutate(undefined, { onSettled: () => (busy.current = false) });
+            }}
           >
-            <Icon name="plus" />
-            <span>{messages.newAppointment}</span>
+            {signOut.isPending ? messages.signingOut : messages.signOutButton}
           </button>
-        </div>
-        <ul className="home-list">
-          <HomeRow label={messages.vehicleTypesButton} onClick={() => setView("vehicleTypes")} />
-          <HomeRow
-            label={queueLabel}
-            className={refused ? "queue-refused" : queued > 0 ? "queue-waiting" : undefined}
-            onClick={() => setView("queue")}
-          />
-        </ul>
-        <button
-          type="button"
-          className="signout"
-          aria-disabled={signOut.isPending}
-          onClick={() => {
-            if (busy.current || signOut.isPending) return;
-            busy.current = true;
-            signOut.mutate(undefined, { onSettled: () => (busy.current = false) });
-          }}
-        >
-          {signOut.isPending ? messages.signingOut : messages.signOutButton}
-        </button>
+        </section>
       </>
     );
   } else {

@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { App } from "./App";
-import "./index.css";
+import "./styles.css";
 import { createQueryClient } from "./shared/queryClient";
 import { CACHE_BUSTER, CACHE_MAX_AGE, persister, requestDurableStorage } from "./shared/persist";
 import { startSyncWorker } from "./shared/syncWorker";
