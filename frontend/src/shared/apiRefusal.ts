@@ -1,3 +1,5 @@
+import { messages } from "./messages";
+
 // A refusal from the API, carrying the stable error code so the UI can pick the right message.
 export class ApiRefusal extends Error {
   readonly code: string;
@@ -7,6 +9,13 @@ export class ApiRefusal extends Error {
     this.name = "ApiRefusal";
     this.code = code;
   }
+}
+
+// Validation refusals get their own text; anything else gets the generic message.
+export function refusalMessage(err: unknown): string {
+  return err instanceof ApiRefusal && err.code === "VALIDATION_ERROR"
+    ? messages.validationError
+    : messages.genericError;
 }
 
 export async function refusalOf(res: Response): Promise<ApiRefusal> {

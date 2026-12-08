@@ -27,6 +27,14 @@ beforeEach(() => {
           });
         }
       }
+      if (method === "GET" && path === "/api/customers/c1") {
+        return json({
+          customer: { id: "c1", name: "María", phone: "1155550001", vehicles: [] },
+          stats: { washes: 0, spent: 0, lastVisit: null },
+          sales: [],
+          appointments: [],
+        });
+      }
       if (method === "GET" && path === "/api/vehicle-types") {
         return json({
           vehicleTypes: [
@@ -54,8 +62,9 @@ describe("vehicle type on a customer's vehicle", () => {
         <CustomerList />
       </QueryClientProvider>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Agregar vehículo: María" }));
-    const form = screen.getByRole("form", { name: "Agregar vehículo" });
+    fireEvent.click(await screen.findByRole("button", { name: "Ver cliente: María" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
+    const form = await screen.findByRole("form", { name: "Agregar vehículo" });
     const select = await within(form).findByRole("combobox", { name: "Tipo de vehículo" });
     await within(form).findByRole("option", { name: "camioneta" });
     expect(select).toHaveValue("t1");

@@ -54,6 +54,11 @@ export function createSaleModel(db: Db) {
       return sales.findOne({ clientId });
     },
 
+    // Every sale of one customer, newest first, cancelled ones included so the history shows them.
+    async listByCustomer(customerId: ObjectId): Promise<SaleDoc[]> {
+      return sales.find({ customerId }).sort({ createdAt: -1 }).limit(LIST_LIMIT).toArray();
+    },
+
     async list(from: Date, to: Date): Promise<SaleDoc[]> {
       return sales
         .find({ createdAt: { $gte: from, $lt: to } })

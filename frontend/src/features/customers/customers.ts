@@ -34,6 +34,44 @@ export function useCustomers(term: string) {
   });
 }
 
+export interface CustomerSale {
+  id: string;
+  createdAt: string;
+  status: "active" | "cancelled";
+  total: number;
+  vehiclePlate: string | null;
+  lines: { kind: "service" | "product"; name: string; quantity: number; lineTotal: number }[];
+}
+
+export interface CustomerAppointment {
+  id: string;
+  start: string;
+  end: string;
+  status: "active" | "cancelled";
+  plate: string;
+  model: string;
+  serviceName: string;
+}
+
+export interface CustomerDetail {
+  customer: Customer;
+  stats: { washes: number; spent: number; lastVisit: string | null };
+  sales: CustomerSale[];
+  appointments: CustomerAppointment[];
+}
+
+// One customer with the history the staff needs before the next visit. Stays under the "customers" key, so every add refreshes it.
+export function useCustomer(id: string) {
+  return useQuery({
+    queryKey: [KEY, "detail", id],
+    queryFn: async (): Promise<CustomerDetail> => {
+      const res = await apiFetch(`/api/customers/${encodeURIComponent(id)}`);
+      if (!res.ok) throw await refusalOf(res);
+      return (await res.json()) as CustomerDetail;
+    },
+  });
+}
+
 export function useAddCustomer() {
   const queryClient = useQueryClient();
   return useMutation({

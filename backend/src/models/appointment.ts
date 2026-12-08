@@ -135,6 +135,16 @@ export function createAppointmentModel(db: Db) {
       return appointments.find({ status: "active", start: { $gte: now } }).toArray();
     },
 
+    // Active appointments booked for any of these plates, newest first. Appointments carry no customer id.
+    async listByPlates(plates: string[]): Promise<AppointmentDoc[]> {
+      if (plates.length === 0) return [];
+      return appointments
+        .find({ plate: { $in: plates }, status: "active" })
+        .sort({ start: -1 })
+        .limit(100)
+        .toArray();
+    },
+
     // Active appointments whose start falls in [from, to), ordered by start.
     async listBetween(from: Date, to: Date): Promise<AppointmentDoc[]> {
       return appointments

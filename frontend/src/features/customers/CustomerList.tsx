@@ -1,109 +1,13 @@
 import { useCallback, useState, type FormEvent } from "react";
-import { ApiRefusal } from "../../shared/apiRefusal";
+import { refusalMessage } from "../../shared/apiRefusal";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useAddCustomer, useAddVehicle, useCustomers, type Customer } from "./customers";
-import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
 import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
-
-function refusalMessage(err: unknown): string {
-  return err instanceof ApiRefusal && err.code === "VALIDATION_ERROR"
-    ? messages.validationError
-    : messages.genericError;
-}
-
-function VehicleForm({ customerId }: { customerId: string }) {
-  const [plate, setPlate] = useState("");
-  const [model, setModel] = useState("");
-  const [vehicleTypeId, setVehicleTypeId] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const add = useAddVehicle();
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    add.mutate(
-      { customerId, plate, model, vehicleTypeId: vehicleTypeId || undefined },
-      {
-        onSuccess: () => {
-          setPlate("");
-          setModel("");
-          setError(null);
-        },
-        onError: (err) => setError(refusalMessage(err)),
-      },
-    );
-  }
-
-  return (
-    <form className="form" onSubmit={submit} aria-label={messages.addVehicle}>
-      <label>
-        {messages.plateLabel}
-        <input value={plate} onChange={(e) => setPlate(e.target.value)} required />
-      </label>
-      <label>
-        {messages.modelLabel}
-        <input value={model} onChange={(e) => setModel(e.target.value)} required />
-      </label>
-      <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
-      {error !== null && <p role="alert">{error}</p>}
-      <div className="form-actions">
-        <button type="submit" disabled={add.isPending}>
-          {messages.addVehicle}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function CustomerRow({ customer }: { customer: Customer }) {
-  const [adding, setAdding] = useState(false);
-  const types = useVehicleTypes();
-  const typeName = (id: string | null | undefined) => types.data?.find((t) => t.id === id)?.name;
-  return (
-    <li className="record customer-record">
-      <div className="customer-head">
-        <span className="avatar" aria-hidden="true">
-          {initialsOf(customer.name)}
-        </span>
-        <div>
-          <span className="record-title">{customer.name}</span>
-          <span className="record-detail">{customer.phone}</span>
-        </div>
-      </div>
-      {customer.vehicles.length === 0 ? (
-        <span className="record-detail">{messages.vehiclesEmpty}</span>
-      ) : (
-        <ul className="vehicles">
-          {customer.vehicles.map((vehicle) => (
-            <li key={vehicle.id} className="vehicle-row">
-              <span className="vehicle-plate">{vehicle.plate}</span>
-              <span className="vehicle-model">{vehicle.model}</span>
-              {typeName(vehicle.vehicleTypeId) && (
-                <span className="vehicle-chip">{typeName(vehicle.vehicleTypeId)}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {adding ? (
-        <VehicleForm customerId={customer.id} />
-      ) : (
-        <div className="record-actions">
-          <button
-            type="button"
-            aria-label={`${messages.addVehicle}: ${customer.name}`}
-            onClick={() => setAdding(true)}
-          >
-            {messages.addVehicle}
-          </button>
-        </div>
-      )}
-    </li>
-  );
-}
+import { CustomerDetail } from "./CustomerDetail";
+import { useAddCustomer, useCustomers, type Customer } from "./customers";
 
 function NewCustomerForm({ onDone }: { onDone: () => void }) {
   const add = useAddCustomer();
@@ -139,12 +43,59 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+function CustomerRow({ customer, onOpen }: { customer: Customer; onOpen: (id: string) => void }) {
+  const types = useVehicleTypes();
+  const typeName = (id: string | null | undefined) => types.data?.find((t) => t.id === id)?.name;
+  return (
+    <li className="record customer-record">
+      <div className="customer-head">
+        <span className="avatar" aria-hidden="true">
+          {initialsOf(customer.name)}
+        </span>
+        <div>
+          <span className="record-title">{customer.name}</span>
+          <span className="record-detail">{customer.phone}</span>
+        </div>
+      </div>
+      {customer.vehicles.length === 0 ? (
+        <span className="record-detail">{messages.vehiclesEmpty}</span>
+      ) : (
+        <ul className="vehicles">
+          {customer.vehicles.map((vehicle) => (
+            <li key={vehicle.id} className="vehicle-row">
+              <span className="vehicle-plate">{vehicle.plate}</span>
+              <span className="vehicle-model">{vehicle.model}</span>
+              {typeName(vehicle.vehicleTypeId) && (
+                <span className="vehicle-chip">{typeName(vehicle.vehicleTypeId)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="record-actions">
+        <button
+          type="button"
+          aria-label={`${messages.viewCustomer}: ${customer.name}`}
+          onClick={() => onOpen(customer.id)}
+        >
+          {messages.viewCustomer}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export function CustomerList() {
   const heading = useScreenFocus();
   const [term, setTerm] = useState("");
   const customers = useCustomers(term);
   const [creating, setCreating] = useState(false);
   const closeCreating = useCallback(() => setCreating(false), []);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  if (openId !== null) {
+    return <CustomerDetail customerId={openId} onBack={() => setOpenId(null)} />;
+  }
 
   return (
     <section>
@@ -169,7 +120,7 @@ export function CustomerList() {
       {customers.data?.length === 0 && <p>{messages.customersEmpty}</p>}
       <ul className="record-list">
         {customers.data?.map((customer) => (
-          <CustomerRow key={customer.id} customer={customer} />
+          <CustomerRow key={customer.id} customer={customer} onOpen={setOpenId} />
         ))}
       </ul>
     </section>

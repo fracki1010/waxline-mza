@@ -34,6 +34,14 @@ beforeEach(() => {
         if (method === "GET") return json({ customers });
         return json({ id: "c3" }, 201);
       }
+      if (path === "/api/customers/c1" && method === "GET") {
+        return json({
+          customer: customers[0],
+          stats: { washes: 3, spent: 9000, lastVisit: "2026-03-02T12:00:00.000Z" },
+          sales: [],
+          appointments: [],
+        });
+      }
       if (path === "/api/customers/c1/vehicles" && method === "POST") {
         return json({ id: "v2" }, 201);
       }
@@ -93,13 +101,15 @@ describe("CustomerList", () => {
     );
   });
 
-  it("adds a vehicle to a customer from the row's form", async () => {
+  it("opens the customer and adds a vehicle from the drawer", async () => {
     renderList();
-    const row = (await screen.findByText("Ana Pérez")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: "Agregar vehículo: Ana Pérez" }));
-    fireEvent.change(within(row).getByLabelText("Patente"), { target: { value: "AD456EF" } });
-    fireEvent.change(within(row).getByLabelText("Modelo"), { target: { value: "Clio" } });
-    fireEvent.click(within(row).getByRole("button", { name: "Agregar vehículo" }));
+    await screen.findByText("Ana Pérez");
+    fireEvent.click(screen.getByRole("button", { name: "Ver cliente: Ana Pérez" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
+    const form = await screen.findByRole("form", { name: "Agregar vehículo" });
+    fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "AD456EF" } });
+    fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Clio" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Agregar vehículo" }));
     await waitFor(() =>
       expect(calls).toContainEqual(
         expect.objectContaining({

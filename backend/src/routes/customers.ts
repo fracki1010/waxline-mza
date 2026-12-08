@@ -86,6 +86,75 @@ export function createCustomersRouter(): Router {
       .json({ id: doc._id.toHexString(), name: doc.name, phone: doc.phone, vehicles: [] });
   });
 
+  // One customer with what they drive, what they bought and what is booked for their plates.
+  // Stats cover the latest sales the list returns, which is capped by the sales model.
+  router.get("/:id", async (req, res) => {
+    const { customers, sales, appointments, serviceCatalog } = req.app.locals.services;
+    if (!HEX24.test(req.params.id)) {
+      sendError(res, 404, "NOT_FOUND", "Customer not found.");
+      return;
+    }
+    const customerId = new ObjectId(req.params.id);
+    const customer = await customers.findById(customerId);
+    if (customer === null) {
+      sendError(res, 404, "NOT_FOUND", "Customer not found.");
+      return;
+    }
+    const vehicles = (await customers.vehiclesOf([customerId])).map(vehicleJson);
+    const plateById = new Map(vehicles.map((v) => [v.id, v.plate]));
+
+    const docs = await sales.listByCustomer(customerId);
+    const done = docs.filter((doc) => doc.status === "active");
+    const washes = done.reduce(
+      (sum, doc) =>
+        sum +
+        doc.lines
+          .filter((line) => line.kind === "service")
+          .reduce((count, line) => count + line.quantity, 0),
+      0,
+    );
+    const spent = done.reduce((sum, doc) => sum + doc.total, 0);
+
+    const booked = await appointments.listByPlates(vehicles.map((v) => v.plate));
+    const names = await serviceCatalog.findNames(booked.map((a) => a.serviceId));
+
+    res.json({
+      customer: {
+        id: customer._id.toHexString(),
+        name: customer.name,
+        phone: customer.phone,
+        vehicles,
+      },
+      stats: {
+        washes,
+        spent,
+        lastVisit: done[0]?.createdAt.toISOString() ?? null,
+      },
+      sales: docs.map((doc) => ({
+        id: doc._id.toHexString(),
+        createdAt: doc.createdAt.toISOString(),
+        status: doc.status,
+        total: doc.total,
+        vehiclePlate: plateById.get(doc.vehicleId.toHexString()) ?? null,
+        lines: doc.lines.map((line) => ({
+          kind: line.kind,
+          name: line.name,
+          quantity: line.quantity,
+          lineTotal: line.lineTotal,
+        })),
+      })),
+      appointments: booked.map((a) => ({
+        id: a._id.toHexString(),
+        start: a.start.toISOString(),
+        end: a.end.toISOString(),
+        status: a.status,
+        plate: a.plate,
+        model: a.model,
+        serviceName: names.get(a.serviceId.toHexString()) ?? "",
+      })),
+    });
+  });
+
   router.post("/:id/vehicles", async (req, res) => {
     const { customers } = req.app.locals.services;
     if (!HEX24.test(req.params.id)) {
