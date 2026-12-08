@@ -42,13 +42,22 @@ export function SalesScreen() {
   const cashTotal = active.reduce((sum, sale) => sum + sale.total, 0);
 
   return (
-    <section>
-      <h1 ref={heading} tabIndex={-1}>
+    <section className="flex flex-col gap-space-md py-space-sm">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="font-headline-md text-headline-md text-on-surface outline-none"
+      >
         {messages.salesTitle}
       </h1>
-      <label>
+      <label className="flex flex-col gap-space-xs font-label-md text-label-md text-on-surface-variant">
         {messages.dayLabel}
-        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+        <input
+          type="date"
+          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-md text-body-md text-on-surface shadow-sm"
+          value={day}
+          onChange={(e) => setDay(e.target.value)}
+        />
       </label>
       <Fab label={messages.newSale} onClick={() => setCreating(true)} />
       <Drawer open={creating} title={messages.newSale} onClose={closeCreating}>
@@ -56,16 +65,20 @@ export function SalesScreen() {
       </Drawer>
       {sales.isPending && <p role="status">{messages.loading}</p>}
       {sales.isError && <p role="alert">{messages.genericError}</p>}
-      {sales.data?.length === 0 && <p>{messages.emptySales}</p>}
+      {sales.data?.length === 0 && (
+        <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptySales}</p>
+      )}
       {cancel.isError && <p role="alert">{refusalMessage(cancel.error)}</p>}
       {sales.data && (
-        <div className="cash-card">
-          <span className="cash-label">{messages.cashToday}</span>
-          <span className="cash-total">{money(cashTotal)}</span>
-          <span className="cash-count">{messages.salesCount(String(active.length))}</span>
+        <div className="flex flex-col gap-space-xs rounded-xl bg-primary-fixed p-space-md text-on-primary-fixed shadow-sm">
+          <span className="font-label-md text-label-md">{messages.cashToday}</span>
+          <span className="font-headline-lg text-headline-lg">{money(cashTotal)}</span>
+          <span className="font-body-sm text-body-sm">
+            {messages.salesCount(String(active.length))}
+          </span>
         </div>
       )}
-      <ul className="record-list">
+      <ul className="flex flex-col gap-space-sm">
         {sales.data?.map((sale) => (
           <SaleRow
             key={sale.id}
@@ -95,22 +108,24 @@ function SaleRow({
     hour12: false,
   });
   return (
-    <li className={cancelled ? "record record-cancelled" : "record"}>
-      <span className="record-title">
+    <li
+      className={`flex flex-col gap-space-xs rounded-xl bg-surface-container-lowest p-space-md shadow-sm ${cancelled ? "opacity-60" : ""}`}
+    >
+      <span className="font-title-md text-title-md text-on-surface">
         {time} · {customer} · {money(sale.total)}
         {cancelled && <span> ({messages.saleCancelled})</span>}
       </span>
-      <span className="record-detail">
+      <span className="font-body-sm text-body-sm text-on-surface-variant">
         {sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
       </span>
-      <span className="record-detail">
+      <span className="font-body-sm text-body-sm text-on-surface-variant">
         {messages.marginLabel}: <span>{marginLabel(sale.margin)}</span>
       </span>
       {!cancelled && (
-        <div className="record-actions">
+        <div className="flex flex-wrap gap-space-xs">
           <button
             type="button"
-            className="record-danger"
+            className="min-h-[44px] px-space-sm font-label-lg text-label-lg text-error border-0"
             aria-label={`${messages.cancelSale}: ${customer}, ${time}`}
             onClick={onCancel}
           >
