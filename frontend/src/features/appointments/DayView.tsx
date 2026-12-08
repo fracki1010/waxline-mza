@@ -84,12 +84,13 @@ export function DayView() {
       <div className="flex items-center justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-sm shadow-sm">
         <button
           type="button"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low text-on-surface-variant transition-transform active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low p-0 text-on-surface-variant transition-transform active:scale-95"
           aria-label={messages.previousDay}
           onClick={() => setDay(shiftDay(day, -1))}
         >
           <svg
             aria-hidden="true"
+            className="shrink-0"
             width="20"
             height="20"
             viewBox="0 0 24 24"
@@ -113,12 +114,13 @@ export function DayView() {
         </label>
         <button
           type="button"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low text-on-surface-variant transition-transform active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low p-0 text-on-surface-variant transition-transform active:scale-95"
           aria-label={messages.nextDay}
           onClick={() => setDay(shiftDay(day, 1))}
         >
           <svg
             aria-hidden="true"
+            className="shrink-0"
             width="20"
             height="20"
             viewBox="0 0 24 24"
