@@ -56,7 +56,7 @@ describe("ProductList", () => {
     const inactive = (await screen.findByText("Shampoo")).closest("li") as HTMLElement;
     expect(inactive).toHaveTextContent("Inactivo");
     const active = screen.getByText("Cera").closest("li") as HTMLElement;
-    expect(active).toHaveTextContent("Cantidad en stock: 3");
+    expect(active).toHaveTextContent("3 lata");
   });
 
   it("adds a product with its name, unit, price and stock", async () => {
@@ -83,10 +83,12 @@ describe("ProductList", () => {
   it("shows the stock refusal when an adjustment would leave negative stock", async () => {
     renderList();
     const row = (await screen.findByText("Cera")).closest("li") as HTMLElement;
-    fireEvent.change(within(row).getByLabelText("Sumar o restar"), { target: { value: "-5" } });
-    fireEvent.click(within(row).getByRole("button", { name: "Aplicar" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
+    const sheet = screen.getByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Sumar uno" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
     await waitFor(() =>
-      expect(within(row).getByRole("alert")).toHaveTextContent(
+      expect(within(sheet).getByRole("alert")).toHaveTextContent(
         "No hay stock suficiente para esa venta.",
       ),
     );
@@ -95,7 +97,7 @@ describe("ProductList", () => {
   it("reactivates an inactive product", async () => {
     renderList();
     const row = (await screen.findByText("Shampoo")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: /^Activar/ }));
+    fireEvent.click(within(row).getByRole("checkbox"));
     await waitFor(() =>
       expect(calls).toContainEqual(
         expect.objectContaining({
