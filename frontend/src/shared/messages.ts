@@ -196,6 +196,11 @@ export const messages = {
   saveStockChanges: "Guardar cambios",
   newProductButton: "Nuevo producto",
   backToProducts: "Volver a productos",
+  archiveProduct: "Eliminar",
+  archiveProductConfirm:
+    "¿Eliminar este producto? Deja de aparecer en la lista y no se puede volver a vender. El historial de ventas se conserva.",
+  stockReasonLabel: "Motivo del cambio (opcional)",
+  stockReasonPlaceholder: "Ej.: compra al proveedor, rotura, uso interno",
   closeLabel: "Cerrar",
   activeProduct: "Activo",
   unitCostShort: "costo",

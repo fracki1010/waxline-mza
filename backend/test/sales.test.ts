@@ -179,6 +179,24 @@ describe("sales", () => {
     expect(list.body.sales.map((s: { id: string }) => s.id)).toContain(old.body.id);
   });
 
+  it("an archived product cannot be added to a new sale but still shows on old sales", async () => {
+    const wax = await addProduct("Cera", 1500, 4);
+    const old = await sell([{ kind: "product", refId: wax, quantity: 1 }]);
+    expect(old.status).toBe(201);
+
+    const archived = await withSession(request(app).patch(`/api/products/${wax}`)).send({
+      archived: true,
+    });
+    expect(archived.status).toBe(200);
+
+    const res = await sell([{ kind: "product", refId: wax, quantity: 1 }]);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("INACTIVE_PRODUCT");
+
+    const list = await withSession(request(app).get("/api/sales")).query(RANGE);
+    expect(list.body.sales.map((s: { id: string }) => s.id)).toContain(old.body.id);
+  });
+
   it("refuses a service that has no price yet", async () => {
     const res = await withSession(request(app).post("/api/services")).send({ name: "Encerado" });
     const res2 = await sell([{ kind: "service", refId: res.body.id, quantity: 1 }]);

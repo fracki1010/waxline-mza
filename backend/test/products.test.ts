@@ -44,6 +44,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await db.collection("products").deleteMany({});
+  await db.collection("stockAdjustments").deleteMany({});
 });
 
 describe("products", () => {
@@ -136,6 +137,50 @@ describe("products", () => {
       request(app).post("/api/products/000000000000000000000001/adjust"),
     ).send({ delta: 1 });
     expect(res.status).toBe(404);
+  });
+
+  it("stores the reason of a stock change, trimmed, and leaves it empty when not sent", async () => {
+    const { body } = await addProduct({ quantity: 3 });
+    const path = `/api/products/${body.id}/adjust`;
+    const withReason = await withSession(request(app).post(path)).send({
+      delta: 2,
+      reason: "  Compra al proveedor  ",
+    });
+    expect(withReason.status).toBe(200);
+    await withSession(request(app).post(path)).send({ delta: -1 });
+
+    const logs = await db.collection("stockAdjustments").find({}).sort({ createdAt: 1 }).toArray();
+    expect(logs.map((l) => l.reason)).toEqual(["Compra al proveedor", null]);
+    expect(logs[0]?.productId.toHexString()).toBe(body.id);
+  });
+
+  it("refuses a reason longer than 200 characters and keeps the stock unchanged", async () => {
+    const { body } = await addProduct({ quantity: 3 });
+    const res = await withSession(request(app).post(`/api/products/${body.id}/adjust`)).send({
+      delta: 1,
+      reason: "x".repeat(201),
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    const list = await withSession(request(app).get("/api/products"));
+    expect(list.body.products[0].quantity).toBe("3.000");
+  });
+
+  it("archives a product: it leaves the list, and archiving cannot be undone", async () => {
+    const { body } = await addProduct({ name: "Cera" });
+    const res = await withSession(request(app).patch(`/api/products/${body.id}`)).send({
+      archived: true,
+    });
+    expect(res.status).toBe(200);
+
+    const list = await withSession(request(app).get("/api/products"));
+    expect(list.body.products).toEqual([]);
+
+    const undo = await withSession(request(app).patch(`/api/products/${body.id}`)).send({
+      archived: false,
+    });
+    expect(undo.status).toBe(400);
+    expect(undo.body.error.code).toBe("VALIDATION_ERROR");
   });
 
   it("requires a staff session", async () => {

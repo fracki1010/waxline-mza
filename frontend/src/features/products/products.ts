@@ -52,11 +52,11 @@ export function useAddProduct() {
 export function useAdjustStock() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, delta }: { id: string; delta: number }) => {
+    mutationFn: async ({ id, delta, reason }: { id: string; delta: number; reason?: string }) => {
       requireOnline();
       const res = await apiFetch(`/api/products/${id}/adjust`, {
         method: "POST",
-        body: JSON.stringify({ delta }),
+        body: JSON.stringify({ delta, reason }),
       });
       if (!res.ok) throw await refusalOf(res);
     },
@@ -72,6 +72,22 @@ export function useSetProductActive() {
       const res = await apiFetch(`/api/products/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ active }),
+      });
+      if (!res.ok) throw await refusalOf(res);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+// Archiving is one-way: the product leaves the list and old sales keep it.
+export function useArchiveProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      requireOnline();
+      const res = await apiFetch(`/api/products/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ archived: true }),
       });
       if (!res.ok) throw await refusalOf(res);
     },

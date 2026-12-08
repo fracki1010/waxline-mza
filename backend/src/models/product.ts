@@ -1,6 +1,7 @@
 import { Decimal128, ObjectId, type Db } from "mongodb";
 
 const COLLECTION = "products";
+const ADJUSTMENTS = "stockAdjustments";
 
 // Exact decimal with up to 3 places, so 1.4 shampoo is stored without float drift (O2).
 export function toDecimal(value: number): Decimal128 {
@@ -16,6 +17,7 @@ export interface ProductDoc {
   unitCost?: number | null; // whole pesos paid per unit; null until known
   yieldAutos?: Decimal128 | null; // autos one unit covers; needed only for vehicle-unit entries
   active: boolean;
+  archivedAt?: Date; // set when the product is removed from the list; old sales keep pointing at it
   createdBy: string;
   updatedBy: string;
   createdAt: Date;
@@ -25,12 +27,46 @@ export interface ProductDoc {
 export type AdjustResult =
   { status: "ok"; doc: ProductDoc } | { status: "insufficient" } | { status: "not_found" };
 
+// Why stock was added or taken by hand. Sales and cancellations move stock too, but they are not logged here.
+export interface StockAdjustmentDoc {
+  _id: ObjectId;
+  productId: ObjectId;
+  delta: Decimal128;
+  reason: string | null;
+  createdBy: string;
+  createdAt: Date;
+}
+
 export function createProductModel(db: Db) {
   const products = db.collection<ProductDoc>(COLLECTION);
+  const adjustments = db.collection<StockAdjustmentDoc>(ADJUSTMENTS);
 
   return {
+    async logAdjustment(
+      input: { productId: ObjectId; delta: number; reason: string | null },
+      by: string,
+      now: Date,
+    ): Promise<void> {
+      await adjustments.insertOne({
+        _id: new ObjectId(),
+        productId: input.productId,
+        delta: toDecimal(input.delta),
+        reason: input.reason,
+        createdBy: by,
+        createdAt: now,
+      });
+    },
+
     async list(): Promise<ProductDoc[]> {
       return products.find({}).sort({ name: 1 }).toArray();
+    },
+
+    // What the product screens show: archived products are left out. Recipes and sales still read every product.
+    async listActive(): Promise<ProductDoc[]> {
+      return products
+        .find({ archivedAt: { $exists: false } })
+        .sort({ name: 1 })
+        .toArray();
     },
 
     async findById(id: ObjectId): Promise<ProductDoc | null> {
@@ -73,6 +109,7 @@ export function createProductModel(db: Db) {
         active?: boolean;
         unitCost?: number | null;
         yieldAutos?: Decimal128 | null;
+        archivedAt?: Date;
       },
       by: string,
       now: Date,

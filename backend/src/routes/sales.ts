@@ -183,7 +183,7 @@ export function createSalesRouter(): Router {
           sendError(res, 404, "NOT_FOUND", "Product not found.");
           return;
         }
-        if (!product.active) {
+        if (!product.active || product.archivedAt !== undefined) {
           sendError(res, 409, "INACTIVE_PRODUCT", "This product is no longer sold.");
           return;
         }

@@ -7,6 +7,7 @@ const HEX24 = /^[0-9a-f]{24}$/i;
 const MAX_NAME = 100;
 const MAX_UNIT = 20;
 const MAX_INT = 1_000_000_000;
+const MAX_REASON = 200;
 
 // Quantities leave the API as strings with 3 decimals: never a JS float, never a Decimal128 object.
 function formatQuantity(quantity: Decimal128): string {
@@ -48,6 +49,14 @@ function parseText(value: unknown, max: number): string | null {
   return text.length > 0 && text.length <= max ? text : null;
 }
 
+// Empty or missing text becomes null; anything that is not text, or is too long, returns undefined.
+function parseOptionalText(value: unknown, max: number): string | null | undefined {
+  if (value === null) return null;
+  if (typeof value !== "string" || value.trim().length > max) return undefined;
+  const text = value.trim();
+  return text.length > 0 ? text : null;
+}
+
 function parseWhole(value: unknown, min: number): number | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
   return value >= min && value <= MAX_INT ? value : null;
@@ -58,7 +67,7 @@ export function createProductsRouter(): Router {
 
   router.get("/", async (req, res) => {
     const { products } = req.app.locals.services;
-    const docs = await products.list();
+    const docs = await products.listActive();
     res.json({ products: docs.map(toJson) });
   });
 
@@ -105,7 +114,16 @@ export function createProductsRouter(): Router {
       active?: boolean;
       unitCost?: number | null;
       yieldAutos?: Decimal128 | null;
+      archivedAt?: Date;
     } = {};
+    // Archiving is one-way: the product leaves the list and cannot be brought back from the app.
+    if ("archived" in raw) {
+      if (raw.archived !== true) {
+        sendError(res, 400, "VALIDATION_ERROR", "Archived can only be set to true.");
+        return;
+      }
+      changes.archivedAt = res.locals.now;
+    }
     if ("unitCost" in raw) {
       const unitCost = parseWhole(raw.unitCost, 0);
       if (unitCost === null) {
@@ -176,7 +194,8 @@ export function createProductsRouter(): Router {
       sendError(res, 404, "NOT_FOUND", "Product not found.");
       return;
     }
-    const delta = (req.body as { delta?: unknown } | null)?.delta;
+    const body = (req.body ?? {}) as { delta?: unknown; reason?: unknown };
+    const delta = body.delta;
     if (
       typeof delta !== "number" ||
       !isDecimal3(delta) ||
@@ -191,12 +210,14 @@ export function createProductsRouter(): Router {
       );
       return;
     }
-    const result = await products.adjust(
-      new ObjectId(req.params.id),
-      delta,
-      res.locals.staff.id,
-      res.locals.now,
-    );
+    // The reason is optional; when sent it must be text of at most MAX_REASON characters.
+    const reason = body.reason === undefined ? null : parseOptionalText(body.reason, MAX_REASON);
+    if (reason === undefined) {
+      sendError(res, 400, "VALIDATION_ERROR", "Reason must be up to 200 characters.");
+      return;
+    }
+    const id = new ObjectId(req.params.id);
+    const result = await products.adjust(id, delta, res.locals.staff.id, res.locals.now);
     if (result.status === "not_found") {
       sendError(res, 404, "NOT_FOUND", "Product not found.");
       return;
@@ -205,6 +226,11 @@ export function createProductsRouter(): Router {
       sendError(res, 409, "INSUFFICIENT_STOCK", "Not enough stock for this change.");
       return;
     }
+    await products.logAdjustment(
+      { productId: id, delta, reason },
+      res.locals.staff.id,
+      res.locals.now,
+    );
     res.json(toJson(result.doc));
   });
 

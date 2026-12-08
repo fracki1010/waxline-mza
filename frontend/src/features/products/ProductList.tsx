@@ -5,7 +5,13 @@ import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { NewProduct } from "./NewProduct";
 import { Projection } from "./Projection";
-import { useAdjustStock, useProducts, useSetProductActive, type Product } from "./products";
+import {
+  useAdjustStock,
+  useArchiveProduct,
+  useProducts,
+  useSetProductActive,
+  type Product,
+} from "./products";
 
 const REFUSALS: Record<string, string> = {
   INSUFFICIENT_STOCK: messages.insufficientStockError,
@@ -26,6 +32,7 @@ const CARD_INACTIVE =
 
 function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Product) => void }) {
   const setActive = useSetProductActive();
+  const archive = useArchiveProduct();
   return (
     <li className={product.active ? CARD : CARD_INACTIVE}>
       <div className="flex items-start justify-between gap-3">
@@ -67,16 +74,31 @@ function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Pro
         </span>
       </div>
       <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-surface-container pt-3">
-        <button
-          type="button"
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-surface-container-low px-3.5 font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container active:scale-95"
-          onClick={() => onAdjust(product)}
-        >
-          <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-            tune
-          </span>
-          {messages.adjustStockTitle}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-surface-container-low px-3.5 font-label-md text-label-md text-on-surface transition-all hover:bg-surface-container active:scale-95"
+            onClick={() => onAdjust(product)}
+          >
+            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+              tune
+            </span>
+            {messages.adjustStockTitle}
+          </button>
+          <button
+            type="button"
+            disabled={archive.isPending}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 font-label-md text-label-md text-error transition-all hover:bg-error-container/40 active:scale-95"
+            onClick={() => {
+              if (window.confirm(messages.archiveProductConfirm)) archive.mutate(product.id);
+            }}
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              delete
+            </span>
+            {messages.archiveProduct}
+          </button>
+        </div>
         <label className="inline-flex min-h-[44px] cursor-pointer select-none items-center gap-2 pl-2">
           <span className="font-label-sm text-label-sm text-on-surface-variant">
             {product.active ? messages.activeProduct : messages.inactiveProduct}
@@ -97,6 +119,7 @@ function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Pro
 function StockSheet({ product, onClose }: { product: Product; onClose: () => void }) {
   const adjust = useAdjustStock();
   const [value, setValue] = useState(Number(product.quantity));
+  const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function save() {
@@ -106,7 +129,7 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
       return;
     }
     adjust.mutate(
-      { id: product.id, delta },
+      { id: product.id, delta, reason: reason.trim() },
       { onSuccess: onClose, onError: (err) => setError(refusalMessage(err)) },
     );
   }
@@ -167,6 +190,17 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
             </span>
           </button>
         </div>
+        <label className="flex flex-col gap-space-xs font-label-md text-label-md text-on-surface-variant">
+          {messages.stockReasonLabel}
+          <input
+            type="text"
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={messages.stockReasonPlaceholder}
+            className="h-12 rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </label>
         {error !== null && <p role="alert">{error}</p>}
         <button
           type="button"

@@ -81,6 +81,51 @@ describe("ProductList", () => {
     );
   });
 
+  it("sends the reason written with a stock change", async () => {
+    renderList();
+    const row = (await screen.findByText("Cera")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
+    const sheet = screen.getByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Sumar uno" }));
+    fireEvent.change(within(sheet).getByLabelText("Motivo del cambio (opcional)"), {
+      target: { value: " Compra al proveedor " },
+    });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          path: "/api/products/p1/adjust",
+          method: "POST",
+          body: '{"delta":1,"reason":"Compra al proveedor"}',
+        }),
+      ),
+    );
+  });
+
+  it("removes a product from the list only after confirming", async () => {
+    const confirm = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    renderList();
+    const row = (await screen.findByText("Cera")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Eliminar" }));
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+
+    fireEvent.click(within(row).getByRole("button", { name: "Eliminar" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          path: "/api/products/p1",
+          method: "PATCH",
+          body: '{"archived":true}',
+        }),
+      ),
+    );
+    expect(confirm).toHaveBeenCalledTimes(2);
+    confirm.mockRestore();
+  });
+
   it("reactivates an inactive product", async () => {
     renderList();
     const row = (await screen.findByText("Shampoo")).closest("li") as HTMLElement;
