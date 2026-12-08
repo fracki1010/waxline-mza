@@ -21,7 +21,7 @@ Four collections in the existing MongoDB database, one route file per area, the 
 
 | Collection | Fields |
 | --- | --- |
-| `products` | `name`, `unit`, `price` (pesos, integer), `quantity` (integer ≥ 0), `active` |
+| `products` | `name`, `unit`, `price` (pesos, integer), `quantity` (exact decimal, up to 3 decimals, ≥ 0; updated 2026-12-07 by [cost-and-stock-usage](cost-and-stock-usage.md) decision O2), `active` |
 | `customers` | `name`, `phone` |
 | `vehicles` | `customerId`, `plate`, `model` |
 | `sales` | `customerId`, `vehicleId`, `appointmentId?`, `lines[]`, `total`, `status` (`active` / `cancelled`), `createdAt`, `cancelledAt?` |

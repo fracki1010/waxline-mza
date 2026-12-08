@@ -47,3 +47,13 @@
 node_modules/
 dist/
 coverage/
+
+# rsc local state (hooks, seals, logs) and managed skill links — machine-local
+.claude/skills/e2e-testing
+
+# Playwright output
+/frontend/test-results/
+/frontend/playwright-report/
+
+# rsc local state (hooks, seals, logs) and managed skill links — machine-local
+.claude/commands/rsc-ship.md
