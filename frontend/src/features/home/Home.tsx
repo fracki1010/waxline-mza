@@ -80,7 +80,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
 ];
 
 const tileClass =
-  "flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl bg-surface-container-lowest p-3.5 font-label-md text-label-md text-on-surface shadow-sm transition-transform active:scale-95";
+  "flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl border-0 bg-surface-container-lowest p-3.5 font-label-md text-label-md text-on-surface shadow-sm transition-transform active:scale-95";
 const tileIconClass = "flex h-10 w-10 items-center justify-center rounded-xl";
 
 // Today's figures from the agenda; shows nothing until the agenda data is known.
@@ -125,7 +125,7 @@ function HomeRow({
     <li>
       <button
         type="button"
-        className={`flex w-full min-h-[44px] items-center justify-between gap-space-sm p-3.5 rounded-xl bg-surface-container-lowest shadow-sm text-left font-label-lg text-label-lg text-on-surface active:scale-[0.99] transition-transform ${className ?? ""}`}
+        className={`flex w-full min-h-[44px] items-center justify-between gap-space-sm border-0 p-3.5 rounded-xl bg-surface-container-lowest shadow-sm text-left font-label-lg text-label-lg text-on-surface active:scale-[0.99] transition-transform ${className ?? ""}`}
         onClick={onClick}
       >
         <span>{label}</span>
@@ -211,7 +211,7 @@ export function Home() {
             </button>
             <button
               type="button"
-              className="flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl bg-primary p-3.5 font-label-md text-label-md text-on-primary shadow-sm transition-transform active:scale-95"
+              className="flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl border-0 bg-primary p-3.5 font-label-md text-label-md text-on-primary shadow-sm transition-transform active:scale-95"
               onClick={() => setView("agenda")}
             >
               <span className={`${tileIconClass} bg-on-primary/15 text-on-primary`}>
@@ -236,7 +236,7 @@ export function Home() {
           </ul>
           <button
             type="button"
-            className="min-h-[44px] rounded-xl font-label-lg text-label-lg text-primary"
+            className="min-h-[44px] rounded-xl border-0 font-label-lg text-label-lg text-primary"
             aria-disabled={signOut.isPending}
             onClick={() => {
               if (busy.current || signOut.isPending) return;
