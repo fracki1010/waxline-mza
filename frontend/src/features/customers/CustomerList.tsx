@@ -9,6 +9,10 @@ import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
 import { CustomerDetail } from "./CustomerDetail";
 import { useAddCustomer, useCustomers, type Customer } from "./customers";
 
+const CARD =
+  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0";
+const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
+
 function NewCustomerForm({ onDone }: { onDone: () => void }) {
   const add = useAddCustomer();
   const [name, setName] = useState("");
@@ -47,34 +51,51 @@ function CustomerRow({ customer, onOpen }: { customer: Customer; onOpen: (id: st
   const types = useVehicleTypes();
   const typeName = (id: string | null | undefined) => types.data?.find((t) => t.id === id)?.name;
   return (
-    <li className="record customer-record">
-      <div className="customer-head">
-        <span className="avatar" aria-hidden="true">
+    <li className={CARD}>
+      <div className="flex min-w-0 items-center gap-space-sm">
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-fixed font-title-md text-title-md text-on-primary-fixed"
+          aria-hidden="true"
+        >
           {initialsOf(customer.name)}
         </span>
-        <div>
-          <span className="record-title">{customer.name}</span>
-          <span className="record-detail">{customer.phone}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate font-title-md text-title-md text-on-surface">
+            {customer.name}
+          </span>
+          <span className="font-body-sm text-body-sm text-on-surface-variant">
+            {customer.phone}
+          </span>
         </div>
       </div>
       {customer.vehicles.length === 0 ? (
-        <span className="record-detail">{messages.vehiclesEmpty}</span>
+        <span className="font-body-sm text-body-sm text-on-surface-variant">
+          {messages.vehiclesEmpty}
+        </span>
       ) : (
-        <ul className="vehicles">
+        <ul className="flex flex-col gap-space-xs">
           {customer.vehicles.map((vehicle) => (
-            <li key={vehicle.id} className="vehicle-row">
-              <span className="vehicle-plate">{vehicle.plate}</span>
-              <span className="vehicle-model">{vehicle.model}</span>
+            <li
+              key={vehicle.id}
+              className="flex flex-wrap items-center gap-space-xs rounded-lg bg-surface-container-low px-space-sm py-space-xs"
+            >
+              <span className="font-label-lg text-label-lg text-on-surface">{vehicle.plate}</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">
+                {vehicle.model}
+              </span>
               {typeName(vehicle.vehicleTypeId) && (
-                <span className="vehicle-chip">{typeName(vehicle.vehicleTypeId)}</span>
+                <span className="rounded-full bg-secondary-fixed px-2 py-0.5 font-label-sm text-label-sm text-on-secondary-fixed">
+                  {typeName(vehicle.vehicleTypeId)}
+                </span>
               )}
             </li>
           ))}
         </ul>
       )}
-      <div className="record-actions">
+      <div className="flex flex-wrap gap-space-xs">
         <button
           type="button"
+          className={ACTION}
           aria-label={`${messages.viewCustomer}: ${customer.name}`}
           onClick={() => onOpen(customer.id)}
         >
@@ -98,14 +119,19 @@ export function CustomerList() {
   }
 
   return (
-    <section>
-      <h1 ref={heading} tabIndex={-1}>
+    <section className="flex flex-col gap-space-md py-space-sm">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="font-headline-md text-headline-md text-on-surface outline-none"
+      >
         {messages.customersTitle}
       </h1>
-      <label>
+      <label className="flex flex-col gap-space-xs font-label-md text-label-md text-on-surface-variant">
         {messages.customerSearchLabel}
         <input
           type="search"
+          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-md text-body-md text-on-surface shadow-sm"
           value={term}
           placeholder={messages.customerSearchHint}
           onChange={(e) => setTerm(e.target.value)}
@@ -117,8 +143,12 @@ export function CustomerList() {
       </Drawer>
       {customers.isPending && <p role="status">{messages.loading}</p>}
       {customers.isError && <p role="alert">{messages.genericError}</p>}
-      {customers.data?.length === 0 && <p>{messages.customersEmpty}</p>}
-      <ul className="record-list">
+      {customers.data?.length === 0 && (
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          {messages.customersEmpty}
+        </p>
+      )}
+      <ul className="flex flex-col gap-space-sm">
         {customers.data?.map((customer) => (
           <CustomerRow key={customer.id} customer={customer} onOpen={setOpenId} />
         ))}
