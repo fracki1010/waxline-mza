@@ -685,6 +685,24 @@ select:focus-visible {
   }
 }
 
+/* Material Symbols ligatures used for icons in the shell and tiles (Stitch). */
+.material-symbols-outlined {
+  display: inline-block;
+  overflow: hidden;
+  font-family: "Material Symbols Outlined";
+  font-size: 24px;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "liga";
+}
+
 /* App shell (Stitch): fixed top bar and five-item bottom bar on every screen; content scrolls between them. */
 .app-top {
   position: fixed;
@@ -697,8 +715,9 @@ select:focus-visible {
   gap: 0.5rem;
   height: 64px;
   padding: env(safe-area-inset-top, 0px) 1rem 0;
-  background: var(--md-sys-color-surface-container-lowest);
-  border-bottom: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 80%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
 .app-mark {
   display: grid;
@@ -730,30 +749,31 @@ select:focus-visible {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(64px + env(safe-area-inset-bottom, 0px));
   padding: 0 0 env(safe-area-inset-bottom, 0px);
-  background: var(--md-sys-color-surface-container-lowest);
-  border-top: 1px solid var(--line-soft);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 90%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.04);
 }
 .app-nav-item {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 0.25rem;
+  min-width: 48px;
   min-height: 44px;
-  padding: 0.25rem 0;
+  padding: 0 0.25rem;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
 }
-.app-nav-item svg {
-  width: 24px;
-  height: 24px;
+.app-nav-item .material-symbols-outlined {
+  font-size: 22px;
 }
 .app-nav-item[aria-current="page"] {
   color: var(--md-sys-color-primary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Quick access tiles on Inicio: a 3-column grid of cards; the last tile is the one filled primary action. */
@@ -780,16 +800,8 @@ select:focus-visible {
   font-weight: 600;
   text-align: center;
 }
-.quick-tile svg {
-  width: 24px;
-  height: 24px;
-  color: var(--md-sys-color-primary);
-}
 .quick-tile-primary {
   background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-}
-.quick-tile-primary svg {
   color: var(--md-sys-color-on-primary);
 }
 
@@ -966,9 +978,8 @@ select:focus-visible {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
-.app-user svg {
-  width: 22px;
-  height: 22px;
+.app-user .material-symbols-outlined {
+  font-size: 18px;
 }
 .app-user[aria-current="page"] {
   background: var(--md-sys-color-primary-hover);

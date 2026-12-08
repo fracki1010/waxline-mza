@@ -12,6 +12,11 @@
         "rule": "overused-font",
         "value": "plus jakarta sans",
         "createdAt": "2026-12-01T00:49:28.131Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "material symbols outlined",
+        "createdAt": "2026-12-08T20:31:46.869Z"
       }
     ]
   }
