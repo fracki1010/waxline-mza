@@ -11,6 +11,12 @@ import { currentAppointmentId } from "./currentAppointment";
 import { dayRange, todayLocal } from "./slots";
 import { useOutbox } from "../../shared/useOutbox";
 
+const CARD =
+  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0";
+const TIME_BLOCK =
+  "flex shrink-0 flex-col items-center justify-center rounded-lg bg-primary-fixed px-2.5 py-2 text-on-primary-fixed min-w-[58px]";
+const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
+
 // 24-hour clock, matching the time inputs and the fixed slot list.
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("es-AR", {
@@ -67,14 +73,18 @@ export function DayView() {
   }
 
   return (
-    <section>
-      <h1 ref={heading} tabIndex={-1}>
+    <section className="flex flex-col gap-space-md py-space-sm">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="font-headline-md text-headline-md text-on-surface outline-none"
+      >
         {messages.agendaTitle}
       </h1>
-      <div className="day-nav">
+      <div className="flex items-center justify-between gap-space-sm rounded-xl bg-surface-container-lowest p-space-sm shadow-sm">
         <button
           type="button"
-          className="day-step"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low text-on-surface-variant transition-transform active:scale-95"
           aria-label={messages.previousDay}
           onClick={() => setDay(shiftDay(day, -1))}
         >
@@ -92,13 +102,18 @@ export function DayView() {
             <path d="m15 6-6 6 6 6" />
           </svg>
         </button>
-        <label>
+        <label className="flex min-w-0 flex-col items-center gap-0.5 font-label-md text-label-md text-on-surface-variant">
           {messages.dayLabel}
-          <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          <input
+            type="date"
+            className="border-0 bg-transparent font-title-md text-title-md text-on-surface"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+          />
         </label>
         <button
           type="button"
-          className="day-step"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-0 bg-surface-container-low text-on-surface-variant transition-transform active:scale-95"
           aria-label={messages.nextDay}
           onClick={() => setDay(shiftDay(day, 1))}
         >
@@ -134,74 +149,94 @@ export function DayView() {
       </Drawer>
       {appointments.isPending && <p role="status">{messages.loading}</p>}
       {appointments.isError && <p role="alert">{messages.genericError}</p>}
-      {appointments.data?.length === 0 && <p>{messages.emptyDay}</p>}
+      {appointments.data?.length === 0 && (
+        <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptyDay}</p>
+      )}
       {cancel.isError && <p role="alert">{messages.genericError}</p>}
-      <ul className="agenda">
+      <ul className="flex flex-col gap-space-sm">
         {queued.map((entry) => (
           <li
             key={entry.clientId}
-            className={entry.status === "rejected" ? "appt appt-rejected" : "appt appt-pending"}
+            className={`${CARD} ${entry.status === "rejected" ? "bg-error-container text-on-error-container" : "bg-surface-container-low"}`}
           >
-            <span className="appt-time">
-              {time(String(entry.body.start))}–{time(String(entry.body.end))}
-            </span>
-            <span className="appt-detail">
-              {entry.label}: {String(entry.body.customerName)} · {String(entry.body.plate)}{" "}
-              {String(entry.body.model)}{" "}
-              <span>
-                ({entry.status === "rejected" ? messages.queueRejected : messages.queuePending})
+            <div className="flex min-w-0 items-center gap-space-sm">
+              <span className={TIME_BLOCK}>
+                <span className="font-label-lg text-label-lg leading-none">
+                  {time(String(entry.body.start))}
+                </span>
+                <span className="font-label-sm text-label-sm">{time(String(entry.body.end))}</span>
               </span>
-            </span>
+              <span className="min-w-0 font-body-sm text-body-sm">
+                {entry.label}: {String(entry.body.customerName)} · {String(entry.body.plate)}{" "}
+                {String(entry.body.model)}{" "}
+                <span>
+                  ({entry.status === "rejected" ? messages.queueRejected : messages.queuePending})
+                </span>
+              </span>
+            </div>
           </li>
         ))}
         {appointments.data?.map((item) => (
           <li
             key={item.id}
-            className={
+            className={`${CARD} ${
               item.status === "cancelled"
-                ? "appt appt-cancelled"
+                ? "opacity-60"
                 : item.id === currentId
-                  ? "appt appt-current"
-                  : "appt"
-            }
+                  ? "ring-2 ring-primary"
+                  : ""
+            }`}
           >
-            <span className="appt-time">
-              {time(item.start)}–{time(item.end)}
-              {item.id === currentId && <span className="appt-badge">{messages.inProgress}</span>}
-            </span>
-            <span className="appt-detail">
-              {item.serviceName} · {employeeName(item.employeeId)} · {item.customerName} ·{" "}
-              {item.plate} {item.model}
-              {item.status === "cancelled" && <span> ({messages.cancelled})</span>}
-            </span>
-            <span className="appt-actions">
+            <div className="flex min-w-0 items-center gap-space-sm">
+              <span className={TIME_BLOCK}>
+                <span className="font-label-lg text-label-lg leading-none">{time(item.start)}</span>
+                <span className="font-label-sm text-label-sm">{time(item.end)}</span>
+              </span>
+              <div className="flex min-w-0 flex-col">
+                <span className="font-headline-sm text-headline-sm text-on-surface">
+                  {item.plate} {item.model}
+                </span>
+                <span className="truncate font-body-sm text-body-sm text-on-surface-variant">
+                  {item.serviceName} · {employeeName(item.employeeId)} · {item.customerName}
+                  {item.status === "cancelled" && <span> ({messages.cancelled})</span>}
+                </span>
+              </div>
+              {item.id === currentId && (
+                <span className="ml-auto shrink-0 rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed">
+                  {messages.inProgress}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-space-xs">
               <button
                 type="button"
-                className="appt-view"
+                className={ACTION}
                 aria-label={`${messages.viewOrder}: ${item.customerName}, ${time(item.start)}`}
                 onClick={() => setViewing(item)}
               >
                 {messages.viewOrder}
               </button>
-            </span>
-            {item.status === "active" && (
-              <span className="appt-actions">
-                <button
-                  type="button"
-                  aria-label={`${messages.editAppointment}: ${item.customerName}, ${time(item.start)}`}
-                  onClick={() => setEditing(item)}
-                >
-                  {messages.editAppointment}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${messages.cancelAppointment}: ${item.customerName}, ${time(item.start)}`}
-                  onClick={() => cancel.mutate(item.id)}
-                >
-                  {messages.cancelAppointment}
-                </button>
-              </span>
-            )}
+              {item.status === "active" && (
+                <>
+                  <button
+                    type="button"
+                    className={ACTION}
+                    aria-label={`${messages.editAppointment}: ${item.customerName}, ${time(item.start)}`}
+                    onClick={() => setEditing(item)}
+                  >
+                    {messages.editAppointment}
+                  </button>
+                  <button
+                    type="button"
+                    className={ACTION}
+                    aria-label={`${messages.cancelAppointment}: ${item.customerName}, ${time(item.start)}`}
+                    onClick={() => cancel.mutate(item.id)}
+                  >
+                    {messages.cancelAppointment}
+                  </button>
+                </>
+              )}
+            </div>
           </li>
         ))}
       </ul>
