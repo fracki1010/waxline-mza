@@ -18,7 +18,7 @@ const detail = {
     phone: "1155550000",
     vehicles: [{ id: "v1", plate: "AB123CD", model: "Gol", vehicleTypeId: null }],
   },
-  stats: { washes: 3, spent: 9000, lastVisit: "2026-03-02T12:00:00.000Z" },
+  stats: { salesCount: 3, spent: 9000, lastVisit: "2026-03-02T12:00:00.000Z" },
   sales: [
     {
       id: "s1",
@@ -81,7 +81,7 @@ describe("CustomerDetail", () => {
     renderDetail("c1");
     expect(await screen.findByRole("heading", { level: 1, name: "Ana Pérez" })).toBeVisible();
 
-    const stats = screen.getByText("Lavados").closest("dl") as HTMLElement;
+    const stats = screen.getByText("Ventas").closest("dl") as HTMLElement;
     expect(within(stats).getByText("3")).toBeVisible();
     expect(within(stats).getByText("$9.000")).toBeVisible();
 

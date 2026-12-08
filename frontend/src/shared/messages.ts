@@ -119,7 +119,7 @@ export const messages = {
   viewCustomer: "Ver cliente",
   backToCustomers: "Volver a clientes",
   customerNotFound: "No encontramos este cliente.",
-  customerWashes: "Lavados",
+  customerSalesCount: "Ventas",
   customerSpent: "Gastado",
   customerLastVisit: "Última visita",
   customerNoVisits: "Todavía no hay lavados registrados.",

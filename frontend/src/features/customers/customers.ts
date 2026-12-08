@@ -55,7 +55,7 @@ export interface CustomerAppointment {
 
 export interface CustomerDetail {
   customer: Customer;
-  stats: { washes: number; spent: number; lastVisit: string | null };
+  stats: { salesCount: number; spent: number; lastVisit: string | null };
   sales: CustomerSale[];
   appointments: CustomerAppointment[];
 }

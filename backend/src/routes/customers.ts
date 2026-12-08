@@ -105,14 +105,6 @@ export function createCustomersRouter(): Router {
 
     const docs = await sales.listByCustomer(customerId);
     const done = docs.filter((doc) => doc.status === "active");
-    const washes = done.reduce(
-      (sum, doc) =>
-        sum +
-        doc.lines
-          .filter((line) => line.kind === "service")
-          .reduce((count, line) => count + line.quantity, 0),
-      0,
-    );
     const spent = done.reduce((sum, doc) => sum + doc.total, 0);
 
     const booked = await appointments.listByPlates(vehicles.map((v) => v.plate));
@@ -126,7 +118,7 @@ export function createCustomersRouter(): Router {
         vehicles,
       },
       stats: {
-        washes,
+        salesCount: done.length,
         spent,
         lastVisit: done[0]?.createdAt.toISOString() ?? null,
       },

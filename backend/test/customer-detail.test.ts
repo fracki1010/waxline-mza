@@ -64,12 +64,12 @@ describe("customer detail", () => {
     expect(res.body.customer.vehicles).toEqual([
       expect.objectContaining({ plate: "AB123CD", model: "Gol" }),
     ]);
-    expect(res.body.stats).toEqual({ washes: 0, spent: 0, lastVisit: null });
+    expect(res.body.stats).toEqual({ salesCount: 0, spent: 0, lastVisit: null });
     expect(res.body.sales).toEqual([]);
     expect(res.body.appointments).toEqual([]);
   });
 
-  it("counts washes and spending from active sales only, and lists cancelled ones", async () => {
+  it("counts sales and spending from active sales only, and lists cancelled ones", async () => {
     const id = await addCustomer("María López", "+54 11 5555-0001");
     const vehicle = await withSession(request(app).post(`/api/customers/${id}/vehicles`)).send({
       plate: "AB123CD",
@@ -101,7 +101,7 @@ describe("customer detail", () => {
 
     const res = await withSession(request(app).get(`/api/customers/${id}`));
     expect(res.body.stats).toEqual({
-      washes: 2,
+      salesCount: 1,
       spent: 2000,
       lastVisit: T0.toISOString(),
     });

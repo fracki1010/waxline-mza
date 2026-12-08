@@ -90,8 +90,8 @@ export function CustomerDetail({ customerId, onBack }: { customerId: string; onB
 
           <dl className="stats">
             <div className="stat">
-              <dt>{messages.customerWashes}</dt>
-              <dd>{data.stats.washes}</dd>
+              <dt>{messages.customerSalesCount}</dt>
+              <dd>{data.stats.salesCount}</dd>
             </div>
             <div className="stat">
               <dt>{messages.customerSpent}</dt>

@@ -37,7 +37,7 @@ beforeEach(() => {
       if (path === "/api/customers/c1" && method === "GET") {
         return json({
           customer: customers[0],
-          stats: { washes: 3, spent: 9000, lastVisit: "2026-03-02T12:00:00.000Z" },
+          stats: { salesCount: 3, spent: 9000, lastVisit: "2026-03-02T12:00:00.000Z" },
           sales: [],
           appointments: [],
         });
