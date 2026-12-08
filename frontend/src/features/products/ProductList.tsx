@@ -1,16 +1,11 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { Fab } from "../../shared/Fab";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
+import { NewProduct } from "./NewProduct";
 import { Projection } from "./Projection";
-import {
-  useAddProduct,
-  useAdjustStock,
-  useProducts,
-  useSetProductActive,
-  type Product,
-} from "./products";
+import { useAdjustStock, useProducts, useSetProductActive, type Product } from "./products";
 
 const REFUSALS: Record<string, string> = {
   INSUFFICIENT_STOCK: messages.insufficientStockError,
@@ -189,65 +184,18 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
 export function ProductList() {
   const heading = useScreenFocus();
   const products = useProducts();
-  const add = useAddProduct();
   const [term, setTerm] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
   const [adjusting, setAdjusting] = useState<Product | null>(null);
-  const [name, setName] = useState("");
-  const [unit, setUnit] = useState("");
-  const [price, setPrice] = useState("");
-  const [quantity, setQuantity] = useState("0");
-  const [unitCost, setUnitCost] = useState("");
-  const [yieldAutos, setYieldAutos] = useState("");
   const [showProjection, setShowProjection] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
+  const [creating, setCreating] = useState(false);
 
   const visible = (products.data ?? []).filter(
     (p) => p.name.toLowerCase().includes(term.trim().toLowerCase()) && (!onlyActive || p.active),
   );
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    const priceValue = Number(price);
-    const quantityValue = Number(quantity);
-    const costValue = unitCost === "" ? undefined : Number(unitCost);
-    const yieldValue = yieldAutos === "" ? undefined : Number(yieldAutos);
-    if (
-      !name ||
-      !unit ||
-      !Number.isInteger(priceValue) ||
-      priceValue < 0 ||
-      !Number.isInteger(quantityValue) ||
-      quantityValue < 0 ||
-      (costValue !== undefined && (!Number.isInteger(costValue) || costValue < 0)) ||
-      (yieldValue !== undefined && (!Number.isFinite(yieldValue) || yieldValue <= 0))
-    ) {
-      setError(messages.validationError);
-      return;
-    }
-    add.mutate(
-      {
-        name,
-        unit,
-        price: priceValue,
-        quantity: quantityValue,
-        ...(costValue === undefined ? {} : { unitCost: costValue }),
-        ...(yieldValue === undefined ? {} : { yieldAutos: yieldValue }),
-      },
-      {
-        onSuccess: () => {
-          setName("");
-          setUnit("");
-          setPrice("");
-          setQuantity("0");
-          setUnitCost("");
-          setYieldAutos("");
-          setError(null);
-        },
-        onError: (err) => setError(refusalMessage(err)),
-      },
-    );
+  if (creating) {
+    return <NewProduct onBack={() => setCreating(false)} />;
   }
 
   const chipClass = (selected: boolean) =>
@@ -347,74 +295,7 @@ export function ProductList() {
       {adjusting !== null && (
         <StockSheet key={adjusting.id} product={adjusting} onClose={() => setAdjusting(null)} />
       )}
-      <Fab
-        label={messages.newProductButton}
-        onClick={() => {
-          nameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-          nameRef.current?.focus();
-        }}
-      />
-      <form className="form" onSubmit={submit} aria-label={messages.addProduct}>
-        <label>
-          {messages.productNameLabel}
-          <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label>
-          {messages.unitLabel}
-          <input value={unit} onChange={(e) => setUnit(e.target.value)} required />
-        </label>
-        <label>
-          {messages.priceLabel}
-          <input
-            type="number"
-            inputMode="numeric"
-            step="1"
-            min="0"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          {messages.quantityLabel}
-          <input
-            type="number"
-            inputMode="numeric"
-            step="1"
-            min="0"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
-        </label>
-        <label>
-          {messages.unitCostLabel}
-          <input
-            type="number"
-            inputMode="numeric"
-            step="1"
-            min="0"
-            value={unitCost}
-            onChange={(e) => setUnitCost(e.target.value)}
-          />
-        </label>
-        <label>
-          {messages.yieldLabel}
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.001"
-            min="0"
-            value={yieldAutos}
-            onChange={(e) => setYieldAutos(e.target.value)}
-          />
-        </label>
-        {error !== null && <p role="alert">{error}</p>}
-        <div className="form-actions">
-          <button type="submit" disabled={add.isPending}>
-            {messages.addProduct}
-          </button>
-        </div>
-      </form>
+      <Fab label={messages.newProductButton} onClick={() => setCreating(true)} />
     </section>
   );
 }

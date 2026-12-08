@@ -195,6 +195,7 @@ export const messages = {
   adjustStockTitle: "Ajustar stock",
   saveStockChanges: "Guardar cambios",
   newProductButton: "Nuevo producto",
+  backToProducts: "Volver a productos",
   closeLabel: "Cerrar",
   activeProduct: "Activo",
   unitCostShort: "costo",

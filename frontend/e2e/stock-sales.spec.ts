@@ -40,6 +40,7 @@ test.beforeEach(async ({ page }) => {
 
 test("products: add with stock and adjust below zero is refused", async ({ page }) => {
   await openFromHome(page, "Productos", "Productos");
+  await page.getByRole("button", { name: "Nuevo producto" }).click();
   const add = page.getByRole("form", { name: "Agregar producto" });
   await add.getByLabel("Nombre del producto").fill(product);
   await add.getByLabel("Unidad").fill("lata");

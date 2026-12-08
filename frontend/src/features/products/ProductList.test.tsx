@@ -59,25 +59,12 @@ describe("ProductList", () => {
     expect(active).toHaveTextContent("3 lata");
   });
 
-  it("adds a product with its name, unit, price and stock", async () => {
+  it("opens the new product screen from the floating button", async () => {
     renderList();
     await screen.findByText("Cera");
-    fireEvent.change(screen.getByLabelText("Nombre del producto"), {
-      target: { value: "Cera líquida" },
-    });
-    fireEvent.change(screen.getByLabelText("Unidad"), { target: { value: "botella" } });
-    fireEvent.change(screen.getByLabelText("Precio (pesos)"), { target: { value: "2000" } });
-    fireEvent.change(screen.getByLabelText("Cantidad en stock"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
-    await waitFor(() =>
-      expect(calls).toContainEqual(
-        expect.objectContaining({ path: "/api/products", method: "POST" }),
-      ),
-    );
-    const created = calls.find((c) => c.method === "POST");
-    expect(JSON.parse(created?.body ?? "{}")).toEqual(
-      expect.objectContaining({ name: "Cera líquida", unit: "botella", price: 2000, quantity: 5 }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo producto" }));
+    expect(screen.getByRole("form", { name: "Agregar producto" })).toBeInTheDocument();
+    expect(screen.queryByText("Cera")).not.toBeInTheDocument();
   });
 
   it("shows the stock refusal when an adjustment would leave negative stock", async () => {

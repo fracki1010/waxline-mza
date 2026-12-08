@@ -66,6 +66,7 @@ describe("product unit cost and yield", () => {
   it("adds a product with a unit cost and a yield", async () => {
     renderList();
     await screen.findByText("Shampoo");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo producto" }));
     const form = screen.getByRole("form", { name: "Agregar producto" });
     fireEvent.change(within(form).getByLabelText("Nombre del producto"), {
       target: { value: "Cera líquida" },
