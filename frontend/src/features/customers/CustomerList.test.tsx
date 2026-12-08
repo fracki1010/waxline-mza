@@ -78,6 +78,7 @@ describe("CustomerList", () => {
   it("adds a customer with name and phone", async () => {
     renderList();
     await screen.findByText("Ana Pérez");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo cliente" }));
     fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "Marta" } });
     fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: "1177770000" } });
     fireEvent.click(screen.getByRole("button", { name: "Agregar cliente" }));

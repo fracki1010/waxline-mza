@@ -1,9 +1,55 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useSaveService, useServices, useSetServiceActive, type Service } from "./services";
+import { Drawer } from "../../shared/Drawer";
+import { Fab } from "../../shared/Fab";
+import {
+  useAddService,
+  useSaveService,
+  useServices,
+  useSetServiceActive,
+  type Service,
+} from "./services";
 import { RecipeEditor } from "./RecipeEditor";
+
+function NewServiceForm({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const add = useAddService();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const pesos = price.trim() === "" ? undefined : Number(price);
+    add.mutate({ name, price: pesos }, { onSuccess: onDone });
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label>
+        {messages.serviceNameLabel}
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+      <label>
+        {messages.priceLabel}
+        <input
+          type="number"
+          inputMode="numeric"
+          min="0"
+          step="1"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </label>
+      {add.isError && <p role="alert">{messages.genericError}</p>}
+      <div className="form-actions">
+        <button type="submit" disabled={add.isPending}>
+          {messages.addService}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 function ServiceRow({ service }: { service: Service }) {
   const [renaming, setRenaming] = useState(false);
@@ -76,28 +122,18 @@ function ServiceRow({ service }: { service: Service }) {
 export function ServiceList() {
   const heading = useScreenFocus();
   const services = useServices();
-  const [name, setName] = useState("");
-  const add = useSaveService();
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    add.mutate(name, { onSuccess: () => setName("") });
-  }
+  const [creating, setCreating] = useState(false);
+  const closeCreating = useCallback(() => setCreating(false), []);
 
   return (
     <section>
       <h1 ref={heading} tabIndex={-1}>
         {messages.servicesTitle}
       </h1>
-      <form onSubmit={submit}>
-        <label>
-          {messages.serviceNameLabel}
-          <input value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>{" "}
-        <button type="submit" disabled={add.isPending}>
-          {messages.addService}
-        </button>
-      </form>
+      <Fab label={messages.newService} onClick={() => setCreating(true)} />
+      <Drawer open={creating} title={messages.newService} onClose={closeCreating}>
+        <NewServiceForm onDone={closeCreating} />
+      </Drawer>
       {services.isPending && <p role="status">{messages.loading}</p>}
       {services.isError && <p role="alert">{messages.genericError}</p>}
       {services.data?.length === 0 && <p>{messages.noServices}</p>}

@@ -437,9 +437,76 @@ select {
   border-radius: var(--md-sys-shape-corner-small);
   padding: 0 0.75rem;
 }
+/* 16px stops iOS from zooming into a field on focus. */
+input,
+select {
+  font-size: 16px;
+}
 input {
   width: 100%;
   box-sizing: border-box;
+}
+/* Nothing scrolls sideways, so the page does not shift when the keyboard opens. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+/* Floating button for the list screens, above the bottom navigation. */
+.fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(64px + 1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  font-weight: 600;
+}
+.fab > span[aria-hidden="true"] {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+/* Creation drawer: a bottom sheet that scrolls on its own, never the page. */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.4);
+}
+.drawer {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1rem 1rem 0 0;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.drawer-head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.drawer-close {
+  min-width: 44px;
+  border-radius: 50%;
 }
 button {
   cursor: pointer;

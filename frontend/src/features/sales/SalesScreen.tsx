@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
+import { Drawer } from "../../shared/Drawer";
+import { Fab } from "../../shared/Fab";
 import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -30,6 +32,7 @@ export function SalesScreen() {
   const heading = useScreenFocus();
   const [day, setDay] = useState(todayLocal());
   const [creating, setCreating] = useState(false);
+  const closeCreating = useCallback(() => setCreating(false), []);
   const sales = useSales(day);
   const customers = useCustomers("");
   const cancel = useCancelSale();
@@ -47,12 +50,10 @@ export function SalesScreen() {
         {messages.dayLabel}
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
       </label>
-      {!creating && (
-        <button type="button" className="day-new" onClick={() => setCreating(true)}>
-          {messages.newSale}
-        </button>
-      )}
-      {creating && <SaleForm onDone={() => setCreating(false)} />}
+      <Fab label={messages.newSale} onClick={() => setCreating(true)} />
+      <Drawer open={creating} title={messages.newSale} onClose={closeCreating}>
+        <SaleForm onDone={closeCreating} />
+      </Drawer>
       {sales.isPending && <p role="status">{messages.loading}</p>}
       {sales.isError && <p role="alert">{messages.genericError}</p>}
       {sales.data?.length === 0 && <p>{messages.emptySales}</p>}

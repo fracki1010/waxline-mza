@@ -51,14 +51,35 @@ function renderList() {
 }
 
 describe("ServiceList", () => {
+  it("adds a service with its price from the drawer", async () => {
+    renderList();
+    await screen.findByText("Lavado completo");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo servicio" }));
+    fireEvent.change(screen.getByLabelText("Nombre del servicio"), {
+      target: { value: "Pulido" },
+    });
+    fireEvent.change(screen.getByLabelText("Precio (pesos)"), { target: { value: "4500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Agregar servicio" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          path: "/api/services",
+          method: "POST",
+          body: '{"name":"Pulido","price":4500}',
+        }),
+      ),
+    );
+  });
+
   it("adds a service by name", async () => {
     renderList();
     await screen.findByText("Lavado completo");
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo servicio" }));
     fireEvent.change(screen.getByLabelText("Nombre del servicio"), {
       target: { value: "Encerado" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Agregar servicio" }));
-    await waitFor(() => expect(screen.getByText("Encerado")).toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(calls).toContainEqual(
       expect.objectContaining({
         path: "/api/services",

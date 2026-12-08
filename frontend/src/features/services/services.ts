@@ -59,6 +59,22 @@ export function useSaveService(id?: string) {
   });
 }
 
+// Creates a service; the price is optional and a service without one cannot be sold yet.
+export function useAddService() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, price }: { name: string; price?: number }) => {
+      requireOnline();
+      const res = await apiFetch("/api/services", {
+        method: "POST",
+        body: JSON.stringify(price === undefined ? { name } : { name, price }),
+      });
+      if (!res.ok) throw await refusalOf(res);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
 export function useSetServiceActive() {
   const queryClient = useQueryClient();
   return useMutation({

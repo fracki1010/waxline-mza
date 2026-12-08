@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
+import { Drawer } from "../../shared/Drawer";
+import { Fab } from "../../shared/Fab";
 import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -103,10 +105,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
   );
 }
 
-export function CustomerList() {
-  const heading = useScreenFocus();
-  const [term, setTerm] = useState("");
-  const customers = useCustomers(term);
+function NewCustomerForm({ onDone }: { onDone: () => void }) {
   const add = useAddCustomer();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -116,16 +115,36 @@ export function CustomerList() {
     event.preventDefault();
     add.mutate(
       { name, phone },
-      {
-        onSuccess: () => {
-          setName("");
-          setPhone("");
-          setError(null);
-        },
-        onError: (err) => setError(refusalMessage(err)),
-      },
+      { onSuccess: onDone, onError: (err) => setError(refusalMessage(err)) },
     );
   }
+
+  return (
+    <form className="form" onSubmit={submit} aria-label={messages.addCustomer}>
+      <label>
+        {messages.customerNameLabel}
+        <input value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+      <label>
+        {messages.customerPhoneLabel}
+        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+      </label>
+      {error !== null && <p role="alert">{error}</p>}
+      <div className="form-actions">
+        <button type="submit" disabled={add.isPending}>
+          {messages.addCustomer}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function CustomerList() {
+  const heading = useScreenFocus();
+  const [term, setTerm] = useState("");
+  const customers = useCustomers(term);
+  const [creating, setCreating] = useState(false);
+  const closeCreating = useCallback(() => setCreating(false), []);
 
   return (
     <section>
@@ -141,22 +160,10 @@ export function CustomerList() {
           onChange={(e) => setTerm(e.target.value)}
         />
       </label>
-      <form className="form" onSubmit={submit} aria-label={messages.addCustomer}>
-        <label>
-          {messages.customerNameLabel}
-          <input value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label>
-          {messages.customerPhoneLabel}
-          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        </label>
-        {error !== null && <p role="alert">{error}</p>}
-        <div className="form-actions">
-          <button type="submit" disabled={add.isPending}>
-            {messages.addCustomer}
-          </button>
-        </div>
-      </form>
+      <Fab label={messages.newCustomer} onClick={() => setCreating(true)} />
+      <Drawer open={creating} title={messages.newCustomer} onClose={closeCreating}>
+        <NewCustomerForm onDone={closeCreating} />
+      </Drawer>
       {customers.isPending && <p role="status">{messages.loading}</p>}
       {customers.isError && <p role="alert">{messages.genericError}</p>}
       {customers.data?.length === 0 && <p>{messages.customersEmpty}</p>}

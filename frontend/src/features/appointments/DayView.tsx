@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { Drawer } from "../../shared/Drawer";
+import { Fab } from "../../shared/Fab";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useStaff } from "../services/services";
@@ -31,6 +33,7 @@ export function DayView() {
   const [day, setDay] = useState(todayLocal());
   const [editing, setEditing] = useState<Appointment | "new" | null>(null);
   const [viewing, setViewing] = useState<Appointment | null>(null);
+  const closeEditing = useCallback(() => setEditing(null), []);
   const appointments = useAppointments(day);
   const staff = useStaff();
   const cancel = useCancelAppointment();
@@ -114,19 +117,21 @@ export function DayView() {
           </svg>
         </button>
       </div>
-      {editing === null && (
-        <button type="button" className="day-new" onClick={() => setEditing("new")}>
-          {messages.newAppointment}
-        </button>
-      )}
-      {editing !== null && (
-        <AppointmentForm
-          key={editing === "new" ? "new" : editing.id}
-          day={day}
-          initial={editing === "new" ? undefined : editing}
-          onDone={() => setEditing(null)}
-        />
-      )}
+      <Fab label={messages.newAppointment} onClick={() => setEditing("new")} />
+      <Drawer
+        open={editing !== null}
+        title={editing === "new" ? messages.newAppointment : messages.editAppointment}
+        onClose={closeEditing}
+      >
+        {editing !== null && (
+          <AppointmentForm
+            key={editing === "new" ? "new" : editing.id}
+            day={day}
+            initial={editing === "new" ? undefined : editing}
+            onDone={closeEditing}
+          />
+        )}
+      </Drawer>
       {appointments.isPending && <p role="status">{messages.loading}</p>}
       {appointments.isError && <p role="alert">{messages.genericError}</p>}
       {appointments.data?.length === 0 && <p>{messages.emptyDay}</p>}
