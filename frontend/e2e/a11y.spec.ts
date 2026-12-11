@@ -22,7 +22,7 @@ async function audit(page: Page, label: string) {
 test("axe in a real browser on agenda, form and services", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña").fill(E2E.password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
   await page.getByRole("button", { name: "Agenda del día" }).click();
   await expect(page.getByText("Juan Pérez")).toBeVisible();

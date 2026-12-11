@@ -53,7 +53,7 @@ async function backHome(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña").fill(E2E.password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page.getByRole("navigation")).toBeVisible();
 });
