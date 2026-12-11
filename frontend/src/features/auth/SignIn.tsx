@@ -70,7 +70,7 @@ export function SignIn() {
   return (
     <main className="flex min-h-[100dvh] flex-col justify-between bg-surface px-4 py-8 text-on-surface antialiased">
       <section className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-        <div className="w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
+        <div className="box-border w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary shadow-sm">
               <span
@@ -136,7 +136,7 @@ export function SignIn() {
                 <button
                   type="button"
                   aria-label={showPassword ? messages.hidePassword : messages.showPassword}
-                  className="absolute right-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-lg text-on-surface-variant transition-all hover:bg-surface-container active:scale-95"
+                  className="absolute right-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center p-0 rounded-lg text-on-surface-variant transition-all hover:bg-surface-container active:scale-95"
                   onClick={() => setShowPassword((shown) => !shown)}
                 >
                   <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
