@@ -4,6 +4,7 @@ import { ApiRefusal } from "../../shared/apiRefusal";
 import { useServices, useStaff, type ServiceCategory } from "../services/services";
 import { categoryOf } from "../services/ServiceFields";
 import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
+import { useCustomers, type Customer, type Vehicle } from "../customers/customers";
 import { useSaveAppointment, type Appointment } from "./appointments";
 import { FIXED_SLOT_STARTS, addOneHour, instantOn, rangeProblem } from "./slots";
 
@@ -39,6 +40,8 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
   const services = useServices();
   const staff = useStaff();
   const save = useSaveAppointment(initial?.id);
+  const [term, setTerm] = useState("");
+  const matches = useCustomers(term);
 
   const [customerName, setCustomerName] = useState(initial?.customerName ?? "");
   const [customerPhone, setCustomerPhone] = useState(initial?.customerPhone ?? "");
@@ -67,6 +70,27 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
     (service) => service.active || service.id === initial?.serviceId,
   );
   const selectedService = selectableServices.find((service) => service.id === serviceId);
+
+  // Choosing a result fills the customer and, when a vehicle was picked, its plate, model and type.
+  function pickCustomer(customer: Customer, vehicle?: Vehicle) {
+    setCustomerName(customer.name);
+    setCustomerPhone(customer.phone);
+    if (vehicle) {
+      setPlate(vehicle.plate);
+      setModel(vehicle.model);
+      if (vehicle.vehicleTypeId) setVehicleTypeId(vehicle.vehicleTypeId);
+    }
+    setTerm("");
+  }
+
+  function startNew() {
+    setCustomerName("");
+    setCustomerPhone("");
+    setPlate("");
+    setModel("");
+    setVehicleTypeId("");
+    setTerm("");
+  }
 
   function pickSlot(value: string) {
     setSlot(value);
@@ -119,6 +143,82 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
       onSubmit={submit}
       aria-label={initial ? messages.editAppointment : messages.newAppointment}
     >
+      {initial === undefined && (
+        <section className={SECTION}>
+          <div className="flex items-center gap-space-sm">
+            <div className="relative min-w-0 flex-1">
+              <span
+                className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                aria-label={messages.customerSearchLabel}
+                placeholder={messages.customerSearchPlaceholder}
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                className={`${INPUT} pl-10`}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={startNew}
+              className="flex h-12 shrink-0 items-center gap-1.5 rounded-lg border-0 bg-primary-fixed px-4 font-label-lg text-label-lg text-on-primary-fixed transition-transform active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                add
+              </span>
+              <span>{messages.newButton}</span>
+            </button>
+          </div>
+          {term.trim() !== "" &&
+            (matches.data && matches.data.length > 0 ? (
+              <ul className="flex flex-col gap-2">
+                {matches.data.flatMap((customer) =>
+                  customer.vehicles.length > 0
+                    ? customer.vehicles.map((vehicle) => (
+                        <li key={vehicle.id}>
+                          <button
+                            type="button"
+                            onClick={() => pickCustomer(customer, vehicle)}
+                            className="flex w-full items-center justify-between gap-space-sm rounded-xl border-0 bg-surface-container-low p-space-sm text-left"
+                          >
+                            <span className="font-title-md text-title-md text-on-surface">
+                              {vehicle.plate} · {vehicle.model}
+                            </span>
+                            <span className="truncate font-body-sm text-body-sm text-on-surface-variant">
+                              {customer.name}
+                            </span>
+                          </button>
+                        </li>
+                      ))
+                    : [
+                        <li key={customer.id}>
+                          <button
+                            type="button"
+                            onClick={() => pickCustomer(customer)}
+                            className="flex w-full items-center justify-between gap-space-sm rounded-xl border-0 bg-surface-container-low p-space-sm text-left"
+                          >
+                            <span className="font-title-md text-title-md text-on-surface">
+                              {customer.name}
+                            </span>
+                            <span className="font-body-sm text-body-sm text-on-surface-variant">
+                              {customer.phone}
+                            </span>
+                          </button>
+                        </li>,
+                      ],
+                )}
+              </ul>
+            ) : (
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                {messages.customersEmpty}
+              </p>
+            ))}
+        </section>
+      )}
       <fieldset className={SECTION}>
         <legend className={LEGEND}>
           <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">

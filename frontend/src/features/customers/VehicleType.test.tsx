@@ -65,11 +65,10 @@ describe("vehicle type on a customer's vehicle", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ver cliente: María" }));
     fireEvent.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
     const form = await screen.findByRole("form", { name: "Agregar vehículo" });
-    const select = await within(form).findByRole("combobox", { name: "Tipo de vehículo" });
-    await within(form).findByRole("option", { name: "camioneta" });
-    expect(select).toHaveValue("t1");
+    await within(form).findByRole("radio", { name: "camioneta" });
+    expect(within(form).getByRole("radio", { name: "auto" })).toBeChecked();
 
-    fireEvent.change(select, { target: { value: "t2" } });
+    fireEvent.click(within(form).getByRole("radio", { name: "camioneta" }));
     fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "AB123CD" } });
     fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Gol" } });
     fireEvent.click(within(form).getByRole("button", { name: "Agregar vehículo" }));

@@ -131,6 +131,8 @@ export const messages = {
   inactiveProduct: "Inactivo",
   customerSearchLabel: "Buscar cliente",
   customerSearchHint: "Nombre, teléfono o patente",
+  customerSearchPlaceholder: "Buscar placa o cliente...",
+  newButton: "Nuevo",
   addCustomer: "Agregar cliente",
   addVehicle: "Agregar vehículo",
   customersEmpty: "No hay clientes que coincidan.",

@@ -39,6 +39,18 @@ beforeEach(() => {
       if (method === "GET" && path === "/api/staff") {
         return json({ staff: [{ id: "e1", displayName: "Ana" }] });
       }
+      if (method === "GET" && path.startsWith("/api/customers")) {
+        return json({
+          customers: [
+            {
+              id: "c1",
+              name: "Juan Pérez",
+              phone: "1155551234",
+              vehicles: [{ id: "v1", plate: "AB123CD", model: "Gol", vehicleTypeId: "t2" }],
+            },
+          ],
+        });
+      }
       if (method === "GET" && path === "/api/vehicle-types") {
         return json({
           vehicleTypes: [
@@ -70,9 +82,8 @@ describe("vehicle type on an appointment", () => {
     await screen.findByRole("radio", { name: /Lavado/ });
     await screen.findByRole("option", { name: "Ana" });
 
-    const typeSelect = screen.getByRole("combobox", { name: "Tipo de vehículo" });
-    expect(typeSelect).toHaveValue("t1");
-    fireEvent.change(typeSelect, { target: { value: "t2" } });
+    expect(screen.getByRole("radio", { name: "auto" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "camioneta" }));
 
     fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "Juan Pérez" } });
     fireEvent.change(screen.getByLabelText("Teléfono"), { target: { value: "1155551234" } });
@@ -90,5 +101,28 @@ describe("vehicle type on an appointment", () => {
         body: expect.stringContaining('"vehicleTypeId":"t2"'),
       }),
     );
+  });
+
+  it("fills the customer, vehicle and type from a search result, and Nuevo clears them", async () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AppointmentForm day="2026-03-05" onDone={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("radio", { name: /Lavado/ });
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cliente" }), {
+      target: { value: "AB123" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /AB123CD/ }));
+    expect(screen.getByLabelText("Cliente")).toHaveValue("Juan Pérez");
+    expect(screen.getByLabelText("Patente")).toHaveValue("AB123CD");
+    expect(screen.getByLabelText("Modelo")).toHaveValue("Gol");
+    expect(screen.getByRole("radio", { name: "camioneta" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo" }));
+    expect(screen.getByLabelText("Cliente")).toHaveValue("");
+    expect(screen.getByLabelText("Patente")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "auto" })).toBeChecked();
   });
 });

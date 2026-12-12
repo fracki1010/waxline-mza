@@ -38,12 +38,11 @@ describe("VehicleTypeSelect", () => {
         <VehicleTypeSelect value="" onChange={onChange} />
       </QueryClientProvider>,
     );
-    await screen.findByRole("option", { name: "auto" });
-    const select = screen.getByRole("combobox", { name: "Tipo de vehículo" });
-    expect(select).toHaveValue("t1");
-    expect(screen.queryByRole("option", { name: "moto" })).toBeNull();
+    await screen.findByRole("radio", { name: "auto" });
+    expect(screen.getByRole("radio", { name: "auto" })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: "moto" })).toBeNull();
 
-    fireEvent.change(select, { target: { value: "t2" } });
+    fireEvent.click(screen.getByRole("radio", { name: "camioneta" }));
     expect(onChange).toHaveBeenCalledWith("t2");
   });
 });
