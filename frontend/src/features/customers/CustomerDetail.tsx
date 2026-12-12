@@ -25,6 +25,11 @@ const dayTime = (iso: string) =>
 const linesOf = (sale: CustomerSale) =>
   sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ");
 
+const CARD = "rounded-xl border border-outline-variant bg-surface-container-lowest";
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-150";
+const SECTION_TITLE = "font-headline-sm text-headline-sm text-on-surface";
+
 function VehicleForm({ customerId, onDone }: { customerId: string; onDone: () => void }) {
   const [plate, setPlate] = useState("");
   const [model, setModel] = useState("");
@@ -73,8 +78,15 @@ export function CustomerDetail({ customerId, onBack }: { customerId: string; onB
   const notFound = detail.error instanceof ApiRefusal && detail.error.code === "NOT_FOUND";
 
   return (
-    <section>
-      <button type="button" onClick={onBack}>
+    <section className="flex flex-col gap-space-lg py-space-sm">
+      <button
+        type="button"
+        onClick={onBack}
+        className={`-ml-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg pr-3 font-label-lg text-label-lg text-primary hover:bg-surface-container active:scale-95 ${FOCUS}`}
+      >
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+          arrow_back
+        </span>
         {messages.backToCustomers}
       </button>
       {detail.isPending && <p role="status">{messages.loading}</p>}
@@ -83,88 +95,185 @@ export function CustomerDetail({ customerId, onBack }: { customerId: string; onB
       )}
       {data && (
         <>
-          <h1 ref={heading} tabIndex={-1}>
-            {data.customer.name}
-          </h1>
-          <p className="record-detail">{data.customer.phone}</p>
+          <div className="flex flex-col">
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="font-headline-md text-headline-md font-bold text-on-surface outline-none"
+            >
+              {data.customer.name}
+            </h1>
+            <p className="mt-0.5 flex items-center gap-1.5 font-body-md text-body-md text-on-surface-variant">
+              <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
+                call
+              </span>
+              {data.customer.phone}
+            </p>
+          </div>
 
-          <dl className="stats">
-            <div className="stat">
-              <dt>{messages.customerSalesCount}</dt>
-              <dd>{data.stats.salesCount}</dd>
+          <dl className="grid grid-cols-3 gap-gutter">
+            <div className={`flex flex-col justify-between p-3 ${CARD}`}>
+              <dt className="font-label-sm text-label-sm text-on-surface-variant">
+                {messages.customerSalesCount}
+              </dt>
+              <dd className="mt-1 font-title-md text-title-md font-bold text-on-surface">
+                {data.stats.salesCount}
+              </dd>
             </div>
-            <div className="stat">
-              <dt>{messages.customerSpent}</dt>
-              <dd>{money(data.stats.spent)}</dd>
+            <div className={`flex flex-col justify-between p-3 ${CARD}`}>
+              <dt className="font-label-sm text-label-sm text-on-surface-variant">
+                {messages.customerSpent}
+              </dt>
+              <dd className="mt-1 font-title-md text-title-md font-bold text-on-surface">
+                {money(data.stats.spent)}
+              </dd>
             </div>
-            <div className="stat">
-              <dt>{messages.customerLastVisit}</dt>
-              <dd>{data.stats.lastVisit ? day(data.stats.lastVisit) : "—"}</dd>
+            <div className={`flex flex-col justify-between p-3 ${CARD}`}>
+              <dt className="font-label-sm text-label-sm text-on-surface-variant">
+                {messages.customerLastVisit}
+              </dt>
+              <dd className="mt-1 font-title-md text-title-md font-bold text-on-surface">
+                {data.stats.lastVisit ? day(data.stats.lastVisit) : "—"}
+              </dd>
             </div>
           </dl>
 
-          <h2>{messages.vehiclesTitle}</h2>
-          {data.customer.vehicles.length === 0 ? (
-            <p className="record-detail">{messages.vehiclesEmpty}</p>
-          ) : (
-            <ul className="vehicles">
-              {data.customer.vehicles.map((vehicle) => (
-                <li key={vehicle.id} className="vehicle-row">
-                  <span className="vehicle-plate">{vehicle.plate}</span>
-                  <span className="vehicle-model">{vehicle.model}</span>
-                  {typeName(vehicle.vehicleTypeId) && (
-                    <span className="vehicle-chip">{typeName(vehicle.vehicleTypeId)}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <button type="button" onClick={() => setAddingVehicle(true)}>
-            {messages.addVehicle}
-          </button>
-          <Drawer open={addingVehicle} title={messages.addVehicleTitle} onClose={closeVehicle}>
-            <VehicleForm customerId={customerId} onDone={closeVehicle} />
-          </Drawer>
+          <section aria-labelledby="customer-vehicles" className="flex flex-col gap-space-sm">
+            <h2 id="customer-vehicles" className={SECTION_TITLE}>
+              {messages.vehiclesTitle}
+            </h2>
+            {data.customer.vehicles.length === 0 ? (
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {messages.vehiclesEmpty}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-space-sm">
+                {data.customer.vehicles.map((vehicle) => (
+                  <li
+                    key={vehicle.id}
+                    className={`flex items-center justify-between gap-space-sm p-space-md ${CARD}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-title-md text-title-md font-bold text-on-surface">
+                        {vehicle.plate}
+                      </p>
+                      <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
+                        {vehicle.model}
+                      </p>
+                    </div>
+                    {typeName(vehicle.vehicleTypeId) && (
+                      <span className="inline-flex items-center rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm text-on-surface-variant">
+                        {typeName(vehicle.vehicleTypeId)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button
+              type="button"
+              onClick={() => setAddingVehicle(true)}
+              className={`flex min-h-[44px] w-full items-center justify-center gap-space-sm rounded-xl border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-primary hover:bg-surface-container active:scale-95 ${FOCUS}`}
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+                add
+              </span>
+              {messages.addVehicle}
+            </button>
+            <Drawer open={addingVehicle} title={messages.addVehicleTitle} onClose={closeVehicle}>
+              <VehicleForm customerId={customerId} onDone={closeVehicle} />
+            </Drawer>
+          </section>
 
-          <h2>{messages.customerSalesTitle}</h2>
-          {data.sales.length === 0 ? (
-            <p className="record-detail">{messages.customerNoVisits}</p>
-          ) : (
-            <ul className="record-list">
-              {data.sales.map((sale) => (
-                <li
-                  key={sale.id}
-                  className={sale.status === "cancelled" ? "record record-cancelled" : "record"}
-                >
-                  <span className="record-title">
-                    {dayTime(sale.createdAt)}
-                    {sale.vehiclePlate && ` · ${sale.vehiclePlate}`}
-                    {sale.status === "cancelled" && <span> ({messages.saleCancelled})</span>}
-                  </span>
-                  <span className="record-detail">{linesOf(sale)}</span>
-                  <span className="record-price">{money(sale.total)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <section aria-labelledby="customer-sales" className="flex flex-col gap-space-sm">
+            <h2 id="customer-sales" className={SECTION_TITLE}>
+              {messages.customerSalesTitle}
+            </h2>
+            {data.sales.length === 0 ? (
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {messages.customerNoVisits}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-space-sm">
+                {data.sales.map((sale) => {
+                  const cancelled = sale.status === "cancelled";
+                  return (
+                    <li
+                      key={sale.id}
+                      className={`flex items-start justify-between gap-space-sm p-space-md ${CARD} ${
+                        cancelled ? "bg-surface-container-low opacity-75" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-space-sm">
+                          <p
+                            className={`font-title-md text-title-md ${
+                              cancelled ? "text-on-surface-variant" : "text-on-surface"
+                            }`}
+                          >
+                            {dayTime(sale.createdAt)}
+                            {sale.vehiclePlate && ` · ${sale.vehiclePlate}`}
+                          </p>
+                          {cancelled && (
+                            <span className="inline-flex items-center rounded-full bg-error-container px-2 py-0.5 font-label-sm text-label-sm text-on-error-container">
+                              {messages.saleCancelled}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                          {linesOf(sale)}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 font-title-md text-title-md ${
+                          cancelled
+                            ? "text-on-surface-variant line-through"
+                            : "font-bold text-on-surface"
+                        }`}
+                      >
+                        {money(sale.total)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
-          <h2>{messages.customerAppointmentsTitle}</h2>
-          {data.appointments.length === 0 ? (
-            <p className="record-detail">{messages.customerNoAppointments}</p>
-          ) : (
-            <ul className="record-list">
-              {data.appointments.map((appt) => (
-                <li key={appt.id} className="record">
-                  <span className="record-title">
-                    {dayTime(appt.start)} · {appt.serviceName}
-                  </span>
-                  <span className="record-detail">
-                    {appt.plate} {appt.model}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <section aria-labelledby="customer-appointments" className="flex flex-col gap-space-sm">
+            <h2 id="customer-appointments" className={SECTION_TITLE}>
+              {messages.customerAppointmentsTitle}
+            </h2>
+            {data.appointments.length === 0 ? (
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {messages.customerNoAppointments}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-space-sm">
+                {data.appointments.map((appt) => (
+                  <li
+                    key={appt.id}
+                    className={`flex items-center justify-between gap-space-sm p-space-md ${CARD}`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-title-md text-title-md text-on-surface">
+                        {dayTime(appt.start)} · {appt.serviceName}
+                      </p>
+                      <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+                        {appt.plate} {appt.model}
+                      </p>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined shrink-0 text-[20px] text-primary"
+                    >
+                      event
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </section>
