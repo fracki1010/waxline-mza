@@ -4,18 +4,11 @@ import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
-import {
-  useAddService,
-  useSaveService,
-  useServices,
-  useSetServiceActive,
-  type Service,
-} from "./services";
-import { RecipeEditor } from "./RecipeEditor";
+import { useAddService, useServices, type Service } from "./services";
+import { ServiceDetail } from "./ServiceDetail";
 
 const CARD =
-  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0";
-const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
+  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0 w-full text-left";
 
 function NewServiceForm({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState("");
@@ -55,88 +48,32 @@ function NewServiceForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ServiceRow({ service }: { service: Service }) {
-  const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(service.name);
-  const rename = useSaveService(service.id);
-  const toggle = useSetServiceActive();
-  const [editingRecipe, setEditingRecipe] = useState(false);
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    rename.mutate(name, { onSuccess: () => setRenaming(false) });
-  }
-
+// The whole card opens the service's detail screen.
+function ServiceCard({ service, onOpen }: { service: Service; onOpen: () => void }) {
   return (
-    <li className={`${CARD} ${service.active ? "" : "opacity-60"}`}>
-      {renaming ? (
-        <form onSubmit={save} className="flex flex-col gap-space-sm">
-          <label className="flex flex-col gap-space-xs font-label-md text-label-md text-on-surface-variant">
-            {messages.serviceNameLabel}
-            <input
-              className="rounded-lg border border-outline-variant bg-surface px-space-sm py-space-xs font-body-md text-body-md text-on-surface"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </label>
-          <div className="flex flex-wrap gap-space-xs">
-            <button type="submit" className={ACTION}>
-              {messages.saveName}
-            </button>
-            <button type="button" className={ACTION} onClick={() => setRenaming(false)}>
-              {messages.cancelForm}
-            </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div className="flex items-start justify-between gap-space-sm">
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate font-title-md text-title-md text-on-surface">
-                {service.name}
-                {!service.active && <span> ({messages.inactiveTag})</span>}
-              </span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                {messages.marginLabel}: <span>{marginLabel(service.margin)}</span>
-              </span>
-            </div>
-            {typeof service.price === "number" && (
-              <span className="shrink-0 font-label-lg text-label-lg text-primary">
-                ${service.price.toLocaleString("es-AR")}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-space-xs">
-            <button
-              type="button"
-              className={ACTION}
-              aria-label={`${messages.renameService}: ${service.name}`}
-              onClick={() => setRenaming(true)}
-            >
-              {messages.renameService}
-            </button>
-            <button
-              type="button"
-              className={ACTION}
-              aria-expanded={editingRecipe}
-              aria-label={`${messages.recipeButton}: ${service.name}`}
-              onClick={() => setEditingRecipe((open) => !open)}
-            >
-              {messages.recipeButton}
-            </button>
-            <button
-              type="button"
-              className={ACTION}
-              aria-label={`${service.active ? messages.deactivateService : messages.activateService}: ${service.name}`}
-              onClick={() => toggle.mutate({ id: service.id, active: !service.active })}
-            >
-              {service.active ? messages.deactivateService : messages.activateService}
-            </button>
-          </div>
-          {editingRecipe && <RecipeEditor service={service} />}
-        </>
-      )}
+    <li>
+      <button
+        type="button"
+        className={`${CARD} ${service.active ? "" : "opacity-60"}`}
+        onClick={onOpen}
+      >
+        <span className="flex items-start justify-between gap-space-sm">
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-title-md text-title-md text-on-surface">
+              {service.name}
+              {!service.active && <span> ({messages.inactiveTag})</span>}
+            </span>
+            <span className="font-body-sm text-body-sm text-on-surface-variant">
+              {messages.marginLabel}: <span>{marginLabel(service.margin)}</span>
+            </span>
+          </span>
+          {typeof service.price === "number" && (
+            <span className="shrink-0 font-label-lg text-label-lg text-primary">
+              ${service.price.toLocaleString("es-AR")}
+            </span>
+          )}
+        </span>
+      </button>
     </li>
   );
 }
@@ -145,7 +82,13 @@ export function ServiceList() {
   const heading = useScreenFocus();
   const services = useServices();
   const [creating, setCreating] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const closeCreating = useCallback(() => setCreating(false), []);
+
+  const opened = services.data?.find((service) => service.id === openId);
+  if (opened) {
+    return <ServiceDetail service={opened} onBack={() => setOpenId(null)} />;
+  }
 
   return (
     <section className="flex flex-col gap-space-md py-space-sm">
@@ -167,7 +110,7 @@ export function ServiceList() {
       )}
       <ul className="flex flex-col gap-space-sm">
         {services.data?.map((service) => (
-          <ServiceRow key={service.id} service={service} />
+          <ServiceCard key={service.id} service={service} onOpen={() => setOpenId(service.id)} />
         ))}
       </ul>
     </section>

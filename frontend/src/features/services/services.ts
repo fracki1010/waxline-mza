@@ -43,15 +43,15 @@ export function useServices() {
   });
 }
 
-// Creates when `id` is absent, otherwise renames that service.
-export function useSaveService(id?: string) {
+// Changes the name and price of an existing service in one request.
+export function useUpdateService(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => {
+    mutationFn: async ({ name, price }: { name: string; price: number }) => {
       requireOnline();
-      const res = await apiFetch(id ? `/api/services/${id}` : "/api/services", {
-        method: id ? "PATCH" : "POST",
-        body: JSON.stringify({ name }),
+      const res = await apiFetch(`/api/services/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name, price }),
       });
       if (!res.ok) throw await refusalOf(res);
     },

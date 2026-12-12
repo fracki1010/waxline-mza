@@ -1,8 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/queryClient";
 import { ServiceList } from "./ServiceList";
+import type { Service } from "./services";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -12,26 +13,48 @@ function json(body: unknown, status = 200) {
 }
 
 const calls: { path: string; method: string; body?: string }[] = [];
-let services = [{ id: "s1", name: "Lavado completo", active: true }];
+let services: Service[] = [];
 
 beforeEach(() => {
   calls.length = 0;
+  services = [
+    {
+      id: "s1",
+      name: "Lavado completo",
+      active: true,
+      price: 4500,
+      recipe: [],
+      cost: null,
+      costKnown: false,
+      margin: null,
+    },
+  ];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ path, method, body: init?.body as string | undefined });
-      if (method === "GET") return json({ services });
-      if (method === "POST") {
-        services = [...services, { id: "s2", name: "Encerado", active: true }];
+      if (method === "GET" && path === "/api/services") return json({ services });
+      if (method === "POST" && path === "/api/services") {
+        services = [
+          ...services,
+          {
+            id: "s2",
+            name: "Encerado",
+            active: true,
+            price: null,
+            recipe: [],
+            cost: null,
+            costKnown: false,
+            margin: null,
+          },
+        ];
         return json({ id: "s2", name: "Encerado", active: true }, 201);
       }
-      if (path === "/api/services/s1") {
-        const body = JSON.parse(init?.body as string) as { active?: boolean };
-        services = services.map((s) =>
-          s.id === "s1" ? { ...s, active: body.active ?? s.active } : s,
-        );
-        return json({ id: "s1", name: "Lavado completo", active: body.active });
+      if (path === "/api/services/s1" && method === "PATCH") {
+        const body = JSON.parse(init?.body as string) as Partial<Service>;
+        services = services.map((s) => (s.id === "s1" ? { ...s, ...body } : s));
+        return json({ id: "s1" });
       }
       return json({ error: { code: "NOT_FOUND", message: "x" } }, 404);
     }),
@@ -53,7 +76,7 @@ function renderList() {
 describe("ServiceList", () => {
   it("adds a service with its price from the drawer", async () => {
     renderList();
-    await screen.findByText("Lavado completo");
+    await screen.findByRole("button", { name: /Lavado completo/ });
     fireEvent.click(screen.getByRole("button", { name: "Nuevo servicio" }));
     fireEvent.change(screen.getByLabelText("Nombre del servicio"), {
       target: { value: "Pulido" },
@@ -73,7 +96,7 @@ describe("ServiceList", () => {
 
   it("adds a service by name", async () => {
     renderList();
-    await screen.findByText("Lavado completo");
+    await screen.findByRole("button", { name: /Lavado completo/ });
     fireEvent.click(screen.getByRole("button", { name: "Nuevo servicio" }));
     fireEvent.change(screen.getByLabelText("Nombre del servicio"), {
       target: { value: "Encerado" },
@@ -89,11 +112,44 @@ describe("ServiceList", () => {
     );
   });
 
-  it("deactivates a service and shows it as inactive", async () => {
+  it("opens the service detail when its card is tapped", async () => {
     renderList();
-    const row = (await screen.findByText("Lavado completo")).closest("li") as HTMLElement;
-    fireEvent.click(within(row).getByRole("button", { name: /^Desactivar/ }));
-    await waitFor(() => expect(row).toHaveTextContent("Inactivo"));
+    fireEvent.click(await screen.findByRole("button", { name: /Lavado completo/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Lavado completo" })).toBeInTheDocument();
+    expect(screen.getByText("$4.500")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Volver a servicios" })).toBeInTheDocument();
+  });
+
+  it("edits name and price from the detail drawer", async () => {
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: /Lavado completo/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar servicio" }));
+    fireEvent.change(screen.getByLabelText("Nombre del servicio"), {
+      target: { value: "Lavado premium" },
+    });
+    fireEvent.change(screen.getByLabelText("Precio (pesos)"), { target: { value: "6000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar servicio" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          path: "/api/services/s1",
+          method: "PATCH",
+          body: '{"name":"Lavado premium","price":6000}',
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Lavado premium" })).toBeInTheDocument(),
+    );
+  });
+
+  it("deactivates a service from its detail and shows it as inactive", async () => {
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: /Lavado completo/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Desactivar/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Inactivo"),
+    );
     expect(calls).toContainEqual(
       expect.objectContaining({
         path: "/api/services/s1",
