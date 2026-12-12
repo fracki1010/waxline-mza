@@ -145,3 +145,53 @@ describe("staff list", () => {
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
   });
 });
+
+describe("service category and duration", () => {
+  it("saves a category and duration and lists them", async () => {
+    const res = await withSession(request(app).post("/api/services")).send({
+      name: "Lavado completo",
+      category: "lavados",
+      durationMinutes: 45,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ category: "lavados", durationMinutes: 45 });
+    const list = await withSession(request(app).get("/api/services"));
+    expect(list.body.services[0]).toMatchObject({ category: "lavados", durationMinutes: 45 });
+  });
+
+  it("returns null for both when a service was recorded without them", async () => {
+    const id = await addService("Encerado");
+    const list = await withSession(request(app).get("/api/services"));
+    expect(list.body.services.find((s: { id: string }) => s.id === id)).toMatchObject({
+      category: null,
+      durationMinutes: null,
+    });
+  });
+
+  it("refuses an unknown category and saves nothing", async () => {
+    const res = await withSession(request(app).post("/api/services")).send({
+      name: "Pulido",
+      category: "productos",
+    });
+    expect(res.status).toBe(400);
+    expect(await db.collection("services").countDocuments({ name: "Pulido" })).toBe(0);
+  });
+
+  it.each([0, -5, 1.5, 1441, "45"])("refuses duration %s", async (durationMinutes) => {
+    const res = await withSession(request(app).post("/api/services")).send({
+      name: "Pulido",
+      durationMinutes,
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("updates the category and duration of an existing service", async () => {
+    const id = await addService("Encerado");
+    const res = await withSession(request(app).patch(`/api/services/${id}`)).send({
+      category: "detailing",
+      durationMinutes: 90,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ category: "detailing", durationMinutes: 90 });
+  });
+});

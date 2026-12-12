@@ -19,6 +19,8 @@ const service: Service = {
   name: "Lavado completo",
   active: true,
   price: 4000,
+  category: "lavados",
+  durationMinutes: 45,
   recipe: [],
   cost: null,
   costKnown: false,

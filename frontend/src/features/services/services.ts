@@ -14,11 +14,23 @@ export type RecipeInputLine =
   | { productId: string; mode: "direct"; amount: number }
   | { productId: string; mode: "vehicles"; counts: Record<string, number> };
 
+export type ServiceCategory = "lavados" | "detailing";
+
+// Only the fields the user filled in are sent; the server keeps the rest as it is.
+export interface ServiceInput {
+  name: string;
+  price?: number;
+  category?: ServiceCategory;
+  durationMinutes?: number;
+}
+
 export interface Service {
   id: string;
   name: string;
   active: boolean;
   price: number | null; // null for services recorded before pricing
+  category: ServiceCategory | null; // null for services recorded before categories
+  durationMinutes: number | null; // null for services recorded before durations
   recipe: RecipeLineView[];
   cost: number | null; // whole pesos; null while a unit cost is unknown
   costKnown: boolean;
@@ -43,15 +55,15 @@ export function useServices() {
   });
 }
 
-// Changes the name and price of an existing service in one request.
+// Changes the given fields of an existing service in one request.
 export function useUpdateService(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ name, price }: { name: string; price: number }) => {
+    mutationFn: async (input: ServiceInput) => {
       requireOnline();
       const res = await apiFetch(`/api/services/${id}`, {
         method: "PATCH",
-        body: JSON.stringify({ name, price }),
+        body: JSON.stringify(input),
       });
       if (!res.ok) throw await refusalOf(res);
     },
@@ -63,11 +75,11 @@ export function useUpdateService(id: string) {
 export function useAddService() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ name, price }: { name: string; price?: number }) => {
+    mutationFn: async (input: ServiceInput) => {
       requireOnline();
       const res = await apiFetch("/api/services", {
         method: "POST",
-        body: JSON.stringify(price === undefined ? { name } : { name, price }),
+        body: JSON.stringify(input),
       });
       if (!res.ok) throw await refusalOf(res);
     },

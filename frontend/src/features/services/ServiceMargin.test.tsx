@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/queryClient";
 import { marginLabel } from "../../shared/margin";
@@ -17,26 +17,35 @@ const base = { active: true, price: 4000, recipe: [], costKnown: true };
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () =>
-      json({
-        services: [
-          {
-            ...base,
-            id: "s1",
-            name: "Lavado completo",
-            cost: 100,
-            margin: { pesos: 3900, percent: 98 },
-          },
-          {
-            ...base,
-            id: "s2",
-            name: "Encerado",
-            cost: null,
-            costKnown: false,
-            margin: null,
-          },
-        ],
-      }),
+    vi.fn(async (path: string) =>
+      path === "/api/services"
+        ? json({
+            services: [
+              {
+                ...base,
+                id: "s1",
+                name: "Lavado completo",
+                category: "lavados",
+                durationMinutes: 45,
+                cost: 100,
+                margin: { pesos: 3900, percent: 98 },
+              },
+              {
+                ...base,
+                id: "s2",
+                name: "Encerado",
+                category: "lavados",
+                durationMinutes: null,
+                cost: null,
+                costKnown: false,
+                margin: null,
+              },
+            ],
+          })
+        : new Response(JSON.stringify({ error: { code: "NOT_FOUND", message: "x" } }), {
+            status: 404,
+            headers: { "Content-Type": "application/json" },
+          }),
     ),
   );
 });
@@ -53,16 +62,17 @@ describe("margin labels", () => {
   });
 });
 
-describe("margin on the service screen", () => {
+describe("margin on the service detail", () => {
   it("shows the margin for a known cost and 'sin costo' for an unknown one", async () => {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <ServiceList />
       </QueryClientProvider>,
     );
-    const known = (await screen.findByText("Lavado completo")).closest("li") as HTMLElement;
-    expect(within(known).getByText("$3900 · 98 %")).toBeInTheDocument();
-    const unknown = (await screen.findByText("Encerado")).closest("li") as HTMLElement;
-    expect(within(unknown).getByText("sin costo")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /Lavado completo/ }));
+    expect(screen.getByText("$3900 · 98 %")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a servicios" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Encerado/ }));
+    expect(screen.getByText("sin costo")).toBeInTheDocument();
   });
 });

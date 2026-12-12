@@ -3,8 +3,20 @@ import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Drawer } from "../../shared/Drawer";
-import { useSetServiceActive, useUpdateService, type Service } from "./services";
+import {
+  useSetServiceActive,
+  useUpdateService,
+  type Service,
+  type ServiceCategory,
+} from "./services";
 import { RecipeEditor } from "./RecipeEditor";
+import {
+  CategoryField,
+  DurationField,
+  buildServiceInput,
+  categoryLabel,
+  categoryOf,
+} from "./ServiceFields";
 
 const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
 const CARD =
@@ -12,12 +24,14 @@ const CARD =
 
 function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => void }) {
   const [name, setName] = useState(service.name);
+  const [category, setCategory] = useState<ServiceCategory>(categoryOf(service));
+  const [duration, setDuration] = useState(service.durationMinutes?.toString() ?? "");
   const [price, setPrice] = useState(service.price === null ? "" : String(service.price));
   const update = useUpdateService(service.id);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    update.mutate({ name, price: Number(price) }, { onSuccess: onDone });
+    update.mutate(buildServiceInput({ name, category, duration, price }), { onSuccess: onDone });
   }
 
   return (
@@ -26,6 +40,8 @@ function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => 
         {messages.serviceNameLabel}
         <input value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
+      <CategoryField value={category} onChange={setCategory} />
+      <DurationField value={duration} onChange={setDuration} />
       <label>
         {messages.priceLabel}
         <input
@@ -74,6 +90,24 @@ export function ServiceDetail({ service, onBack }: { service: Service; onBack: (
         </button>
       </div>
       <dl className={CARD}>
+        <div className="flex justify-between gap-space-sm">
+          <dt className="font-body-md text-body-md text-on-surface-variant">
+            {messages.serviceCategoryLabel}
+          </dt>
+          <dd className="font-label-lg text-label-lg text-on-surface">
+            {categoryLabel(categoryOf(service))}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-space-sm">
+          <dt className="font-body-md text-body-md text-on-surface-variant">
+            {messages.serviceDurationLabel}
+          </dt>
+          <dd className="font-label-lg text-label-lg text-on-surface">
+            {service.durationMinutes === null
+              ? messages.amountUnknown
+              : messages.durationMinutes(String(service.durationMinutes))}
+          </dd>
+        </div>
         <div className="flex justify-between gap-space-sm">
           <dt className="font-body-md text-body-md text-on-surface-variant">
             {messages.priceLabel}
