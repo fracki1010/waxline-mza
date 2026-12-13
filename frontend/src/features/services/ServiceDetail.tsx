@@ -18,10 +18,6 @@ import {
   categoryOf,
 } from "./ServiceFields";
 
-const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
-const CARD =
-  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0";
-
 function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => void }) {
   const [name, setName] = useState(service.name);
   const [category, setCategory] = useState<ServiceCategory>(categoryOf(service));
@@ -71,85 +67,100 @@ export function ServiceDetail({ service, onBack }: { service: Service; onBack: (
   const [editing, setEditing] = useState(false);
   const closeEditing = useCallback(() => setEditing(false), []);
 
+  const rows: { label: string; value: string }[] = [
+    { label: messages.serviceCategoryLabel, value: categoryLabel(categoryOf(service)) },
+    {
+      label: messages.serviceDurationLabel,
+      value:
+        service.durationMinutes === null
+          ? messages.amountUnknown
+          : messages.durationMinutes(String(service.durationMinutes)),
+    },
+    {
+      label: messages.priceLabel,
+      value:
+        typeof service.price === "number"
+          ? `$${service.price.toLocaleString("es-AR")}`
+          : messages.noPrice,
+    },
+    {
+      label: messages.costLabel,
+      value:
+        service.cost === null ? messages.amountUnknown : `$${service.cost.toLocaleString("es-AR")}`,
+    },
+    { label: messages.marginLabel, value: marginLabel(service.margin) },
+  ];
+
   return (
-    <section className="flex flex-col gap-space-md py-space-sm">
-      <button type="button" className={ACTION} onClick={onBack}>
+    <section className="flex flex-col gap-space-lg py-space-sm">
+      <button
+        type="button"
+        onClick={onBack}
+        className="-ml-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg pr-3 font-label-lg text-label-lg text-primary hover:bg-surface-container active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px]">
+          arrow_back
+        </span>
         {messages.backToServices}
       </button>
+
       <div className="flex items-start justify-between gap-space-sm">
         <h1
           ref={heading}
           tabIndex={-1}
-          className="min-w-0 font-headline-md text-headline-md text-on-surface outline-none"
+          className="flex min-w-0 flex-col items-start gap-space-xs font-headline-md text-headline-md font-bold text-on-surface outline-none"
         >
           {service.name}
-          {!service.active && <span> ({messages.inactiveTag})</span>}
+          {!service.active && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-2.5 py-1 font-label-sm text-label-sm font-semibold text-on-surface-variant">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-outline" />
+              {messages.inactiveTag}
+            </span>
+          )}
         </h1>
-        <button type="button" className={ACTION} onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 font-label-lg text-label-lg text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+            edit
+          </span>
           {messages.editService}
         </button>
       </div>
-      <dl className={CARD}>
-        <div className="flex justify-between gap-space-sm">
-          <dt className="font-body-md text-body-md text-on-surface-variant">
-            {messages.serviceCategoryLabel}
-          </dt>
-          <dd className="font-label-lg text-label-lg text-on-surface">
-            {categoryLabel(categoryOf(service))}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-space-sm">
-          <dt className="font-body-md text-body-md text-on-surface-variant">
-            {messages.serviceDurationLabel}
-          </dt>
-          <dd className="font-label-lg text-label-lg text-on-surface">
-            {service.durationMinutes === null
-              ? messages.amountUnknown
-              : messages.durationMinutes(String(service.durationMinutes))}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-space-sm">
-          <dt className="font-body-md text-body-md text-on-surface-variant">
-            {messages.priceLabel}
-          </dt>
-          <dd className="font-label-lg text-label-lg text-on-surface">
-            {typeof service.price === "number"
-              ? `$${service.price.toLocaleString("es-AR")}`
-              : messages.noPrice}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-space-sm">
-          <dt className="font-body-md text-body-md text-on-surface-variant">
-            {messages.costLabel}
-          </dt>
-          <dd className="font-label-lg text-label-lg text-on-surface">
-            {service.cost === null
-              ? messages.amountUnknown
-              : `$${service.cost.toLocaleString("es-AR")}`}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-space-sm">
-          <dt className="font-body-md text-body-md text-on-surface-variant">
-            {messages.marginLabel}
-          </dt>
-          <dd className="font-label-lg text-label-lg text-on-surface">
-            {marginLabel(service.margin)}
-          </dd>
-        </div>
+
+      <dl className="rounded-xl border border-outline-variant bg-surface-container-lowest p-space-md shadow-sm">
+        {rows.map((row, index) => (
+          <div
+            key={row.label}
+            className={`flex items-center justify-between gap-space-md py-3 ${
+              index === 0 ? "pt-0" : ""
+            } ${index === rows.length - 1 ? "pb-0" : ""} ${
+              index > 0 ? "border-t border-outline-variant/60" : ""
+            }`}
+          >
+            <dt className="font-body-md text-body-md text-on-surface-variant">{row.label}</dt>
+            <dd className="font-title-md text-title-md text-on-surface">{row.value}</dd>
+          </div>
+        ))}
       </dl>
-      <div>
-        <button
-          type="button"
-          className={ACTION}
-          onClick={() => toggle.mutate({ id: service.id, active: !service.active })}
-        >
-          {service.active ? messages.deactivateService : messages.activateService}
-        </button>
-      </div>
+
+      <button
+        type="button"
+        onClick={() => toggle.mutate({ id: service.id, active: !service.active })}
+        className={`flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label-lg text-label-lg hover:bg-surface-container active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          service.active ? "text-error" : "text-primary"
+        }`}
+      >
+        {service.active ? messages.deactivateService : messages.activateService}
+      </button>
+
       <section className="flex flex-col gap-space-sm">
         <h2 className="font-title-md text-title-md text-on-surface">{messages.recipeTitle}</h2>
         <RecipeEditor service={service} />
       </section>
+
       <Drawer open={editing} title={messages.editService} onClose={closeEditing}>
         <ServiceEditForm service={service} onDone={closeEditing} />
       </Drawer>
