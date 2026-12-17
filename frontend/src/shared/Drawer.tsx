@@ -35,13 +35,9 @@ export function Drawer({
       >
         <header className="drawer-head">
           <h2>{title}</h2>
-          <button
-            type="button"
-            className="drawer-close"
-            aria-label={messages.closeDrawer}
-            onClick={onClose}
-          >
-            ×
+          <button type="button" className="drawer-close" onClick={onClose}>
+            <span aria-hidden="true">×</span>
+            <span className="sr-only">{messages.closeDrawer}</span>
           </button>
         </header>
         {children}
