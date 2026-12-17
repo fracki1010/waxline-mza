@@ -21,13 +21,13 @@ test("agenda shows today's appointment and fits the phone width", async ({ page 
 test("a clashing appointment is refused with the overlap message", async ({ page }) => {
   await page.getByRole("button", { name: "Nueva cita" }).click();
   const form = page.getByRole("form", { name: "Nueva cita" });
-  await form.getByLabel("Cliente").fill("María");
+  await form.getByLabel("Cliente", { exact: true }).fill("María");
   await form.getByLabel("Teléfono").fill("+54 11 5555-9999");
   await form.getByLabel("Patente").fill("XY999ZZ");
   await form.getByLabel("Modelo").fill("Fiat");
-  await form.getByRole("radio", { name: /Lavado completo/ }).check();
+  await form.getByText("Lavado completo", { exact: true }).click();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
-  await form.getByRole("radio", { name: "10:00" }).check();
+  await form.getByText("10:00", { exact: true }).click();
   await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByRole("alert")).toContainText("Ese empleado ya tiene una cita");
 });
@@ -35,13 +35,13 @@ test("a clashing appointment is refused with the overlap message", async ({ page
 test("a free appointment is saved, then cancelled and removed from the day", async ({ page }) => {
   await page.getByRole("button", { name: "Nueva cita" }).click();
   const form = page.getByRole("form", { name: "Nueva cita" });
-  await form.getByLabel("Cliente").fill("Lucía");
+  await form.getByLabel("Cliente", { exact: true }).fill("Lucía");
   await form.getByLabel("Teléfono").fill("+54 11 5555-7777");
   await form.getByLabel("Patente").fill("LM456KL");
   await form.getByLabel("Modelo").fill("Peugeot 208");
-  await form.getByRole("radio", { name: /Lavado completo/ }).check();
+  await form.getByText("Lavado completo", { exact: true }).click();
   await form.getByLabel("Empleado").selectOption({ label: "Ana" });
-  await form.getByRole("radio", { name: "15:00" }).check();
+  await form.getByText("15:00", { exact: true }).click();
   await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByText("Lucía")).toBeVisible();
 
@@ -59,7 +59,7 @@ test("signed-in staff can go back home and sign out", async ({ page }) => {
 test("an existing appointment can be edited to another time", async ({ page }) => {
   await page.getByRole("button", { name: /^Editar: Juan Pérez/ }).click();
   const form = page.getByRole("form", { name: "Editar" });
-  await form.getByRole("radio", { name: "12:00" }).check();
+  await form.getByText("12:00", { exact: true }).click();
   await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByRole("form", { name: "Editar" })).toHaveCount(0);
   await expect(page.getByText("12:00")).toBeVisible();

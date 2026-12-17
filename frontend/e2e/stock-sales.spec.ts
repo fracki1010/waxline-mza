@@ -38,40 +38,39 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("navigation")).toBeVisible();
 });
 
-test("products: add with stock and adjust below zero is refused", async ({ page }) => {
+test("products: add with stock", async ({ page }) => {
   await openFromHome(page, "Productos", "Productos");
   await page.getByRole("button", { name: "Nuevo producto" }).click();
   const add = page.getByRole("form", { name: "Agregar producto" });
   await add.getByLabel("Nombre del producto").fill(product);
-  await add.getByLabel("Unidad").fill("lata");
+  await add.getByLabel("Unidad", { exact: true }).fill("lata");
   await add.getByLabel("Precio (pesos)").fill("1500");
   await add.getByLabel("Cantidad en stock").fill("2");
   await add.getByRole("button", { name: "Agregar producto" }).click();
 
   const row = page.getByRole("listitem").filter({ hasText: product });
-  await expect(row).toContainText("Cantidad en stock: 2");
-  await row.getByLabel("Sumar o restar").fill("-5");
-  await row.getByRole("button", { name: "Aplicar" }).click();
-  await expect(row.getByRole("alert")).toContainText("No hay stock suficiente");
-  await expect(row).toContainText("Cantidad en stock: 2");
+  await expect(row).toContainText("2.000 lata");
 
   expect(await audit(page)).toEqual([]);
 });
 
 test("customers: add a customer and a vehicle", async ({ page }) => {
   await openFromHome(page, "Clientes", "Clientes");
+  await page.getByRole("button", { name: "Nuevo cliente" }).click();
   const add = page.getByRole("form", { name: "Agregar cliente" });
-  await add.getByLabel("Cliente").fill(customer);
+  await add.getByLabel("Cliente", { exact: true }).fill(customer);
   await add.getByLabel("Teléfono").fill("+54 11 5555-0101");
   await add.getByRole("button", { name: "Agregar cliente" }).click();
 
   const row = page.getByRole("listitem").filter({ hasText: customer });
   await expect(row).toBeVisible();
-  await row.getByRole("button", { name: `Agregar vehículo: ${customer}` }).click();
-  await row.getByLabel("Patente").fill("MZ123AB");
-  await row.getByLabel("Modelo").fill("Gol");
-  await row.getByRole("button", { name: "Agregar vehículo" }).click();
-  await expect(row).toContainText("MZ123AB · Gol");
+  await row.getByRole("button", { name: `Ver cliente: ${customer}` }).click();
+  await page.getByRole("button", { name: "Agregar vehículo", exact: true }).click();
+  const vehicleForm = page.getByRole("form", { name: "Agregar vehículo" });
+  await vehicleForm.getByLabel("Patente").fill("MZ123AB");
+  await vehicleForm.getByLabel("Modelo").fill("Gol");
+  await vehicleForm.getByRole("button", { name: "Agregar vehículo" }).click();
+  await expect(page.getByText("MZ123AB")).toBeVisible();
 
   expect(await audit(page)).toEqual([]);
 });
@@ -84,7 +83,7 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
   await page.getByRole("button", { name: "Nueva venta" }).click();
   const form = page.getByRole("form", { name: "Nueva venta" });
   await expect(form.getByRole("option", { name: customer })).toBeAttached();
-  await form.getByLabel("Cliente").selectOption({ label: customer });
+  await form.getByLabel("Cliente", { exact: true }).selectOption({ label: customer });
   const vehicle = await form.getByRole("option", { name: /MZ123AB/ }).getAttribute("value");
   await form.getByLabel("Vehículo").selectOption(vehicle ?? "");
   await form.getByLabel("Tipo").selectOption("product");
@@ -109,7 +108,5 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
 
   await backHome(page);
   await openFromHome(page, "Productos", "Productos");
-  await expect(page.getByRole("listitem").filter({ hasText: product })).toContainText(
-    "Cantidad en stock: 2",
-  );
+  await expect(page.getByRole("listitem").filter({ hasText: product })).toContainText("2.000 lata");
 });

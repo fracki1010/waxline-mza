@@ -32,6 +32,7 @@ test("axe in a real browser on agenda, form and services", async ({ page }) => {
   await expect(page.getByRole("form", { name: "Nueva cita" })).toBeVisible();
   const form = await audit(page, "form");
 
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
   await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await page.getByRole("main").getByRole("button", { name: "Servicios" }).click();
   await expect(page.getByText("Lavado completo")).toBeVisible();

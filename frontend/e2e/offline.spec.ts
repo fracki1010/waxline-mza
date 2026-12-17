@@ -67,9 +67,10 @@ test("offline: last agenda stays readable and a stock change is refused before a
   await expect(page.getByText("Juan Pérez")).toBeVisible();
   await backHome(page);
   await openFromHome(page, "Productos", "Productos");
+  await page.getByRole("button", { name: "Nuevo producto" }).click();
   const add = page.getByRole("form", { name: "Agregar producto" });
   await add.getByLabel("Nombre del producto").fill(product);
-  await add.getByLabel("Unidad").fill("lata");
+  await add.getByLabel("Unidad", { exact: true }).fill("lata");
   await add.getByLabel("Precio (pesos)").fill("1500");
   await add.getByLabel("Cantidad en stock").fill("5");
   await add.getByRole("button", { name: "Agregar producto" }).click();
@@ -82,9 +83,12 @@ test("offline: last agenda stays readable and a stock change is refused before a
   });
 
   const row = page.getByRole("listitem").filter({ hasText: product });
-  await row.getByLabel("Sumar o restar").fill("-1");
-  await row.getByRole("button", { name: "Aplicar" }).click();
-  await expect(row.getByRole("alert")).toContainText("Esta acción necesita conexión");
+  await row.getByRole("button", { name: "Ajustar stock" }).click();
+  const sheet = page.getByRole("dialog", { name: `Ajustar stock: ${product}` });
+  await sheet.getByRole("button", { name: "Quitar uno" }).click();
+  await sheet.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(sheet.getByRole("alert")).toContainText("Esta acción necesita conexión");
+  await sheet.getByRole("button", { name: "Cerrar", exact: true }).click();
   expect(adjustments).toEqual([]);
 
   // The agenda opened earlier still shows its data while offline.
@@ -103,6 +107,7 @@ test("offline work is kept, survives a reload, and is sent once when the link re
   );
 
   await openFromHome(page, "Clientes", "Clientes");
+  await page.getByRole("button", { name: "Nuevo cliente" }).click();
   const form = page.getByRole("form", { name: "Agregar cliente" });
   await form.getByLabel("Cliente", { exact: true }).fill(customer);
   await form.getByLabel("Teléfono").fill("1177770000");
@@ -110,7 +115,7 @@ test("offline work is kept, survives a reload, and is sent once when the link re
 
   // The create could not reach the server, so it is queued instead of lost.
   await expect.poll(async () => (await outboxEntries(page)).length).toBe(1);
-  await expect(form).toBeVisible();
+  await expect(form).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("navigation")).toBeVisible();
