@@ -286,7 +286,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
             return (
               <label
                 key={service.id}
-                className={`flex w-full cursor-pointer items-center justify-between gap-space-sm rounded-xl p-space-md transition-all active:scale-[0.99] ${selected ? "bg-primary-fixed/40 shadow-md" : "bg-surface-container-lowest shadow-sm"}`}
+                className={`box-border flex w-full cursor-pointer items-center justify-between gap-space-sm rounded-xl p-space-md transition-all active:scale-[0.99] ${selected ? "bg-primary-fixed/40 shadow-md" : "bg-surface-container-lowest shadow-sm"}`}
               >
                 <input
                   type="radio"
