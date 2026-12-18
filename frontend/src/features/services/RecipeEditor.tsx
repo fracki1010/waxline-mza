@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { messages } from "../../shared/messages";
 import { useProducts } from "../products/products";
@@ -17,6 +18,12 @@ const REFUSALS: Record<string, string> = {
   VALIDATION_ERROR: messages.validationError,
   OFFLINE_BLOCKED: messages.offlineBlocked,
 };
+
+const CARD =
+  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm";
+const SECONDARY_BUTTON = "h-10 rounded-lg px-space-md font-label-lg text-label-lg text-primary";
+const PRIMARY_BUTTON =
+  "h-12 rounded-xl bg-primary px-space-md font-label-lg text-label-lg text-on-primary disabled:opacity-60";
 
 function refusalMessage(err: unknown): string {
   return (err instanceof ApiRefusal && REFUSALS[err.code]) || messages.genericError;
@@ -84,24 +91,32 @@ export function RecipeEditor({ service }: { service: Service }) {
   }
 
   return (
-    <div className="recipe-editor">
+    <div className="flex flex-col gap-space-md">
       {saved.length === 0 ? (
-        <p className="record-detail">{messages.noRecipe}</p>
+        <p className="font-body-md text-body-md text-on-surface-variant">{messages.noRecipe}</p>
       ) : (
-        <ul aria-label={messages.recipeTitle} className="record-list">
+        <ul aria-label={messages.recipeTitle} className="flex flex-col gap-space-sm">
           {saved.map((line) => (
-            <li key={line.productId} className="record-detail">
+            <li
+              key={line.productId}
+              className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant"
+            >
               {productName(line.productId)} · <span>{line.amount ?? messages.amountUnknown}</span>
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={submit} aria-label={`${messages.recipeTitle}: ${service.name}`}>
+      <form
+        onSubmit={submit}
+        aria-label={`${messages.recipeTitle}: ${service.name}`}
+        className="flex flex-col gap-space-md"
+      >
         {lines.map((line) => (
-          <fieldset key={line.key} className="recipe-line">
-            <label>
+          <fieldset key={line.key} className={CARD}>
+            <label className={FIELD}>
               {messages.lineItemLabel}
               <select
+                className={INPUT}
                 value={line.productId}
                 onChange={(e) => update(line.key, { productId: e.target.value })}
               >
@@ -113,9 +128,10 @@ export function RecipeEditor({ service }: { service: Service }) {
                 ))}
               </select>
             </label>
-            <label>
+            <label className={FIELD}>
               {messages.lineModeLabel}
               <select
+                className={INPUT}
                 value={line.mode}
                 onChange={(e) =>
                   update(line.key, { mode: e.target.value as "direct" | "vehicles" })
@@ -126,9 +142,10 @@ export function RecipeEditor({ service }: { service: Service }) {
               </select>
             </label>
             {line.mode === "direct" ? (
-              <label>
+              <label className={FIELD}>
                 {messages.amountPerJobLabel}
                 <input
+                  className={INPUT}
                   type="number"
                   inputMode="decimal"
                   step="0.001"
@@ -139,9 +156,10 @@ export function RecipeEditor({ service }: { service: Service }) {
               </label>
             ) : (
               activeTypes.map((type) => (
-                <label key={type.id}>
+                <label key={type.id} className={FIELD}>
                   {type.name}
                   <input
+                    className={INPUT}
                     type="number"
                     inputMode="numeric"
                     step="1"
@@ -154,20 +172,31 @@ export function RecipeEditor({ service }: { service: Service }) {
                 </label>
               ))
             )}
-            <button
-              type="button"
-              onClick={() => setLines((current) => current.filter((l) => l.key !== line.key))}
-            >
-              {messages.removeLine}
-            </button>
+            <div className="flex">
+              <button
+                type="button"
+                className={SECONDARY_BUTTON}
+                onClick={() => setLines((current) => current.filter((l) => l.key !== line.key))}
+              >
+                {messages.removeLine}
+              </button>
+            </div>
           </fieldset>
         ))}
-        {error !== null && <p role="alert">{error}</p>}
-        <div className="form-actions">
-          <button type="button" onClick={() => setLines((current) => [...current, blankLine()])}>
+        {error !== null && (
+          <p role="alert" className="font-body-sm text-body-sm text-error">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-space-sm">
+          <button
+            type="button"
+            className={SECONDARY_BUTTON}
+            onClick={() => setLines((current) => [...current, blankLine()])}
+          >
             {messages.addRecipeLine}
           </button>
-          <button type="submit" disabled={save.isPending}>
+          <button type="submit" disabled={save.isPending} className={PRIMARY_BUTTON}>
             {messages.saveRecipe}
           </button>
         </div>

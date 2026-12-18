@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -14,6 +15,13 @@ const REFUSALS: Record<string, string> = {
   VALIDATION_ERROR: messages.validationError,
   OFFLINE_BLOCKED: messages.offlineBlocked,
 };
+
+const CARD =
+  "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm";
+const SECONDARY_BUTTON =
+  "h-10 self-start rounded-lg px-space-md font-label-lg text-label-lg text-primary";
+const PRIMARY_BUTTON =
+  "h-12 self-start rounded-xl bg-primary px-space-md font-label-lg text-label-lg text-on-primary disabled:opacity-60";
 
 function refusalMessage(err: unknown): string {
   return (err instanceof ApiRefusal && REFUSALS[err.code]) || messages.genericError;
@@ -40,16 +48,21 @@ function WeightRow({ type }: { type: VehicleType }) {
   }
 
   return (
-    <li className="record">
-      <span className="record-title">{type.name}</span>
-      <span className="record-detail">
+    <li className={CARD}>
+      <span className="font-title-md text-title-md text-on-surface">{type.name}</span>
+      <span className="font-body-sm text-body-sm text-on-surface-variant">
         {messages.weightLabel}: {type.weight}
       </span>
       {editing ? (
-        <form onSubmit={submit} aria-label={`${messages.changeWeight}: ${type.name}`}>
-          <label>
+        <form
+          onSubmit={submit}
+          aria-label={`${messages.changeWeight}: ${type.name}`}
+          className="flex flex-col gap-space-sm"
+        >
+          <label className={FIELD}>
             {messages.weightLabel}
             <input
+              className={INPUT}
               type="number"
               inputMode="decimal"
               step="0.001"
@@ -59,25 +72,32 @@ function WeightRow({ type }: { type: VehicleType }) {
               required
             />
           </label>
-          <button type="submit" disabled={save.isPending}>
-            {messages.saveWeight}
-          </button>
-          <button type="button" onClick={() => setEditing(false)}>
-            {messages.cancelForm}
-          </button>
+          <div className="flex flex-wrap gap-space-sm">
+            <button type="submit" disabled={save.isPending} className={PRIMARY_BUTTON}>
+              {messages.saveWeight}
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className={SECONDARY_BUTTON}>
+              {messages.cancelForm}
+            </button>
+          </div>
         </form>
       ) : (
-        <div className="record-actions">
+        <div className="flex">
           <button
             type="button"
             aria-label={`${messages.changeWeight}: ${type.name}`}
             onClick={() => setEditing(true)}
+            className={SECONDARY_BUTTON}
           >
             {messages.changeWeight}
           </button>
         </div>
       )}
-      {error !== null && <p role="alert">{error}</p>}
+      {error !== null && (
+        <p role="alert" className="font-body-sm text-body-sm text-error">
+          {error}
+        </p>
+      )}
     </li>
   );
 }
@@ -106,25 +126,43 @@ export function VehicleTypeList() {
   }
 
   return (
-    <section>
-      <h1 ref={heading} tabIndex={-1}>
+    <section className="flex flex-col gap-space-md pb-6">
+      <h1 ref={heading} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface">
         {messages.vehicleTypesTitle}
       </h1>
-      {types.isPending && <p role="status">{messages.loading}</p>}
-      {types.isError && <p role="alert">{messages.genericError}</p>}
-      <ul className="record-list">
+      {types.isPending && (
+        <p role="status" className="font-body-md text-body-md text-on-surface-variant">
+          {messages.loading}
+        </p>
+      )}
+      {types.isError && (
+        <p role="alert" className="font-body-md text-body-md text-error">
+          {messages.genericError}
+        </p>
+      )}
+      <ul className="flex flex-col gap-space-sm">
         {types.data?.map((type) => (
           <WeightRow key={type.id} type={type} />
         ))}
       </ul>
-      <form className="form" onSubmit={submit} aria-label={messages.addVehicleType}>
-        <label>
+      <form
+        onSubmit={submit}
+        aria-label={messages.addVehicleType}
+        className="flex flex-col gap-space-md rounded-xl bg-surface-container-lowest p-space-md shadow-sm"
+      >
+        <label className={FIELD}>
           {messages.vehicleTypeNameLabel}
-          <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <input
+            className={INPUT}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
         </label>
-        <label>
+        <label className={FIELD}>
           {messages.weightLabel}
           <input
+            className={INPUT}
             type="number"
             inputMode="decimal"
             step="0.001"
@@ -134,9 +172,13 @@ export function VehicleTypeList() {
             required
           />
         </label>
-        {error !== null && <p role="alert">{error}</p>}
-        <div className="form-actions">
-          <button type="submit" disabled={add.isPending}>
+        {error !== null && (
+          <p role="alert" className="font-body-sm text-body-sm text-error">
+            {error}
+          </p>
+        )}
+        <div className="flex">
+          <button type="submit" disabled={add.isPending} className={PRIMARY_BUTTON}>
             {messages.addVehicleType}
           </button>
         </div>
