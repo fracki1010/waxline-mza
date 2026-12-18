@@ -23,43 +23,57 @@ export function OutboxScreen() {
   }
 
   return (
-    <section>
-      <h1 ref={heading} tabIndex={-1}>
+    <section className="flex flex-col gap-space-md pb-6">
+      <h1 ref={heading} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface">
         {messages.queueTitle}
       </h1>
-      {entries.length === 0 && <p>{messages.queueEmpty}</p>}
+      {entries.length === 0 && (
+        <p className="font-body-md text-body-md text-on-surface-variant">{messages.queueEmpty}</p>
+      )}
       {entries.length > 0 && (
-        <button type="button" onClick={retry} aria-disabled={busy}>
+        <button
+          type="button"
+          onClick={retry}
+          aria-disabled={busy}
+          className="h-12 self-start rounded-xl bg-primary px-space-md font-label-lg text-label-lg text-on-primary"
+        >
           {messages.queueRetry}
         </button>
       )}
-      <ul className="record-list">
-        {entries.map((entry) => (
-          <li
-            key={entry.clientId}
-            className={entry.status === "rejected" ? "record queue-rejected" : "record"}
-          >
-            <span className="record-title">{summarize(entry)}</span>
-            <span className="record-detail queue-state">
-              {entry.status === "rejected"
-                ? `${messages.queueRejected}: ${refusalText(entry.rejectionCode) ?? messages.queueRejectedFallback}`
-                : messages.queuePending}
-            </span>
-            <div className="record-actions">
-              <button
-                type="button"
-                className="record-danger"
-                onClick={() => {
-                  if (window.confirm(messages.queueDiscardConfirm)) {
-                    void outbox.remove(entry.clientId);
-                  }
-                }}
+      <ul className="flex flex-col gap-space-sm">
+        {entries.map((entry) => {
+          const refused = entry.status === "rejected";
+          return (
+            <li
+              key={entry.clientId}
+              className={`flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm ${refused ? "border border-error/40" : ""}`}
+            >
+              <span className="font-title-md text-title-md text-on-surface">
+                {summarize(entry)}
+              </span>
+              <span
+                className={`font-body-sm text-body-sm ${refused ? "text-error" : "text-on-surface-variant"}`}
               >
-                {messages.queueDiscard}
-              </button>
-            </div>
-          </li>
-        ))}
+                {refused
+                  ? `${messages.queueRejected}: ${refusalText(entry.rejectionCode) ?? messages.queueRejectedFallback}`
+                  : messages.queuePending}
+              </span>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="h-10 rounded-lg px-space-md font-label-lg text-label-lg text-error"
+                  onClick={() => {
+                    if (window.confirm(messages.queueDiscardConfirm)) {
+                      void outbox.remove(entry.clientId);
+                    }
+                  }}
+                >
+                  {messages.queueDiscard}
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
