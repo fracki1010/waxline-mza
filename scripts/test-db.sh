@@ -19,7 +19,11 @@ case "${1:-}" in
       fi
     fi
     for _ in $(seq 1 60); do
-      if docker exec "$NAME" mongosh --quiet --eval "db.runCommand({ping:1})" >/dev/null 2>&1; then exit 0; fi
+      if docker exec "$NAME" mongosh --quiet --eval "db.runCommand({ping:1})" >/dev/null 2>&1; then
+        # Backend tests run on a fixed 2026 clock, so the TTL monitor (real clock) would delete their sessions mid-run.
+        docker exec "$NAME" mongosh --quiet --eval "db.adminCommand({setParameter: 1, ttlMonitorSleepSecs: 86400})" >/dev/null
+        exit 0
+      fi
       sleep 1
     done
     echo "test-db: timed out waiting for $NAME" >&2
