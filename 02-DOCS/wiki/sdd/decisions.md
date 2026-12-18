@@ -99,3 +99,9 @@ Context   — two items left open in the T015 and T016 ledger: min-instances (co
 Decision   — min-instances stays 0, and `ALLOWED_ORIGINS` stays `https://waxline-mza.web.app`. Both values are the defaults in `deploy/deploy-api.sh`.
 Why        — the owner answered "bien vamos con eso" and then "si" to the proposed values. The reasons were not stated in the chat.
 Accepted   — Atlas network access stays at 0.0.0.0/0 (plan risk 3). A fixed egress is still an open option for later.
+
+## 2026-12-17 — Product stock never goes below zero; the app clamps at 0  (feature: cost-and-stock-usage)
+Context   — the stock sheet no longer has a "sumar o restar" input, and its stepper cannot go below zero. The open question was whether stock may go negative, which would change the below-zero refusal test.
+Decision   — stock stays at 0 or above. A product change that would go below zero is refused with `INSUFFICIENT_STOCK` (backend, `product.ts`), and the stepper clamps at 0 (`ProductList.tsx`). A sale that needs more stock than there is is refused with `INSUFFICIENT_STOCK` and changes nothing (`sales.ts`).
+Why        — the owner said "stock en 0, no hay negativo". The backend already enforces it with a conditional decrement, so the e2e product test does not need a below-zero step.
+Accepted   — the e2e below-zero refusal step stays removed from `stock-sales.spec.ts`; the sales path keeps covering the refusal.
