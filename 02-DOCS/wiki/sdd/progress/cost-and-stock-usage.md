@@ -26,3 +26,12 @@ Plan: [../plans/cost-and-stock-usage.md](../plans/cost-and-stock-usage.md) · Sp
 - **Offline rule (AC12):** a sale with a service line, and a vehicle created with a chosen vehicle type, are refused offline with `OFFLINE_BLOCKED` and not queued. Appointments still queue. Product-only sales still queue as before. Confirmed by the owner on 2026-12-07.
 - **Projection:** an upcoming appointment that cannot be computed (for example a vehicle-unit recipe on a product without yield) is left out of the projection. Shortcut, to be flagged in a later change.
 - **Margin percent:** rounded half-up to a whole number; `—` when the price is 0.
+
+## Manual check at 375px, completion (2026-12-17)
+
+- Re-seeded `waxline_e2e` before the run, so the earlier test data (product "Cera e2e", customer "Cliente e2e") was removed and recreated for this check.
+- Passed, no horizontal scroll: new sale form, new appointment form (vehicle type select shows "auto"), recipe editor with a vehicle-unit line (1 auto → 0.250 lata, cost $225).
+- Passed: projection with an upcoming appointment (tomorrow 10:00, Lavado completo): "Actual: 10.000 lata · Proyectado: 9.750".
+- Open finding 1: the selected service card in the appointment form is scaled (343 px wide inside a 311 px container) and reaches the screen edge. Not fixed in this check.
+- Open finding 2: a service with a cost but no price shows "sin costo" as its margin. `marginLabel` maps every null margin to "sin costo", and the backend returns null when the price is missing. Not fixed in this check.
+- Not covered: changing a vehicle weight and then reading the projection in the browser (covered by the automated projection test).
