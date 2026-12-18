@@ -229,6 +229,10 @@ export const messages = {
   decreaseStock: "Quitar uno",
   increaseStock: "Sumar uno",
   projectedQtyLabel: "Proyectado",
+  unprojectedAppointments: (count: string) =>
+    count === "1"
+      ? "1 turno no se pudo calcular y no está en la proyección."
+      : `${count} turnos no se pudieron calcular y no están en la proyección.`,
   marginLabel: "Margen",
 } as const;
 

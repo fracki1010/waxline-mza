@@ -24,13 +24,19 @@ export function createProjectionRouter(): Router {
     const serviceById = new Map(serviceList.map((s) => [s._id.toHexString(), s]));
 
     const used = new Map<string, bigint>(); // product id → milli units taken by upcoming appointments
+    let unprojectedAppointments = 0; // upcoming appointments whose consumption cannot be computed
     for (const appointment of await services.appointments.upcoming(now)) {
       const service = serviceById.get(appointment.serviceId.toHexString());
-      if (!service) continue;
+      if (!service) {
+        unprojectedAppointments += 1;
+        continue;
+      }
       const typeId = (appointment.vehicleTypeId ?? defaultType).toHexString();
-      // shortcut: an appointment whose recipe cannot be computed is left out of the projection; upgrade to flag it
       const { items } = consumeRecipe(projectRecipe(service.recipe ?? [], typeId), ctx, 1);
-      if (items === null) continue;
+      if (items === null) {
+        unprojectedAppointments += 1;
+        continue;
+      }
       for (const item of items) {
         const key = item.productId.toHexString();
         used.set(key, (used.get(key) ?? 0n) + toMilli(item.amount));
@@ -39,6 +45,7 @@ export function createProjectionRouter(): Router {
 
     const products = await services.products.list();
     res.json({
+      unprojectedAppointments,
       products: products.map((p) => {
         const id = p._id.toHexString();
         const current = toMilli(p.quantity.toString());

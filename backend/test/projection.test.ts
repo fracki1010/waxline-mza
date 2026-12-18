@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import type { Express } from "express";
 import { createApp } from "../src/app.js";
 import { ensureIndexes } from "../src/indexes.js";
@@ -130,5 +130,25 @@ describe("projected stock after upcoming appointments (AC10)", () => {
 
     await withSession(request(app).patch(`/api/vehicle-types/${camionetaId}`)).send({ weight: 3 });
     expect(await projectionOf(shampoo)).toMatchObject({ projectedQty: "9.400" });
+  });
+
+  it("counts upcoming appointments it cannot compute instead of dropping them silently", async () => {
+    const shampoo = await addProduct("Shampoo", 10, 5);
+    const service = await addService("Lavado por unidades");
+    await setRecipe(service, [{ productId: shampoo, mode: "vehicles", counts: { [autoId]: 1 } }]);
+    await book(service, "2026-03-05T10:00:00Z");
+    const before = await withSession(request(app).get("/api/projection"));
+    expect(before.body.unprojectedAppointments).toBe(0);
+
+    // Legacy data: the product lost its yield, so the vehicle recipe can no longer be converted.
+    await db
+      .collection("products")
+      .updateOne({ _id: new ObjectId(shampoo) }, { $unset: { yieldAutos: "" } });
+
+    const after = await withSession(request(app).get("/api/projection"));
+    expect(after.body.unprojectedAppointments).toBe(1);
+    expect(after.body.products.find((p: { id: string }) => p.id === shampoo)).toMatchObject({
+      projectedQty: "10.000",
+    });
   });
 });
