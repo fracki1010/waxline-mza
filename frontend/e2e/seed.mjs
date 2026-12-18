@@ -4,7 +4,9 @@ import { env } from "node:process";
 
 const require = createRequire(import.meta.url);
 const backend = new URL("../../backend/", import.meta.url);
-const { MongoClient, ObjectId } = require(new URL("node_modules/mongodb", backend).pathname);
+const { MongoClient, ObjectId, Decimal128 } = require(
+  new URL("node_modules/mongodb", backend).pathname,
+);
 const { ensureIndexes } = await import(new URL("dist/indexes.js", backend));
 const { hashPassword } = await import(new URL("dist/services/hash.js", backend));
 const { createStaffModel } = await import(new URL("dist/models/staff.js", backend));
@@ -39,10 +41,35 @@ const ana = await staff.createStaff(
   },
   now,
 );
+// One product with stock, so the product list, the projection and a recipe line can be exercised.
+const shampoo = new ObjectId();
+await db.collection("products").insertOne({
+  _id: shampoo,
+  name: "Shampoo",
+  unit: "ml",
+  price: 0,
+  quantity: Decimal128.fromString("5000.000"),
+  unitCost: 3,
+  yieldAutos: null,
+  active: true,
+  createdBy: "seed",
+  updatedBy: "seed",
+  createdAt: now,
+  updatedAt: now,
+});
+
 const services = db.collection("services");
 const lavado = new ObjectId();
 await services.insertMany([
-  { _id: lavado, name: "Lavado completo", active: true, createdAt: now, updatedAt: now },
+  {
+    _id: lavado,
+    name: "Lavado completo",
+    active: true,
+    // One direct recipe line so the saved recipe shows a product name and amount.
+    recipe: [{ productId: shampoo, mode: "direct", amount: Decimal128.fromString("250.000") }],
+    createdAt: now,
+    updatedAt: now,
+  },
   { _id: new ObjectId(), name: "Encerado", active: false, createdAt: now, updatedAt: now },
 ]);
 
