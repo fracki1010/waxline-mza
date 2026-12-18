@@ -32,6 +32,6 @@ Plan: [../plans/cost-and-stock-usage.md](../plans/cost-and-stock-usage.md) · Sp
 - Re-seeded `waxline_e2e` before the run, so the earlier test data (product "Cera e2e", customer "Cliente e2e") was removed and recreated for this check.
 - Passed, no horizontal scroll: new sale form, new appointment form (vehicle type select shows "auto"), recipe editor with a vehicle-unit line (1 auto → 0.250 lata, cost $225).
 - Passed: projection with an upcoming appointment (tomorrow 10:00, Lavado completo): "Actual: 10.000 lata · Proyectado: 9.750".
-- Open finding 1: the selected service card in the appointment form is scaled (343 px wide inside a 311 px container) and reaches the screen edge. Not fixed in this check.
-- Open finding 2: a service with a cost but no price shows "sin costo" as its margin. `marginLabel` maps every null margin to "sin costo", and the backend returns null when the price is missing. Not fixed in this check.
+- Finding 1 (fixed): the selected service card in the appointment form overflowed its container (343 px in a 311 px container). The card had `content-box` sizing; it now has `box-border`. Re-measured at 375px: 311 px, no overflow.
+- Finding 2 (fixed): a service with a cost but no price showed "sin costo" as its margin. The service detail now shows "sin precio" when the price is missing and the margin is null. Re-verified in the browser and covered by `ServiceMargin.test.tsx`.
 - Not covered: changing a vehicle weight and then reading the projection in the browser (covered by the automated projection test).
