@@ -32,20 +32,38 @@ export function Projection() {
   const projection = useProjection();
   const products = projection.data?.products;
   return (
-    <section aria-label={messages.projectionTitle}>
-      {projection.isPending && <p role="status">{messages.loading}</p>}
-      {projection.isError && <p role="alert">{messages.genericError}</p>}
+    <section aria-label={messages.projectionTitle} className="flex flex-col gap-space-md pb-6">
+      {projection.isPending && (
+        <p role="status" className="font-body-md text-body-md text-on-surface-variant">
+          {messages.loading}
+        </p>
+      )}
+      {projection.isError && (
+        <p role="alert" className="font-body-md text-body-md text-error">
+          {messages.genericError}
+        </p>
+      )}
       {projection.data && projection.data.unprojectedAppointments > 0 && (
-        <p role="status">
+        <p
+          role="status"
+          className="rounded-lg bg-secondary-container px-space-md py-space-sm font-label-md text-label-md text-on-secondary-container"
+        >
           {messages.unprojectedAppointments(String(projection.data.unprojectedAppointments))}
         </p>
       )}
-      {products?.length === 0 && <p>{messages.productsEmpty}</p>}
-      <ul className="record-list">
+      {products?.length === 0 && (
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          {messages.productsEmpty}
+        </p>
+      )}
+      <ul className="flex flex-col gap-space-sm">
         {products?.map((p) => (
-          <li key={p.id} className="record">
-            <span className="record-title">{p.name}</span>
-            <span className="record-detail">
+          <li
+            key={p.id}
+            className="flex flex-col gap-space-xs rounded-xl bg-surface-container-lowest p-space-md shadow-sm"
+          >
+            <span className="font-title-md text-title-md text-on-surface">{p.name}</span>
+            <span className="font-body-sm text-body-sm text-on-surface-variant">
               {messages.currentQtyLabel}: <span>{p.currentQty}</span> {p.unit} ·{" "}
               {messages.projectedQtyLabel}: <span>{p.projectedQty}</span>
             </span>
