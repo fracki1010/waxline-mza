@@ -40,6 +40,16 @@ beforeEach(() => {
                 costKnown: false,
                 margin: null,
               },
+              {
+                ...base,
+                id: "s3",
+                name: "Detallado",
+                category: "detailing",
+                durationMinutes: 60,
+                price: null,
+                cost: 200,
+                margin: null,
+              },
             ],
           })
         : new Response(JSON.stringify({ error: { code: "NOT_FOUND", message: "x" } }), {
@@ -74,5 +84,17 @@ describe("margin on the service detail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Volver a servicios" }));
     fireEvent.click(await screen.findByRole("button", { name: /Encerado/ }));
     expect(screen.getByText("sin costo")).toBeInTheDocument();
+  });
+
+  it("shows 'sin precio' instead of 'sin costo' when the service has a cost but no price", async () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <ServiceList />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Detailing" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Detallado/ }));
+    expect(screen.getByText("sin precio")).toBeInTheDocument();
+    expect(screen.queryByText("sin costo")).not.toBeInTheDocument();
   });
 });

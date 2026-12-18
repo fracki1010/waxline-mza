@@ -192,6 +192,7 @@ export const messages = {
   unitCostLabel: "Costo unitario (pesos)",
   yieldLabel: "Autos que rinde una unidad",
   noCost: "sin costo",
+  noMarginWithoutPrice: "sin precio",
   recipeButton: "Receta",
   recipeTitle: "Receta",
   addRecipeLine: "Agregar línea",

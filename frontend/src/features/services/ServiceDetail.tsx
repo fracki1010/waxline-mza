@@ -88,7 +88,14 @@ export function ServiceDetail({ service, onBack }: { service: Service; onBack: (
       value:
         service.cost === null ? messages.amountUnknown : `$${service.cost.toLocaleString("es-AR")}`,
     },
-    { label: messages.marginLabel, value: marginLabel(service.margin) },
+    {
+      label: messages.marginLabel,
+      // A null margin means no price or no known cost; the price tells them apart.
+      value:
+        service.margin == null && typeof service.price !== "number"
+          ? messages.noMarginWithoutPrice
+          : marginLabel(service.margin),
+    },
   ];
 
   return (
