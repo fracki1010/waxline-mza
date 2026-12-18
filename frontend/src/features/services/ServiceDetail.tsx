@@ -3,6 +3,7 @@ import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Drawer } from "../../shared/Drawer";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import {
   useSetServiceActive,
   useUpdateService,
@@ -32,15 +33,16 @@ function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => 
 
   return (
     <form className="form" onSubmit={submit}>
-      <label>
+      <label className={FIELD}>
         {messages.serviceNameLabel}
-        <input value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
       <CategoryField value={category} onChange={setCategory} />
       <DurationField value={duration} onChange={setDuration} />
-      <label>
+      <label className={FIELD}>
         {messages.priceLabel}
         <input
+          className={INPUT}
           type="number"
           inputMode="numeric"
           min="0"

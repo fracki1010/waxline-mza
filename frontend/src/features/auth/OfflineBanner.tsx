@@ -26,7 +26,10 @@ export function OfflineBanner() {
     setRecovered(!offline);
   }
   return (
-    <p role="status" className="banner">
+    <p
+      role="status"
+      className="mb-space-md rounded-lg bg-secondary-container px-space-md py-space-sm font-label-md text-label-md text-on-secondary-container empty:m-0 empty:p-0"
+    >
       {offline ? messages.offlineBanner : recovered ? messages.backOnline : ""}
     </p>
   );
