@@ -35,3 +35,9 @@ Plan: [../plans/cost-and-stock-usage.md](../plans/cost-and-stock-usage.md) · Sp
 - Finding 1 (fixed): the selected service card in the appointment form overflowed its container (343 px in a 311 px container). The card had `content-box` sizing; it now has `box-border`. Re-measured at 375px: 311 px, no overflow.
 - Finding 2 (fixed): a service with a cost but no price showed "sin costo" as its margin. The service detail now shows "sin precio" when the price is missing and the margin is null. Re-verified in the browser and covered by `ServiceMargin.test.tsx`.
 - Not covered: changing a vehicle weight and then reading the projection in the browser (covered by the automated projection test).
+
+## Closer gate (2026-12-19, T030)
+
+- Backend: lint, typecheck and tests green (301/301).
+- Frontend: lint and typecheck green; tests 239/239 on an isolated rerun. The first run failed with Vitest worker start timeouts under machine load (same pattern as WAX-1, not an app failure).
+- Groups A, B and C are on `main`; no code changed for the closer.
