@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   testMatch: /.*\.spec\.ts/,
+  globalSetup: "./e2e/global-setup.ts",
   use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {
