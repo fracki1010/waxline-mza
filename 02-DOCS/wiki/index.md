@@ -6,6 +6,8 @@
 | User profile | `02-DOCS/wiki/harness/user-profile.md` |
 | Installation plan | `02-DOCS/wiki/harness/installation-plan.md` |
 | Harness decisions | `02-DOCS/wiki/harness/decisions.md` |
+| Test pipeline: pre-commit gate, worker pool, e2e data | `02-DOCS/wiki/harness/test-pipeline.md` |
+| Production release and checks | `02-DOCS/wiki/harness/release-and-production-checks.md` |
 
 ## sdd
 | Page | Path |
