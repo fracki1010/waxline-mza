@@ -58,6 +58,36 @@ await db.collection("products").insertOne({
   updatedAt: now,
 });
 
+// A product with no yield: a per-vehicle recipe line on it cannot be computed, so upcoming jobs using it are left out of the projection.
+const toallas = new ObjectId();
+await db.collection("products").insertOne({
+  _id: toallas,
+  name: "Toallas de microfibra",
+  unit: "unidad",
+  price: 0,
+  quantity: Decimal128.fromString("40.000"),
+  unitCost: 500,
+  yieldAutos: null,
+  active: true,
+  createdBy: "seed",
+  updatedBy: "seed",
+  createdAt: now,
+  updatedAt: now,
+});
+
+// The default vehicle type, so a per-vehicle recipe line can name it.
+const auto = new ObjectId();
+await db.collection("vehicle_types").insertOne({
+  _id: auto,
+  name: "auto",
+  weight: Decimal128.fromString("1.000"),
+  active: true,
+  createdBy: "seed",
+  updatedBy: "seed",
+  createdAt: now,
+  updatedAt: now,
+});
+
 const services = db.collection("services");
 const lavado = new ObjectId();
 await services.insertMany([
@@ -65,8 +95,11 @@ await services.insertMany([
     _id: lavado,
     name: "Lavado completo",
     active: true,
-    // One direct recipe line so the saved recipe shows a product name and amount.
-    recipe: [{ productId: shampoo, mode: "direct", amount: Decimal128.fromString("250.000") }],
+    // A direct line shows a product name and amount; a per-vehicle line shows the vehicle counts.
+    recipe: [
+      { productId: shampoo, mode: "direct", amount: Decimal128.fromString("250.000") },
+      { productId: toallas, mode: "vehicles", counts: { [auto.toHexString()]: 1 } },
+    ],
     createdAt: now,
     updatedAt: now,
   },
@@ -87,6 +120,27 @@ await db.collection("appointments").insertOne({
   employeeId: new ObjectId(ana.id),
   start: day,
   end,
+  status: "active",
+  createdBy: "seed",
+  updatedBy: "seed",
+  createdAt: now,
+  updatedAt: now,
+});
+
+// One upcoming appointment for tomorrow 10:00 using Lavado completo, so the projection has a job to count.
+const tomorrow = new Date(day);
+tomorrow.setDate(tomorrow.getDate() + 1);
+const tomorrowEnd = new Date(tomorrow);
+tomorrowEnd.setHours(11);
+await db.collection("appointments").insertOne({
+  customerName: "María Gómez",
+  customerPhone: "+54 11 5555-9876",
+  plate: "AC456EF",
+  model: "Corsa",
+  serviceId: lavado,
+  employeeId: new ObjectId(ana.id),
+  start: tomorrow,
+  end: tomorrowEnd,
   status: "active",
   createdBy: "seed",
   updatedBy: "seed",
