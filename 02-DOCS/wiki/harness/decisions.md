@@ -9,3 +9,8 @@
 - Creates carry a client-generated `clientId` in the body; replays are idempotent on the server.
 - Signing out keeps the outbox (queued work is not lost); it clears every other cached query, including the IndexedDB copy.
 - Queue tile: tonal tint while changes wait; error tint when the server refused one; the count is pending only.
+
+## Test pool and e2e data (2026-12-19)
+- WAX-1: frontend Vitest uses `maxWorkers: 4`. The default (cores − 1) timed out starting workers under full CPU load. Alternatives rejected: `isolate: false` (broke 19–20 tests even at idle), raising the worker start timeout (hard-coded in Vitest, not configurable here).
+- The e2e run reseeds the test database before every run (`frontend/e2e/global-setup.ts`). The seeded "tomorrow" appointment is what the projection test needs, and it expires after a day. Alternatives: a longer horizon in the seed (still expires), or creating the appointment inside the test (needs an API flow for vehicle and recipe setup).
+- Production is published only after an explicit yes from the owner, and production screens are checked by the owner signing in, never with the e2e credentials.
