@@ -41,7 +41,7 @@
   ],
   "agents": [],
   "ownSkills": [],
-  "catalogVersion": "4.2.4",
+  "catalogVersion": "4.3.0",
   "tier": null,
   "optOuts": [
     "trunk-guard"
