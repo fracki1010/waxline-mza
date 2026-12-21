@@ -29,8 +29,6 @@ Production is only published on the owner's explicit yes. Work lands on `main` f
 
 If the build hashes match a previous deploy, the app code did not change; a docs-only commit on top is safe to ship.
 
-Record of the 2026-12-20 deploy: the bundle hashes (`index-DcHezYcv.js`, `index-CXF668OI.css`) were identical to production, so the deploy republished the same files. It was made only after the owner's explicit yes, and `/api/health` returned 200 afterwards. See [the 2026-12-20 worklog](../../raw/worklog/2026-12-20-product-service-tests-and-deploy.md).
-
 ## Internal screens in production
 
 - The e2e credentials are local-only. They must never be used against production.
