@@ -43,3 +43,21 @@ test("services: add a new service, then see it in the list and its detail", asyn
   await expect(page.getByText("Lavados", { exact: true })).toBeVisible();
   await expect(page.getByText("$3.500", { exact: true })).toBeVisible();
 });
+
+test("services: a negative price is stopped by the form and nothing is saved", async ({ page }) => {
+  const negative = `${service} neg`;
+  await openFromHome(page, "Servicios", "Servicios");
+
+  await page.getByRole("button", { name: "Nuevo servicio" }).click();
+  const drawer = page.getByRole("dialog", { name: "Nuevo servicio" });
+  await drawer.getByLabel("Nombre del servicio").fill(negative);
+  await drawer.getByRole("combobox", { name: "Categoría" }).selectOption("lavados");
+  await drawer.getByLabel("Duración (minutos)").fill("30");
+  await drawer.getByLabel("Precio (pesos)").fill("-1");
+  await drawer.getByRole("button", { name: "Agregar servicio" }).click();
+
+  // The browser's own constraint (min 0) keeps the drawer open; the list never receives the item.
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByLabel("Precio (pesos)")).toHaveJSProperty("validity.valid", false);
+  await expect(page.getByRole("button", { name: new RegExp(negative) })).toHaveCount(0);
+});
