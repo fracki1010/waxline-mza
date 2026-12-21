@@ -2,9 +2,15 @@
 
 Newest entry first.
 
+## 2026-12-20 — Worklog of product, service and customer tests and deploy
+
+- Source: [2026-12-20 worklog](../raw/worklog/2026-12-20-product-service-tests-and-deploy.md).
+- Added backend flow tests (315/315) and product form tests (247/247 frontend), pushed `5f1a14f`.
+- Deployed to production with an identical bundle; decisions appended to [harness decisions](harness/decisions.md).
+
 ## 2026-12-19 — Compile of the closeout worklog
 
-- Source: [2026-12-19 closeout worklog](raw/worklog/2026-12-19-cost-stock-and-qa-closeout.md).
+- Source: [2026-12-19 closeout worklog](../raw/worklog/2026-12-19-cost-stock-and-qa-closeout.md).
 - Added [test-pipeline](harness/test-pipeline.md) and [release-and-production-checks](harness/release-and-production-checks.md).
 - Updated [index](index.md) with both pages.
 - Decisions were already appended to [harness decisions](harness/decisions.md) at sweep time.
