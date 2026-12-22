@@ -12,11 +12,27 @@ import { useSession } from "./session";
 function Loading({ focus }: { focus: boolean }) {
   const heading = useScreenFocus(focus);
   return (
-    <main className="screen">
-      <h1 ref={heading} tabIndex={-1}>
-        {messages.appName}
-      </h1>
-      <p role="status">{messages.loading}</p>
+    <main className="loading-screen">
+      <div className="screen-enter flex flex-col items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-sm">
+          <span
+            className="font-headline-md text-headline-md font-bold text-on-primary"
+            aria-hidden="true"
+          >
+            W
+          </span>
+        </div>
+        <h1 ref={heading} tabIndex={-1} className="mb-0 text-center outline-none">
+          {messages.appName}
+        </h1>
+        <span
+          aria-hidden="true"
+          className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary motion-reduce:animate-none"
+        />
+        <p role="status" className="font-body-sm text-body-sm text-on-surface-variant">
+          {messages.loading}
+        </p>
+      </div>
     </main>
   );
 }

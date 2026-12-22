@@ -6,7 +6,7 @@ import { useSignIn } from "./session";
 import { useSignOutNotice } from "./signOutNotice";
 
 const INPUT =
-  "w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all";
+  "w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-[border-color,box-shadow] duration-150 ease-out";
 const LABEL = "block font-label-md text-label-md text-on-surface mb-1.5";
 const ALERT =
   "flex items-center gap-2.5 rounded-xl bg-error-container text-on-error-container px-3.5 py-3 font-body-sm text-body-sm font-medium";
@@ -70,7 +70,7 @@ export function SignIn() {
   return (
     <main className="flex min-h-[100dvh] flex-col justify-between bg-surface px-4 py-8 text-on-surface antialiased">
       <section className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-        <div className="box-border w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
+        <div className="screen-enter box-border w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary shadow-sm">
               <span
@@ -136,7 +136,7 @@ export function SignIn() {
                 <button
                   type="button"
                   aria-label={showPassword ? messages.hidePassword : messages.showPassword}
-                  className="absolute right-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center p-0 rounded-lg text-on-surface-variant transition-all hover:bg-surface-container active:scale-95"
+                  className="absolute right-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center p-0 rounded-lg text-on-surface-variant transition-[background-color,transform] duration-150 ease-out hover:bg-surface-container active:scale-95"
                   onClick={() => setShowPassword((shown) => !shown)}
                 >
                   <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -155,7 +155,7 @@ export function SignIn() {
                 type="submit"
                 aria-disabled={isPending}
                 aria-busy={isPending}
-                className="flex h-12 min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-75"
+                className="flex h-12 min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary font-label-lg text-label-lg text-on-primary transition-[background-color,transform] duration-150 ease-out hover:bg-primary-container active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-75"
               >
                 {isPending ? messages.signingIn : messages.signInButton}
               </button>
