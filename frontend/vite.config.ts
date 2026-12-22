@@ -10,8 +10,9 @@ export default defineConfig({
     allowOnly: false,
     environment: "jsdom",
     globals: true,
-    // Default (cores - 1) workers time out starting under full CPU load (WAX-1); 4 is stable.
-    maxWorkers: 4,
+    // Default (cores - 1) workers time out starting under full CPU load (WAX-1). Under 16 CPU spinners,
+    // 2 workers passed 3/3 runs with no timeouts; 4 workers had one run with 4 files never started.
+    maxWorkers: 2,
     setupFiles: ["./src/setupTests.ts"],
     include: ["src/**/*.test.tsx", "src/**/*.test.ts"],
     coverage: {
