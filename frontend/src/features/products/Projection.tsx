@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api";
 import { refusalOf } from "../../shared/apiRefusal";
+import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 
 export interface ProjectedProduct {
@@ -64,8 +65,8 @@ export function Projection() {
           >
             <span className="font-title-md text-title-md text-on-surface">{p.name}</span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
-              {messages.currentQtyLabel}: <span>{p.currentQty}</span> {p.unit} ·{" "}
-              {messages.projectedQtyLabel}: <span>{p.projectedQty}</span>
+              {messages.currentQtyLabel}: <span>{formatQuantity(p.currentQty)}</span> {p.unit} ·{" "}
+              {messages.projectedQtyLabel}: <span>{formatQuantity(p.projectedQty)}</span>
             </span>
           </li>
         ))}

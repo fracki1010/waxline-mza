@@ -180,7 +180,7 @@ export function ServiceList() {
           placeholder={messages.serviceSearchPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="min-w-0 w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none"
+          className="min-w-0 w-full bg-transparent font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none"
         />
         {query !== "" && (
           <button

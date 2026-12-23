@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
+import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -54,7 +55,7 @@ export function SalesScreen() {
         {messages.dayLabel}
         <input
           type="date"
-          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-md text-body-md text-on-surface shadow-sm"
+          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-lg text-body-lg text-on-surface shadow-sm"
           value={day}
           onChange={(e) => setDay(e.target.value)}
         />
@@ -84,7 +85,14 @@ export function SalesScreen() {
             key={sale.id}
             sale={sale}
             customer={customerName(sale.customerId)}
-            onCancel={() => cancel.mutate(sale.id)}
+            onCancel={() => {
+              if (
+                window.confirm(
+                  messages.cancelSaleConfirm(customerName(sale.customerId), money(sale.total)),
+                )
+              )
+                cancel.mutate(sale.id);
+            }}
           />
         ))}
       </ul>
@@ -116,7 +124,7 @@ function SaleRow({
         {cancelled && <span> ({messages.saleCancelled})</span>}
       </span>
       <span className="font-body-sm text-body-sm text-on-surface-variant">
-        {sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ")}
+        {sale.lines.map((line) => `${line.name} × ${formatQuantity(line.quantity)}`).join(", ")}
       </span>
       <span className="font-body-sm text-body-sm text-on-surface-variant">
         {messages.marginLabel}: <span>{marginLabel(sale.margin)}</span>

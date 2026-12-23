@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { FIELD, INPUT } from "../../shared/formClasses";
 import { ApiRefusal } from "../../shared/apiRefusal";
+import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useProducts } from "../products/products";
 import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
@@ -101,7 +102,10 @@ export function RecipeEditor({ service }: { service: Service }) {
               key={line.productId}
               className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant"
             >
-              {productName(line.productId)} · <span>{line.amount ?? messages.amountUnknown}</span>
+              {productName(line.productId)} ·{" "}
+              <span>
+                {line.amount === null ? messages.amountUnknown : formatQuantity(line.amount)}
+              </span>
             </li>
           ))}
         </ul>

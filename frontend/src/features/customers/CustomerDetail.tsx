@@ -1,6 +1,7 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { ApiRefusal, refusalMessage } from "../../shared/apiRefusal";
 import { Drawer } from "../../shared/Drawer";
+import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
@@ -23,7 +24,7 @@ const dayTime = (iso: string) =>
 
 // Summary of a sale: the services and products it covered, in the order they were sold.
 const linesOf = (sale: CustomerSale) =>
-  sale.lines.map((line) => `${line.name} × ${line.quantity}`).join(", ");
+  sale.lines.map((line) => `${line.name} × ${formatQuantity(line.quantity)}`).join(", ");
 
 const CARD = "rounded-xl border border-outline-variant bg-surface-container-lowest";
 const FOCUS =

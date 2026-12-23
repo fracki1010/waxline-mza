@@ -49,7 +49,7 @@ test("products: add with stock", async ({ page }) => {
   await add.getByRole("button", { name: "Agregar producto" }).click();
 
   const row = page.getByRole("listitem").filter({ hasText: product });
-  await expect(row).toContainText("2.000 lata");
+  await expect(row).toContainText("2 lata");
 
   expect(await audit(page)).toEqual([]);
 });
@@ -103,10 +103,11 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
 
   expect(await audit(page)).toEqual([]);
 
+  page.once("dialog", (dialog) => dialog.accept());
   await sale.getByRole("button", { name: /^Anular venta/ }).click();
   await expect(sale).toContainText("Anulada");
 
   await backHome(page);
   await openFromHome(page, "Productos", "Productos");
-  await expect(page.getByRole("listitem").filter({ hasText: product })).toContainText("2.000 lata");
+  await expect(page.getByRole("listitem").filter({ hasText: product })).toContainText("2 lata");
 });

@@ -35,7 +35,7 @@ test("products: add with unit cost and yield, then see the cost in the list", as
   await add.getByRole("button", { name: "Agregar producto" }).click();
 
   const row = page.getByRole("listitem").filter({ hasText: product });
-  await expect(row).toContainText("4.000 botella");
+  await expect(row).toContainText("4 botella");
   await expect(row).toContainText("costo $800");
 });
 

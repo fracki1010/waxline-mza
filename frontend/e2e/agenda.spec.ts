@@ -45,6 +45,7 @@ test("a free appointment is saved, then cancelled and removed from the day", asy
   await form.getByRole("button", { name: "Confirmar cita" }).click();
   await expect(page.getByText("Lucía")).toBeVisible();
 
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: /^Cancelar cita: Lucía/ }).click();
   await expect(page.getByText("Lucía")).toHaveCount(0);
 });

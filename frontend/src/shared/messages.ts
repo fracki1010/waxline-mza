@@ -62,8 +62,11 @@ export const messages = {
   newCustomer: "Nuevo cliente",
   editAppointment: "Editar",
   cancelAppointment: "Cancelar cita",
+  cancelAppointmentConfirm: (customer: string, time: string) =>
+    `¿Cancelar la cita de ${customer} de las ${time}? No se puede deshacer.`,
   cancelled: "Cancelada",
   inProgress: "En curso",
+  upNext: "Próxima",
   emptyDay: "No hay citas para este día.",
   customerGroup: "Datos del cliente",
   vehicleGroup: "Vehículo",
@@ -162,6 +165,8 @@ export const messages = {
   saleTotal: "Total",
   recordSale: "Registrar venta",
   cancelSale: "Anular venta",
+  cancelSaleConfirm: (customer: string, total: string) =>
+    `¿Anular la venta${customer && ` de ${customer}`} por ${total}? Si la venta descontó stock, se devuelve al inventario. No se puede deshacer.`,
   saleCancelled: "Anulada",
   emptySales: "No hay ventas para este día.",
   pickCustomer: "Elegí un cliente.",

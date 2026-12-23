@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/queryClient";
 import { DayView } from "./DayView";
@@ -91,6 +91,82 @@ describe("DayView", () => {
         "Ese empleado ya tiene una cita en ese horario.",
       ),
     );
+  });
+
+  describe("cancelling an appointment", () => {
+    const cancelCalls = () =>
+      vi.mocked(fetch).mock.calls.filter(([path]) => path === "/api/appointments/a1/cancel");
+
+    it("asks first, naming the customer and the time, and sends nothing when declined", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      renderDayView();
+      fireEvent.click(await screen.findByRole("button", { name: /^Cancelar cita: Juan Pérez/ }));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      const asked = String(confirm.mock.calls[0]?.[0]);
+      expect(asked).toContain("Juan Pérez");
+      expect(asked).toContain("10:00");
+      expect(asked).toContain("No se puede deshacer");
+      expect(cancelCalls()).toHaveLength(0);
+      expect(screen.getByText(/Lavado completo/)).toBeInTheDocument();
+      confirm.mockRestore();
+    });
+
+    it("sends exactly one request once accepted", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      renderDayView();
+      fireEvent.click(await screen.findByRole("button", { name: /^Cancelar cita: Juan Pérez/ }));
+      await waitFor(() => expect(cancelCalls()).toHaveLength(1));
+      confirm.mockRestore();
+    });
+  });
+
+  describe("highlighted appointment label", () => {
+    afterEach(() => vi.useRealTimers());
+    const at = (hhmm: string) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(`${today}T${hhmm}`));
+    };
+
+    it("says Próxima before the appointment starts", async () => {
+      at("09:59:59");
+      renderDayView();
+      const row = (await screen.findByText("Lavado completo", { exact: false })).closest("li");
+      expect(row).toHaveTextContent("Próxima");
+      expect(row).not.toHaveTextContent("En curso");
+      expect(row).toHaveClass("ring-2");
+    });
+
+    it("says En curso from its start", async () => {
+      at("10:00:00");
+      renderDayView();
+      const row = (await screen.findByText("Lavado completo", { exact: false })).closest("li");
+      expect(row).toHaveTextContent("En curso");
+      expect(row).toHaveClass("ring-2");
+    });
+
+    it("moves on by itself while the agenda stays open", async () => {
+      vi.useFakeTimers({
+        toFake: ["Date", "setInterval", "clearInterval"],
+        shouldAdvanceTime: true,
+      });
+      vi.setSystemTime(new Date(`${today}T09:59:30`));
+      renderDayView();
+      const row = (await screen.findByText("Lavado completo", { exact: false })).closest("li");
+      expect(row).toHaveTextContent("Próxima");
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(row).toHaveTextContent("En curso");
+      act(() => void vi.advanceTimersByTime(3_600_000));
+      expect(row).not.toHaveTextContent(/En curso|Próxima/);
+    });
+
+    it("labels nothing on another day", async () => {
+      at("10:00:00");
+      renderDayView();
+      expect(await screen.findByText("En curso")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Día"), { target: { value: "2030-01-01" } });
+      await screen.findByText("Lavado completo", { exact: false });
+      expect(screen.queryByText(/^(En curso|Próxima)$/)).not.toBeInTheDocument();
+    });
   });
 
   it("opens the order detail from an agenda row and returns to the agenda", async () => {

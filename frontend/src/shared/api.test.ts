@@ -114,9 +114,14 @@ describe("apiFetch", () => {
 describe("messages", () => {
   it("has no empty strings", () => {
     for (const [id, v] of Object.entries(messages)) {
-      const text = typeof v === "function" ? v("Ana") : v;
+      const text = typeof v === "function" ? (v as (...args: string[]) => string)("Ana", "Ana") : v;
       expect(text.trim(), id).not.toBe("");
     }
+  });
+
+  it("asks about a sale without a gap when the customer name is not loaded", () => {
+    expect(messages.cancelSaleConfirm("", "$ 100")).toContain("¿Anular la venta por $ 100?");
+    expect(messages.cancelSaleConfirm("Ana", "$ 100")).toContain("la venta de Ana por $ 100?");
   });
 
   it("is Spanish for key ids", () => {

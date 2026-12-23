@@ -48,8 +48,8 @@ describe("Projection", () => {
     stubProjection(0);
     renderProjection();
     const row = (await screen.findByText("Shampoo")).closest("li") as HTMLElement;
-    expect(within(row).getByText("10.000")).toBeInTheDocument();
-    expect(within(row).getByText("9.800")).toBeInTheDocument();
+    expect(within(row).getByText("10")).toBeInTheDocument();
+    expect(within(row).getByText("9,8")).toBeInTheDocument();
     expect(within(row).queryByRole("button")).toBeNull();
     expect(within(row).queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/no se pudo calcular|no se pudieron calcular/)).toBeNull();

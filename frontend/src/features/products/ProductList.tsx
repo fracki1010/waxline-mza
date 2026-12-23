@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { Fab } from "../../shared/Fab";
+import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { NewProduct } from "./NewProduct";
@@ -46,7 +47,7 @@ function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Pro
             <h2 className="truncate font-title-md text-title-md text-on-surface">{product.name}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="font-body-sm text-body-sm text-on-surface-variant">
-                {product.quantity} {product.unit}
+                {formatQuantity(product.quantity)} {product.unit}
               </span>
               <span className="text-outline-variant">•</span>
               <span className="font-label-lg text-label-lg text-primary">
@@ -154,7 +155,7 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
           <button
             type="button"
             aria-label={messages.closeLabel}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"
+            className="flex h-10 w-10 items-center justify-center rounded-full p-0 text-on-surface-variant hover:bg-surface-container"
             onClick={onClose}
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -166,7 +167,7 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
           <button
             type="button"
             aria-label={messages.decreaseStock}
-            className="flex h-12 w-12 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface transition-all active:scale-95"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-outline-variant p-0 bg-surface-container-lowest text-on-surface transition-all active:scale-95"
             onClick={() => setValue((v) => Math.max(0, v - 1))}
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -174,7 +175,9 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
             </span>
           </button>
           <div className="text-center">
-            <span className="font-headline-md text-headline-md text-on-surface">{value}</span>
+            <span className="font-headline-md text-headline-md text-on-surface">
+              {formatQuantity(value)}
+            </span>
             <span className="ml-1 font-body-sm text-body-sm text-on-surface-variant">
               {product.unit}
             </span>
@@ -182,7 +185,7 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
           <button
             type="button"
             aria-label={messages.increaseStock}
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-on-primary transition-all active:scale-95"
+            className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary p-0 text-on-primary transition-all active:scale-95"
             onClick={() => setValue((v) => v + 1)}
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
@@ -198,7 +201,7 @@ function StockSheet({ product, onClose }: { product: Product; onClose: () => voi
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={messages.stockReasonPlaceholder}
-            className="h-12 rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            className="h-12 rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
         </label>
         {error !== null && <p role="alert">{error}</p>}
@@ -274,7 +277,7 @@ export function ProductList() {
           placeholder={messages.searchProducts}
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          className="h-12 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-11 pr-4 font-body-md text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-12 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-11 pr-4 font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
       </div>
       <div className="flex items-center gap-2 overflow-x-auto py-0.5">

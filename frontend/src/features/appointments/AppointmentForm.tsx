@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { messages } from "../../shared/messages";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { useServices, useStaff, type ServiceCategory } from "../services/services";
@@ -26,9 +27,6 @@ const ICON: Record<ServiceCategory, string> = {
 const SECTION =
   "flex flex-col gap-space-sm rounded-xl border-0 bg-surface-container-lowest p-space-md shadow-sm";
 const LEGEND = "flex items-center gap-2 font-title-md text-title-md text-on-surface";
-const FIELD = "flex flex-col gap-1.5 font-label-md text-label-md text-on-surface-variant";
-const INPUT =
-  "h-12 w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 font-body-md text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 
 interface Props {
   day: string;

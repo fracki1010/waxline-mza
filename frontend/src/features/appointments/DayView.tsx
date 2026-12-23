@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { messages } from "../../shared/messages";
@@ -7,7 +7,7 @@ import { useStaff } from "../services/services";
 import { AppointmentDetail } from "./AppointmentDetail";
 import { AppointmentForm } from "./AppointmentForm";
 import { useAppointments, useCancelAppointment, type Appointment } from "./appointments";
-import { currentAppointmentId } from "./currentAppointment";
+import { currentAppointment } from "./currentAppointment";
 import { dayRange, todayLocal } from "./slots";
 import { useOutbox } from "../../shared/useOutbox";
 
@@ -52,11 +52,18 @@ export function DayView() {
   });
   const employeeName = (id: string) =>
     staff.data?.find((member) => member.id === id)?.displayName ?? "";
+  // An agenda left open keeps its "next" and "in progress" label right to the minute.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   // The work order in progress is marked only on today's agenda.
-  const currentId =
+  const current =
     day === todayLocal() && appointments.data
-      ? currentAppointmentId(appointments.data, Date.now())
+      ? currentAppointment(appointments.data, now)
       : undefined;
+  const currentId = current?.id;
 
   if (viewing !== null) {
     return (
@@ -205,7 +212,7 @@ export function DayView() {
               </div>
               {item.id === currentId && (
                 <span className="ml-auto shrink-0 rounded-full bg-primary-fixed px-2.5 py-1 font-label-sm text-label-sm text-on-primary-fixed">
-                  {messages.inProgress}
+                  {current?.state === "running" ? messages.inProgress : messages.upNext}
                 </span>
               )}
             </div>
@@ -232,7 +239,14 @@ export function DayView() {
                     type="button"
                     className={ACTION}
                     aria-label={`${messages.cancelAppointment}: ${item.customerName}, ${time(item.start)}`}
-                    onClick={() => cancel.mutate(item.id)}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          messages.cancelAppointmentConfirm(item.customerName, time(item.start)),
+                        )
+                      )
+                        cancel.mutate(item.id);
+                    }}
                   >
                     {messages.cancelAppointment}
                   </button>

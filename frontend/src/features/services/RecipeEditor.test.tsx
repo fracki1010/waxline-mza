@@ -89,7 +89,7 @@ describe("RecipeEditor", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Guardar receta" }));
 
-    expect(await screen.findByText("0.100")).toBeInTheDocument();
+    expect(await screen.findByText("0,1")).toBeInTheDocument();
     expect(calls).toContainEqual(
       expect.objectContaining({
         path: "/api/services/s1/recipe",
@@ -118,6 +118,6 @@ describe("RecipeEditor", () => {
       ),
     );
     const row = screen.getByRole("list", { name: "Receta" });
-    expect(within(row).getByText("1.400")).toBeInTheDocument();
+    expect(within(row).getByText("1,4")).toBeInTheDocument();
   });
 });

@@ -34,6 +34,7 @@ const sales = [
         unitPrice: 5000,
         lineTotal: 5000,
       },
+      { kind: "product", refId: "p1", name: "Cera", quantity: "2.500", unitPrice: 0, lineTotal: 0 },
     ],
     total: 5000,
     status: "active",
@@ -80,6 +81,35 @@ describe("SalesScreen", () => {
     const row = (await screen.findByText(/Ana Pérez/)).closest("li") as HTMLElement;
     expect(row).toHaveTextContent("$5.000"); // es-AR thousands separator
     expect(row).toHaveTextContent("Lavado completo × 1");
+    expect(row).toHaveTextContent("Cera × 2,5");
+  });
+
+  describe("voiding a sale", () => {
+    const cancelCalls = () => calls.filter((c) => c.path === "/api/sales/sale1/cancel");
+
+    it("asks first, naming customer and total, and sends nothing when declined", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      renderScreen();
+      fireEvent.click(await screen.findByRole("button", { name: /^Anular venta: Ana Pérez/ }));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      const asked = String(confirm.mock.calls[0]?.[0]);
+      expect(asked).toContain("Ana Pérez");
+      expect(asked).toContain("$5.000");
+      expect(asked).toContain("Si la venta descontó stock, se devuelve al inventario.");
+      expect(asked).toContain("No se puede deshacer");
+      expect(cancelCalls()).toHaveLength(0);
+      expect(screen.getByRole("button", { name: /^Anular venta/ })).toBeInTheDocument();
+      confirm.mockRestore();
+    });
+
+    it("sends exactly one request once accepted", async () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      renderScreen();
+      fireEvent.click(await screen.findByRole("button", { name: /^Anular venta: Ana Pérez/ }));
+      await waitFor(() => expect(cancelCalls()).toHaveLength(1));
+      expect(cancelCalls()[0]?.method).toBe("POST");
+      confirm.mockRestore();
+    });
   });
 
   it("shows the stock refusal message when the API rejects a sale", async () => {

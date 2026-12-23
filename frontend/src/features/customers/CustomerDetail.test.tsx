@@ -34,7 +34,7 @@ const detail = {
       status: "cancelled",
       total: 500,
       vehiclePlate: null,
-      lines: [{ kind: "product", name: "Cera", quantity: 1, lineTotal: 500 }],
+      lines: [{ kind: "product", name: "Cera", quantity: 1.5, lineTotal: 500 }],
     },
   ],
   appointments: [
@@ -88,7 +88,7 @@ describe("CustomerDetail", () => {
     const sale = screen.getByText("Lavado completo × 3").closest("li") as HTMLElement;
     expect(sale).toHaveTextContent("AB123CD");
 
-    const cancelled = screen.getByText("Cera × 1").closest("li") as HTMLElement;
+    const cancelled = screen.getByText("Cera × 1,5").closest("li") as HTMLElement;
     expect(cancelled).toHaveTextContent("Anulada");
 
     expect(screen.getByText(/Lavado básico/)).toBeVisible();

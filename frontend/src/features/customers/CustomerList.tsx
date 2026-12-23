@@ -131,7 +131,7 @@ export function CustomerList() {
         {messages.customerSearchLabel}
         <input
           type="search"
-          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-md text-body-md text-on-surface shadow-sm"
+          className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-lg text-body-lg text-on-surface shadow-sm"
           value={term}
           placeholder={messages.customerSearchHint}
           onChange={(e) => setTerm(e.target.value)}
