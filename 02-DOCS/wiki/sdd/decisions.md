@@ -99,3 +99,48 @@ Context   — two items left open in the T015 and T016 ledger: min-instances (co
 Decision   — min-instances stays 0, and `ALLOWED_ORIGINS` stays `https://waxline-mza.web.app`. Both values are the defaults in `deploy/deploy-api.sh`.
 Why        — the owner answered "bien vamos con eso" and then "si" to the proposed values. The reasons were not stated in the chat.
 Accepted   — Atlas network access stays at 0.0.0.0/0 (plan risk 3). A fixed egress is still an open option for later.
+
+## 2026-12-17 — Product stock never goes below zero; the app clamps at 0  (feature: cost-and-stock-usage)
+Context   — the stock sheet no longer has a "sumar o restar" input, and its stepper cannot go below zero. The open question was whether stock may go negative, which would change the below-zero refusal test.
+Decision   — stock stays at 0 or above. A product change that would go below zero is refused with `INSUFFICIENT_STOCK` (backend, `product.ts`), and the stepper clamps at 0 (`ProductList.tsx`). A sale that needs more stock than there is is refused with `INSUFFICIENT_STOCK` and changes nothing (`sales.ts`).
+Why        — the owner said "stock en 0, no hay negativo". The backend already enforces it with a conditional decrement, so the e2e product test does not need a below-zero step.
+Accepted   — the e2e below-zero refusal step stays removed from `stock-sales.spec.ts`; the sales path keeps covering the refusal.
+
+## 2026-12-22 — One database per company, and a super admin who only administers  (feature: super-admin)
+Context   — the owner wants to control several companies from one panel; the app today serves one car wash with no notion of company or role.
+Options    — for data: one shared database with a company field, or one database per company. For the super admin: administer companies only, or also see their operational data.
+Decision   — one database per company, plus a separate control database for companies, super admin accounts and activity, all on the same cluster. The super admin administers companies and their staff accounts and cannot see operational data.
+Why        — the owner stated that each company has its own database and answered "Empresa" to the scope question. Separate databases mean a missing filter cannot expose another company's data.
+Accepted   — schema changes must be applied to every company database; constitution principle 15 needs an amendment before building. The spec is a draft, not approved.
+
+## 2026-12-22 — Staff sign in with a company code  (feature: super-admin)
+Context   — with several companies, the app must know which one a person belongs to before checking their password.
+Options    — usernames unique across all companies (recommended to the owner), or a company code typed at sign-in.
+Decision   — a company code. Usernames are unique only within a company, and failed attempts are counted per company and username.
+Why        — the owner answered "Código de empresa". The reason was not stated.
+Accepted   — one more field at sign-in, remembered by the device; the current staff must be given a code when their car wash becomes the first company.
+
+## 2026-12-22 — Company resolved once in the session gate; the current database is registered, not copied  (feature: super-admin, phase: plan)
+Context   — the owner approved the super admin spec. The app builds all data access from one database at startup, and the current car wash must keep its data.
+Options    — pass the company to every data call, or bind the services to the company in the session gate. Copy the current data into a new database, or point the first company at the existing one.
+Decision   — the gate resolves session, company and account, and hands routes services already bound to that company's database. Sessions, lockouts, companies, super admins and activity live in the control database. The first company points at the existing database. A version number on each account, stored in its sessions, ends them on disable or reset. Constitution amended to v1.2.0 (15 superseded by 26).
+Why        — a forgotten filter cannot leak data; no data is moved, so going back means redeploying the previous release; one atomic write revokes every session.
+Accepted   — staff and super admin cannot be signed in at once in the same browser (Hosting forwards one cookie); offline changes queued before the update are never sent, so phones must be synced first; Atlas free and Flex tiers stop at 500 collections, about 60 companies.
+
+## 2026-12-22 — Super admin accounts reuse the staff account model (feature: super-admin, task: T002)
+Context   — super admin accounts need the same username, password and version rules as staff accounts.
+Options   — a second model with copied rules; the same model on another collection.
+Decision  — `createStaffModel(db, collection)` serves both; `models/admin.ts` exposes only create and the two lookups.
+Why       — one place for the rules. The accounts stay apart because they live in different databases and collections.
+
+## 2026-12-22 — A session subject may not use the session's own field names (feature: super-admin, task: T004)
+Context   — the subject is stored flat in the session document, so sessions already open in production keep working.
+Options   — nest the subject under its own key; keep it flat and refuse the reserved names.
+Decision  — flat, with `_id`, `createdAt`, `lastUsedAt` and `expireAt` refused.
+Why       — nesting would sign everybody out on the next deploy.
+
+## 2026-12-22 — A company database that is down answers 500, also at sign-in (feature: super-admin, task: T006)
+Context   — an existing code then answers differently from an unknown one, which answers 401.
+Options   — hide it behind the generic 401; answer 500.
+Decision  — 500.
+Why       — a 401 would tell people with the right password that it is wrong. The code is an identifier, not a secret.

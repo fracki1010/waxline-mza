@@ -15,9 +15,13 @@
 | Project constitution (SDD non-negotiables) | `02-DOCS/wiki/sdd/constitution.md` |
 | SDD decisions log | `02-DOCS/wiki/sdd/decisions.md` |
 | staff-auth progress and decision queue | `02-DOCS/wiki/sdd/progress/staff-auth.md` |
+| super-admin progress and decision queue | `02-DOCS/wiki/sdd/progress/super-admin.md` |
 | SDD runtime config | `02-DOCS/wiki/sdd/config.yaml` |
 | Spec — Staff sign-in | `02-DOCS/wiki/sdd/specs/staff-auth.md` |
 | Plan — Staff sign-in | `02-DOCS/wiki/sdd/plans/staff-auth.md` |
+| Spec — Super admin panel for companies | `02-DOCS/wiki/sdd/specs/super-admin.md` |
+| Plan — Super admin panel for companies | `02-DOCS/wiki/sdd/plans/super-admin.md` |
+| Analysis — Super admin panel for companies | `02-DOCS/wiki/sdd/analysis/super-admin.md` |
 | Spec — Job cost and stock consumption | `02-DOCS/wiki/sdd/specs/cost-and-stock-usage.md` |
 | Plan — Job cost and stock consumption | `02-DOCS/wiki/sdd/plans/cost-and-stock-usage.md` |
 | Analysis — Job cost and stock consumption | `02-DOCS/wiki/sdd/analysis/cost-and-stock-usage.md` |

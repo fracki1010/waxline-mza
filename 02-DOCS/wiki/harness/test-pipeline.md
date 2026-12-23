@@ -36,11 +36,11 @@ The pre-commit hook runs lint, typecheck and tests for backend and frontend. Two
 
 - `frontend/e2e/global-setup.ts` runs `frontend/e2e/seed.mjs` before every Playwright run.
 - Reason: the seeded upcoming appointment is dated "tomorrow". The projection test needs it in the future, so a seed older than a day made the test fail.
-- The seed drops the three e2e databases. Only run it against `waxline_e2e` on localhost.
+- The seed drops the three e2e databases. It refuses any URI that is not a local database whose name ends in `_e2e`.
 
 ## Running the e2e against a local API
 
-- Build the backend first: the seed and the API use `backend/dist`. Start the API with `CONTROL_DB_NAME=waxline_e2e_control` and `ALLOWED_ORIGINS=http://localhost:5173`; without the first one no company is found and every sign-in fails.
+- Build the backend first: the seed and the API use `backend/dist`. Start the API with `MONGODB_URI=mongodb://127.0.0.1:27018/waxline_e2e`, `CONTROL_DB_NAME=waxline_e2e_control` and `ALLOWED_ORIGINS=http://localhost:5173`; without the control database no company is found and every sign-in fails.
 - Playwright runs 4 workers: the API verifies 4 passwords at once and answers "busy" to the rest.
 - The Vite dev proxy targets port 8080. On the owner's machine 8080 can be held by an unrelated process, so the API is started on 8081 and Vite is pointed there with a temporary config that merges the base config and overrides only the proxy. Delete the temporary config and stop both servers afterwards.
 
