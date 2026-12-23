@@ -194,6 +194,17 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - known limits: a reset or an enable does not lift a sign-in lockout, so someone locked out waits up to 15 minutes even with the new password. When opposite actions on one account meet, the answer can show the state that lost; the list is right. Adding has no request id: repeating it after a lost answer says that the username is taken.
 - not run: the routes from a screen (none yet), production or a copy of it.
 
+## T020 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed. No production code changed.
+- what: `test/access-matrix.test.ts` reads every route from the running app. Each panel route refuses a visitor, a made-up session and staff (AC2, AC4); each company route refuses a visitor and the super admin (AC3); nothing changes and no other cookie is cleared. Then the super admin calls each panel route and the answer has exactly the planned fields. A new route, a handler that is not a route, or a route outside `/api` fails until it is declared.
+- red: a test of code that already existed, so it was proved by breaking the code: eleven deliberate breakages, all caught.
+- risk: tier 1 by its path, three fresh reviewers because the plan asks for them (correctness, security, tests), one round. No access hole found in the app. Gaps in the test closed: handlers the reading missed, routes outside `/api`, other methods and spellings of an address, cookies cleared by a refusal, empty values. The fixes had no second review.
+- plan: the fields of an activity entry were added to the HTTP table.
+- controls: lint, typecheck and build clean, backend 698/698, 0 known vulnerabilities in production dependencies.
+- known limits, in the app: a session that is refused for being outdated, disabled or suspended still renews its own expiry; it gives no access.
+- not run: e2e (last run in T019, 21/21; no app code changed since).
+
 ## Decision queue
 
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
@@ -209,4 +220,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T019 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T020 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.

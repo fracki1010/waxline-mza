@@ -123,7 +123,7 @@ activity.list(before?) -> { entries, next } | null      (null: not a cursor this
 | `POST /api/admin/companies/:id/suspend`, `/reactivate` | company; repeating it changes nothing and adds no activity |
 | `POST /api/admin/companies/:id/staff` `{ displayName, username, password }` | 201 account |
 | `POST /api/admin/companies/:id/staff/:staffId/disable`, `/enable`, `/reset-password` | account |
-| `GET /api/admin/activity?before=` | newest first, 50 per page |
+| `GET /api/admin/activity?before=` | newest first, 50 per page: `{ entries, next }`; each entry has id, at, admin (id, name), action, company (id, name), account (id, username) when there is one, confirmed |
 
 - **Unknown company code (AC16):** a malformed or unknown code follows the wrong-password path: lockout reserved, dummy hash verified, same 401. The lockout key uses the typed code, so the sixth attempt answers 429 either way. Response time may differ slightly; the code is an identifier, not a secret.
 - **Hashing cap:** the limit of 4 simultaneous password hashes becomes process-wide and covers staff sign-in, admin sign-in, account creation and resets.
