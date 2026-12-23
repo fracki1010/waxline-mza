@@ -205,6 +205,13 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - known limits, in the app: a session that is refused for being outdated, disabled or suspended still renews its own expiry; it gives no access.
 - not run: e2e (last run in T019, 21/21; no app code changed since).
 
+## T021 (2026-12-23)
+
+- status: sketches ready, **waiting for the owner's yes in chat**. T022 onwards stays blocked until then. No app code changed.
+- what: the five screens at phone (390 px) and computer (1120 px) width, 26 states with the empty, failed, loading and confirmation ones. Source `02-DOCS/raw/super-admin-sketches/sketches.html`, one picture per screen and width next to it.
+- style: the app's own colours, type and components; nothing new in DESIGN.md. Red only for failures and for the text of destructive actions.
+- checked: nothing overflows sideways and every button is at least 44 px high, measured in a browser. Sketches only: keyboard, screen reader and contrast are checked on the real screens (T026).
+
 ## Decision queue
 
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
