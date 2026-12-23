@@ -123,6 +123,19 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - for the runbook (T027): run it with the same `CONTROL_DB_NAME` as the API, or the company lands in another control database (the output prints which one). There is no command to undo it or change the code. Equal counts are only expected while nobody is using the app.
 - not run: e2e (no change in the API or the front end), the rehearsal on a copy of production (T029).
 
+## T014 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed, not run against production.
+- what: `npm --prefix backend run create-admin -- <username> "<displayName>"` asks for the password twice without showing it and stores a super admin in the control database. It replaces `create-staff`, which is gone.
+- red: 14 failing against a stub (the index one on a missing collection, the rest on their assertions), then green; the failure message was changed red first too.
+- refuses: a password under 10 characters, a repeated username in any spelling, passwords that do not match, input that is not a terminal, an invalid `CONTROL_DB_NAME`.
+- also fixed: the prompt inherited from `create-staff` erased its own "Password:" label. An unknown error no longer claims that the account was not created.
+- risk: tier 1, one fresh reviewer, one round, no blocker and no should-fix; three nits left as they are.
+- controls: lint, typecheck and build clean, backend 477/477, 0 known vulnerabilities in production dependencies. Three deliberate breakages (no unique index, no minimum length, hashing the raw password) each fail a test. Prepares AC11, which T015 proves.
+- tried by hand in a pseudo terminal on a disposable local database, since removed: success, every refusal, Ctrl-C and an unreachable server; no password or connection string in the output. The prompt has no automated test.
+- for the runbook (T027): same `CONTROL_DB_NAME` as the API. There is no command to change a super admin password or remove an account. Until T017 and T019 there is no supported way to add staff from this working copy.
+- not run: e2e (no change in the API or the front end).
+
 ## Decision queue
 
 - `closed` · found in T012 · staff sign-in. Fixed on 2026-12-23 (`02-DOCS/wiki/ftd/offline-sign-out.md`), in `main` and in production. Question was: fix the sign-out made offline, which comes undone on reconnect? Recommendation: yes, before T030. It breaks the staff sign-in criterion "the previous session no longer grants access on that device".
@@ -135,4 +148,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T013 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T014 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
