@@ -184,8 +184,20 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - for T019: write accounts through `servicesFor`, which ensures the unique username index. A registered database may not have it yet.
 - not run: e2e (no screen uses it yet); the list with about 50 companies.
 
+## T019 (2026-12-23)
+
+- status: built, reviewed and green. Accepted by the owner. Not committed, not deployed.
+- what: `routes/admin-staff.ts`, under `/api/admin/companies/:id/staff`: add an account, disable, enable, reset password. 409 `USERNAME_TAKEN` for a repeated username, 404 for an account of another company, 429 when 4 hashes are running. The checks of a new account moved to `services/credentials.ts`, shared with company creation. It also works for a suspended company.
+- red: 29 failing before the routes existed, then green. Six deliberate breakages each fail a test.
+- risk: tier 2 (secrets). Three fresh reviewers (correctness, security, tests), one round, no blocker and no should-fix. Two tests strengthened afterwards; the code did not change.
+- controls: lint, typecheck and build clean, backend 632/632, e2e 21/21, 0 known vulnerabilities in production dependencies.
+- known limits: a reset or an enable does not lift a sign-in lockout, so someone locked out waits up to 15 minutes even with the new password. When opposite actions on one account meet, the answer can show the state that lost; the list is right. Adding has no request id: repeating it after a lost answer says that the username is taken.
+- not run: the routes from a screen (none yet), production or a copy of it.
+
 ## Decision queue
 
+- `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
+- `review-after` · found in T019 · Question: should a password reset lift the 15-minute sign-in lockout of that person? Assumed no: the spec does not ask for it. Recommendation: yes, because a reset usually follows several failed attempts.
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · found in T012 · staff sign-in. Fixed on 2026-12-23 (`02-DOCS/wiki/ftd/offline-sign-out.md`), in `main` and in production. Question was: fix the sign-out made offline, which comes undone on reconnect? Recommendation: yes, before T030. It breaks the staff sign-in criterion "the previous session no longer grants access on that device".
 - `review-after` · T011 · tier 1. Question: should the server also refuse a disabled person on a new appointment? Assumed no: the plan asks only for the form, and refusing would reject appointments queued offline.
@@ -197,4 +209,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T018 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T019 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
