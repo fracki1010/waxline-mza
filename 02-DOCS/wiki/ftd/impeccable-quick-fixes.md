@@ -2,7 +2,7 @@
 type: feature
 author: Franco
 branch: fix/impeccable-quick-fixes
-status: in-progress
+status: done
 timestamp: 2026-12-23
 ---
 # Quick fixes from the app review
@@ -32,6 +32,15 @@ In: the five items below. Out: the rest of the review, any backend change, the s
 - E2E: 18/19. The projection test fails before 10:00 because its text expects one appointment and today's 10:00 one is upcoming too. It is in the deployed version as well; its fix is part of the uncommitted work on `main`.
 - `rsc risk`: tier 1. One fresh reviewer, no blocker. Fixed: the sale question claimed stock comes back even when the sale took none; the agenda label went stale on an open screen. The fixes had tests and a browser check, not a second review.
 
+## Deploy
+
+2026-12-23, on the owner's yes: `acef4f4` built in its worktree and published with `firebase deploy --only hosting`. The API was not deployed.
+
+- Live files are byte-identical to the build: `index-C5etEeGL.js` (before: `index-sWM5wgDv.js`), `index-B6EobOWj.css` (unchanged). No super admin code in the bundle.
+- `/` and `/api/health` return 200; the API still answers 401 without a session.
+- Headless Chromium at 375x812, signed out: sign-in screen renders, the new service worker activates, the app opens offline.
+- Not checked: the five fixes signed in on production, a real iPhone.
+
 ## Next
 
-Deploy, only when the owner says yes. Then bring the branch into `main`.
+Nothing pending here. The rest of the review is not started.
