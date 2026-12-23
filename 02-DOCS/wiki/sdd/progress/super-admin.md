@@ -160,6 +160,18 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - for T018: an entry holds one company name, so a rename has to choose the old or the new one.
 - not run: e2e (no change in the staff routes or the front end).
 
+## T017 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed.
+- what: `POST /api/admin/companies` creates a company with its first staff account (`routes/admin-companies.ts`, `services/company-creation.ts`). 201 when created, 200 with the same company when the same `requestId` is repeated, 409 `CODE_TAKEN` or `NAME_TAKEN`, 500 `CREATION_FAILED` when it is safe to try again, 429 when 4 hashes are running.
+- how it stays single: each attempt has a database of its own (`waxline_c_` and 24 random characters), discards unfinished records that block it, and becomes visible only through one conditional write at the end.
+- shared rules: the 10-character password minimum moved to `services/password-input.ts`, used by the panel and `create-admin`. Usernames and names with broken characters are now refused for staff too.
+- red: 35 failing before the route existed, then green. Six deliberate breakages each fail a test.
+- risk: tier 1, one fresh reviewer, one round, no blocker. Two missing tests added (the activation worked but its answer was lost; two requests with different ids want the same code or name). They passed at once, so the code did not change after the review.
+- controls: lint, typecheck and build clean, backend 567/567, 0 known vulnerabilities in production dependencies.
+- known limits: when the activation has no answer, that attempt stays in Activity as unconfirmed; if it had not been applied, the retry adds its own entry. Failed attempts leave an unused database behind (plan section 7, collection limit). Two creations at once can make the one that lost answer "try again".
+- not run: e2e (no screen uses it yet), a cluster like production; the database user's permission to create databases is still to be checked before the move.
+
 ## Decision queue
 
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
@@ -173,4 +185,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T016 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T017 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
