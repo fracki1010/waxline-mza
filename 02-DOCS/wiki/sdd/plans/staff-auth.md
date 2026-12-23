@@ -46,7 +46,7 @@ status: draft
 
 - `backend/src/routes/auth` and `backend/src/services/{auth,sessions,hash}`: sign-in, sign-out, current user, `requireStaff` middleware. One responsibility: decide who is calling.
 - `backend/src/services/lockout`: counts failed attempts per username window; a fixed window starting at the first failure.
-- `backend/src/models/staff` (staff accounts) plus `backend/scripts/create-staff` to create the first account.
+- `backend/src/models/staff` (staff accounts) plus a command to create the first account (removed on 2026-12-23; see the super admin plan).
 - `frontend/src/features/auth`: sign-in screen, session query, route guard, sign-out action.
 - `frontend/src/shared/api`: one fetch wrapper that calls same-origin `/api/...` and turns any 401 into "session lost". In development, the Vite dev server proxies `/api` to the local API, since CORS stays off.
 - `frontend` PWA shell: manifest + service worker so the app is installable (constitution 20). The service worker never caches `/api/**`.
@@ -187,7 +187,7 @@ Rollback: the feature is additive with no data migration for other features; rev
 
 **T011 — Interfaces**
 - Consumes: `normalizePassword` (T010), `hashPassword` (T004) and the staff model (T018).
-- Produces: `npm --prefix backend run create-staff -- <username> <displayName>`, which asks for the password on a hidden prompt and exits 0 on success, 1 if the username exists.
+- Produces (replaced on 2026-12-23 by `create-admin`, which creates super admins, not staff): a command that takes `<username> <displayName>`, asks for the password on a hidden prompt and exits 0 on success, 1 if the username exists.
 
 **T012 — Interfaces**
 - Produces: `apiFetch(path: string, init?: RequestInit, options?: { expectSessionLoss?: boolean }): Promise<Response>` (same-origin, `/api/` paths only, sends cookies, `cache: "no-store"`; throws `SessionLostError` on 401 except when `options.expectSessionLoss === false`, which sign-in uses so a wrong password shows its own message; throws `NetworkError` when the request cannot be made, which T019 turns into the offline message). `GET /api/auth/me` answers 401 when signed out, so the T014 session query must catch `SessionLostError` and treat it as "signed out", not as an error. `messages` (Spanish, Argentina) keyed by string id. The service worker never intercepts `/api/**`; its cache name and precache list are injected at build time.

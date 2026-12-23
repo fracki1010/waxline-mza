@@ -144,3 +144,10 @@ Context   — an existing code then answers differently from an unknown one, whi
 Options   — hide it behind the generic 401; answer 500.
 Decision  — 500.
 Why       — a 401 would tell people with the right password that it is wrong. The code is an identifier, not a secret.
+
+## 2026-12-23 — `create-staff` is replaced by `create-admin` (feature: super-admin, task: T014)
+Context   — staff accounts will be created from the panel; the panel itself needs a first account.
+Options   — keep both commands; replace the old one.
+Decision  — `npm --prefix backend run create-admin -- <username> "<displayName>"` writes to the control database with the same hidden prompt and password rules. `create-staff` is gone; older entries that name it stay as history.
+Why       — a command that writes staff to the database in `MONGODB_URI` would skip the company list and the activity record.
+Accepted  — until the panel can create accounts (T017, T019) there is no supported way to add a staff member from this working copy.
