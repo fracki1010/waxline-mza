@@ -110,9 +110,22 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck, build clean; frontend 335/335. Backend not rerun (no change since 467/467).
 - app bug found, not fixed: signing out offline does not last. `/me` is read again on reconnect while the server session is still valid, and the person is signed in again. The same code is in the deployed version. Because of it, the new test signs out online.
 
+## T013 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed, not run against production.
+- what: `npm run register-company -- <code> "<name>"` registers the database named in `MONGODB_URI` as an active company. It only reads that database; the single company record goes to the control database. Prints counts per collection before and after.
+- red: 8 of 8 failing on their assertions, then green; the test added after the review was red first too.
+- refuses: the control database, a database without staff (a mistyped name opens as an empty one), an invalid code or name, and any second run.
+- risk: tier 1, one fresh reviewer, one round, no blocker.
+- fixed after the review: a connection lost after registering no longer reads as a failed registration; the duplicate message says "database", not `dbName`. The fixes had no second review.
+- controls: lint, typecheck and build clean, backend 476/476, 0 known vulnerabilities in production dependencies. Three deliberate breakages (writing to the database, no staff check, no control check) each fail a test. Traces to AC12.
+- tried by hand on a disposable local database, since removed: success and every refusal.
+- for the runbook (T027): run it with the same `CONTROL_DB_NAME` as the API, or the company lands in another control database (the output prints which one). There is no command to undo it or change the code. Equal counts are only expected while nobody is using the app.
+- not run: e2e (no change in the API or the front end), the rehearsal on a copy of production (T029).
+
 ## Decision queue
 
-- `review-after` · found in T012 · staff sign-in. Question: fix the sign-out made offline, which comes undone on reconnect? Recommendation: yes, before T030. It breaks the staff sign-in criterion "the previous session no longer grants access on that device".
+- `closed` · found in T012 · staff sign-in. Fixed on 2026-12-23 (`02-DOCS/wiki/ftd/offline-sign-out.md`), in `main` and in production. Question was: fix the sign-out made offline, which comes undone on reconnect? Recommendation: yes, before T030. It breaks the staff sign-in criterion "the previous session no longer grants access on that device".
 - `review-after` · T011 · tier 1. Question: should the server also refuse a disabled person on a new appointment? Assumed no: the plan asks only for the form, and refusing would reject appointments queued offline.
 - `closed` · T010 · tier 2 (auth). The owner accepted the suspended company screen on 2026-12-23, local only, without commit or deploy.
 - `closed` · T009 · tier 2 (auth). Question: does the owner accept that the device keeps each company's data and pending changes apart? Accepted by the owner in chat ("Sí, acepto T009. Seguí con T010"), without commit or deploy.
@@ -122,4 +135,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T012 are in it. An urgent production fix starts from the last deployed commit, `a786e98`.
+- Until T030 `main` must not be deployed: T006 to T013 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
