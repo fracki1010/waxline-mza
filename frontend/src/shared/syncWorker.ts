@@ -1,6 +1,7 @@
 import { apiFetch, NetworkError, SessionLostError } from "./api";
 import { refusalOf } from "./apiRefusal";
 import { outbox, type OutboxEntry } from "./outbox";
+import { finishSignOut, isSignOutPending } from "./pendingSignOut";
 import { markSynced } from "./syncStatus";
 
 export type FlushResult = "done" | "offline" | "session-lost";
@@ -13,6 +14,16 @@ export const POLL_MS = 60_000;
 // 2 s, 4 s, 8 s ... capped at 60 s.
 export function backoffDelay(attempt: number): number {
   return Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
+}
+
+// Whoever signed out must not have work sent with their old session: the queue waits for a sign-in.
+async function endOldSession(): Promise<FlushResult> {
+  try {
+    await finishSignOut();
+    return "session-lost";
+  } catch {
+    return "offline";
+  }
 }
 
 let running: Promise<FlushResult> | null = null;
@@ -28,6 +39,7 @@ export function flushOutbox(): Promise<FlushResult> {
 async function run(): Promise<FlushResult> {
   for (const entry of await outbox.list()) {
     if (entry.status !== "pending") continue;
+    if (isSignOutPending()) return "session-lost";
     const result = await sendOne(entry);
     if (result === "offline" || result === "session-lost") return result;
   }
@@ -65,7 +77,7 @@ export function startSyncWorker(onSynced: () => void = () => {}): () => void {
 
   const sync = async (): Promise<void> => {
     clearTimeout(timer);
-    const result = await flushOutbox();
+    const result = await (isSignOutPending() ? endOldSession() : flushOutbox());
     if (result === "done") {
       attempt = 0;
       markSynced();

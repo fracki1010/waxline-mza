@@ -1,15 +1,18 @@
 import {
   MutationObserver,
   QueryClientProvider,
+  QueryClient,
+  dehydrate,
   focusManager,
-  type QueryClient,
+  hydrate,
 } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { apiFetch } from "../../shared/api";
 import { messages } from "../../shared/messages";
+import { finishSignOut } from "../../shared/pendingSignOut";
 import { SESSION_KEY, createQueryClient } from "../../shared/queryClient";
 
 type Handler = (req: { body: unknown }) => Response | Promise<Response>;
@@ -455,6 +458,7 @@ describe("sign-out", () => {
     await signOutWith(offline);
     await screen.findByRole("alert");
     const g = gate();
+    routes["POST /api/auth/sign-out"] = () => json(204);
     routes["POST /api/auth/sign-in"] = () => g.promise;
     submit();
     await waitFor(() => expect(count("POST /api/auth/sign-in")).toBe(1));
@@ -462,5 +466,88 @@ describe("sign-out", () => {
     await g.release(err(401, "INVALID_CREDENTIALS"));
     expect(await screen.findByRole("alert")).toHaveTextContent(messages.wrongCredentials);
     expect(screen.queryByText(messages.signOutNotConfirmed)).not.toBeInTheDocument();
+  });
+
+  it("ends the session in the other open tabs too", async () => {
+    await signedIn();
+    client.setQueryData(["private"], { secret: 1 });
+    // The browser tells a tab about a storage change only when another tab made it.
+    const key = "waxline-sign-out-pending";
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key, newValue: "1" })));
+    await expectSignIn();
+    expectClean();
+  });
+
+  describe("while the server has not confirmed it", () => {
+    it("stays signed out when the link returns and the old session is still valid", async () => {
+      await signOutWith(offline);
+      const before = count("GET /api/auth/me");
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await act(() => refetchMe());
+      await tick();
+      await expectSignIn();
+      expect(client.getQueryData(SESSION_KEY)).toBeNull();
+      expect(count("GET /api/auth/me")).toBe(before);
+    });
+
+    it("stays signed out after the app is closed, even if the old session was saved", async () => {
+      await signOutWith(offline);
+      cleanup();
+      client = createQueryClient();
+      const saved = new QueryClient();
+      const updatedAt = Date.now() - 1000;
+      saved.setQueryData(SESSION_KEY, USER, { updatedAt });
+      saved.setQueryData(["private"], { secret: 1 }, { updatedAt });
+      hydrate(client, dehydrate(saved));
+      mount();
+      await expectSignIn();
+      await tick();
+      expectClean();
+      expect(screen.getByRole("alert")).toHaveTextContent(messages.signOutNotConfirmed);
+    });
+
+    it("ends the old session before signing in, and the new one stays", async () => {
+      await signOutWith(offline);
+      calls = [];
+      routes["POST /api/auth/sign-out"] = () => json(204);
+      routes["POST /api/auth/sign-in"] = () => json(200, { user: { id: "2", displayName: "Eva" } });
+      routes["GET /api/auth/me"] = () => json(200, { user: { id: "2", displayName: "Eva" } });
+      submit("eva");
+      expect(await screen.findByText(messages.welcome("Eva"))).toBeInTheDocument();
+      expect(calls.slice(0, 2)).toEqual(["POST /api/auth/sign-out", "POST /api/auth/sign-in"]);
+      await act(() => refetchMe());
+      expect(screen.getByText(messages.welcome("Eva"))).toBeInTheDocument();
+      expect(count("POST /api/auth/sign-out")).toBe(1);
+    });
+
+    it("shares a sign-out already on its way, so its answer cannot end the new session", async () => {
+      await signOutWith(offline);
+      calls = [];
+      const g = gate();
+      routes["POST /api/auth/sign-out"] = () => g.promise;
+      routes["POST /api/auth/sign-in"] = ME;
+      const retry = finishSignOut();
+      submit();
+      await tick();
+      expect(calls).toEqual(["POST /api/auth/sign-out"]);
+      await g.release(json(204));
+      await retry;
+      expect(await screen.findByText(messages.welcome("Ana"))).toBeInTheDocument();
+      expect(count("POST /api/auth/sign-out")).toBe(1);
+    });
+
+    it.each([
+      ["there is no link", offline, messages.offline],
+      ["the server fails", () => err(500, "INTERNAL_ERROR"), messages.genericError],
+    ])("does not sign in over the old session when %s", async (_n, handler, text) => {
+      await signOutWith(handler);
+      routes["POST /api/auth/sign-in"] = ME;
+      submit();
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(count("POST /api/auth/sign-in")).toBe(0);
+    });
   });
 });

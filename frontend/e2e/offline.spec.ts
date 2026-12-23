@@ -144,3 +144,25 @@ test("offline work is kept, survives a reload, and is sent once when the link re
   const found = (await res.json()) as { customers: { name: string }[] };
   expect(found.customers.filter((c) => c.name === customer)).toHaveLength(1);
 });
+
+test("signing out offline lasts: the old session ends when the link returns", async ({
+  page,
+  context,
+}) => {
+  const old = (await context.cookies()).find((c) => c.name === "__session")!;
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Salir" }).click();
+  await expect(page.getByRole("alert")).toContainText("Falta confirmarlo en el servidor");
+
+  const confirmed = page.waitForResponse("**/api/auth/sign-out");
+  await context.setOffline(false);
+  expect((await confirmed).status()).toBe(204);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByLabel("Usuario")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Usuario")).toBeVisible();
+  // The server refuses the old cookie, so nobody can go on with that session.
+  await context.addCookies([old]);
+  expect((await page.request.get("/api/auth/me")).status()).toBe(401);
+});

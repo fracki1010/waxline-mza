@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { clearSignOutNotice, setSignOutNotice } from "./signOutNotice";
 import { NetworkError, SessionLostError, apiFetch } from "../../shared/api";
 import type { messages } from "../../shared/messages";
+import { finishSignOut, isSignOutPending, signOut } from "../../shared/pendingSignOut";
 import { SESSION_KEY, endSession, purgeData } from "../../shared/queryClient";
 
 export type Staff = { id: string; displayName: string };
@@ -26,6 +26,11 @@ export function useSession() {
     retry: 1,
     retryDelay: 500,
     queryFn: async () => {
+      // The server may still hold the session that was signed out here: it must not come back.
+      if (isSignOutPending()) {
+        purgeData(client);
+        return null;
+      }
       try {
         const res = await apiFetch("/api/auth/me");
         if (!res.ok) throw new Error(`me ${res.status}`);
@@ -63,6 +68,8 @@ export function useSignIn() {
     mutationFn: async (credentials) => {
       let res: Response;
       try {
+        // First, so its answer cannot clear the cookie this sign-in is about to get.
+        if (isSignOutPending()) await finishSignOut();
         res = await apiFetch(
           "/api/auth/sign-in",
           { method: "POST", body: JSON.stringify(credentials) },
@@ -92,7 +99,6 @@ export function useSignIn() {
       }
       throw new SignInError("genericError");
     },
-    onMutate: () => clearSignOutNotice(client),
     onSuccess: async (staff) => {
       await client.cancelQueries({ queryKey: SESSION_KEY });
       purgeData(client);
@@ -102,21 +108,11 @@ export function useSignIn() {
 }
 
 // Whatever the request does, local state is wiped: signing out must never leave data behind.
-// When the server did not confirm, the sign-in screen says so (a 401 means it is already gone).
+// When the server did not confirm, the sign-in screen says so and the sync worker keeps trying.
 export function useSignOut() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await apiFetch(
-        "/api/auth/sign-out",
-        { method: "POST" },
-        { expectSessionLoss: false },
-      );
-      if (!res.ok && res.status !== 401) throw new Error(`sign-out ${res.status}`);
-    },
-    onSettled: async (_data, error) => {
-      setSignOutNotice(client, error !== null);
-      await endSession(client);
-    },
+    mutationFn: signOut,
+    onSettled: () => endSession(client),
   });
 }

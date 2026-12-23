@@ -11,7 +11,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const { outbox, newClientId } = await import("./outbox");
-const { backoffDelay, flushOutbox } = await import("./syncWorker");
+const { backoffDelay, flushOutbox, startSyncWorker } = await import("./syncWorker");
 
 function entry(clientId: string, path = "/api/customers") {
   return {
@@ -111,6 +111,79 @@ describe("flushOutbox", () => {
     expect(first).toBe("done");
     expect(second).toBe("done");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a sign-out the server has not confirmed", () => {
+  const sent = () => fetchMock.mock.calls.map((c) => `${c[1].method} ${c[0]}`);
+  let stop = () => {};
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    localStorage.setItem("waxline-sign-out-pending", "1");
+    await outbox.enqueue(entry("a"));
+  });
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("is finished at start-up, and the queue is not sent with the old session", async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    const onSynced = vi.fn();
+    stop = startSyncWorker(onSynced);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent()).toEqual(["POST /api/auth/sign-out"]);
+    expect(localStorage.getItem("waxline-sign-out-pending")).toBeNull();
+    expect(await outbox.list()).toHaveLength(1);
+    expect(onSynced).not.toHaveBeenCalled();
+  });
+
+  it("counts as finished when the server says the session is already gone", async () => {
+    fetchMock.mockImplementation(async () => json(401, {}));
+    stop = startSyncWorker();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem("waxline-sign-out-pending")).toBeNull();
+  });
+
+  it("stops a queue already being sent, and a retry pressed by hand", async () => {
+    localStorage.clear();
+    await outbox.enqueue(entry("b"));
+    let answer!: (r: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>((r) => (answer = r)));
+    const flushing = flushOutbox();
+    await vi.advanceTimersByTimeAsync(0);
+    localStorage.setItem("waxline-sign-out-pending", "1");
+    answer(json(201, { id: "1" }));
+    expect(await flushing).toBe("session-lost");
+    expect(await flushOutbox()).toBe("session-lost");
+    expect(sent()).toEqual(["POST /api/customers"]);
+    expect((await outbox.list()).map((e) => e.clientId)).toEqual(["b"]);
+  });
+
+  it("is retried when the person comes back to the app", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    stop = startSyncWorker();
+    await vi.advanceTimersByTimeAsync(0);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem("waxline-sign-out-pending")).toBeNull();
+  });
+
+  it("is retried with backoff and as soon as the link returns", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    stop = startSyncWorker();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent()).toEqual(["POST /api/auth/sign-out"]);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(sent()).toHaveLength(2);
+    expect(localStorage.getItem("waxline-sign-out-pending")).toBe("1");
+
+    fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent()).toEqual(Array(3).fill("POST /api/auth/sign-out"));
+    expect(localStorage.getItem("waxline-sign-out-pending")).toBeNull();
   });
 });
 

@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
+import { useSignOutPending } from "../../shared/pendingSignOut";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { OfflineBanner } from "./OfflineBanner";
 import { useSignIn } from "./session";
-import { useSignOutNotice } from "./signOutNotice";
 
 const INPUT =
   "w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-[border-color,box-shadow] duration-150 ease-out";
@@ -16,7 +16,7 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const busy = useRef(false); // same-tick guard: isPending only updates after a render
-  const notice = useSignOutNotice();
+  const notice = useSignOutPending();
   const { mutate, isPending, error } = useSignIn();
 
   const heading = useScreenFocus();

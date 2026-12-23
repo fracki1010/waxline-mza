@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { SessionLostError } from "./api";
+import { SIGN_OUT_KEY, isSignOutPending } from "./pendingSignOut";
 import { persister } from "./persist";
 
 export const SESSION_KEY = ["session"] as const;
@@ -42,6 +43,12 @@ export function createQueryClient(): QueryClient {
   client.getQueryCache().subscribe((event) => {
     if (event.type !== "added" || event.query.queryKey[0] === SESSION_KEY[0]) return;
     if (client.getQueryData(SESSION_KEY) === null) client.getQueryCache().remove(event.query);
+  });
+  // The app was closed before the sign-out was confirmed: the saved copy must not bring it back.
+  if (isSignOutPending()) void endSession(client);
+  // Fires only when another tab changed it: that tab's sign-out ends this one too.
+  window.addEventListener("storage", (e) => {
+    if (e.key === SIGN_OUT_KEY && e.newValue !== null) void endSession(client);
   });
   return client;
 }
