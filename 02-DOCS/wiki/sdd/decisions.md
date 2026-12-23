@@ -151,3 +151,9 @@ Options   — keep both commands; replace the old one.
 Decision  — `npm --prefix backend run create-admin -- <username> "<displayName>"` writes to the control database with the same hidden prompt and password rules. `create-staff` is gone; older entries that name it stay as history.
 Why       — a command that writes staff to the database in `MONGODB_URI` would skip the company list and the activity record.
 Accepted  — until the panel can create accounts (T017, T019) there is no supported way to add a staff member from this working copy.
+
+## 2026-12-23 — A refusal or sign-out on one side keeps the other identity's live session (feature: super-admin, task: T015)
+Context   — staff and super admin share the only cookie Hosting forwards, and the staff app keeps asking in the background and retries a sign-out made offline.
+Options   — clear the cookie on any refusal, as before; keep it while it belongs to a live session of the other identity.
+Decision  — keep it. Only a successful sign-in ends the other identity's session.
+Why       — an open staff tab would otherwise sign the super admin out without anyone asking. Neither identity is ever accepted as the other.
