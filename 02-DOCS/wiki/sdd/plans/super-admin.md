@@ -116,9 +116,9 @@ activity.list(before?) -> { entries, next } | null      (null: not a cursor this
 | `POST /api/auth/sign-in` `{ companyCode, username, password }` | `{ user, company: { id, name, code } }` · 400 a field is empty · 401 generic · 403 suspended, only after a correct password · 429 |
 | `GET /api/auth/me` | same body as sign-in |
 | `POST /api/admin/auth/sign-in`, `POST /api/admin/auth/sign-out`, `GET /api/admin/auth/me` | same rules as staff, without a company |
-| `GET /api/admin/companies` | id, name, code, status, createdAt, staffCount (`null` when that company's database fails) |
+| `GET /api/admin/companies` | id, name, code, status, createdAt, staffCount (`null` when that company's database fails or takes over 3 seconds) |
 | `POST /api/admin/companies` `{ requestId, name, code, staff: { displayName, username, password } }` | 201 company · 200 on replay |
-| `GET /api/admin/companies/:id` | company and its staff: id, displayName, username, active |
+| `GET /api/admin/companies/:id` | company and its staff: id, displayName, username, active; `staff` is `null` when that database fails or takes over 3 seconds, so the company can still be opened and suspended |
 | `PATCH /api/admin/companies/:id` `{ name }` | company |
 | `POST /api/admin/companies/:id/suspend`, `/reactivate` | company; repeating it changes nothing and adds no activity |
 | `POST /api/admin/companies/:id/staff` `{ displayName, username, password }` | 201 account |

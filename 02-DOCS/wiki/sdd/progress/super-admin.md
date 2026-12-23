@@ -172,6 +172,18 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - known limits: when the activation has no answer, that attempt stays in Activity as unconfirmed; if it had not been applied, the retry adds its own entry. Failed attempts leave an unused database behind (plan section 7, collection limit). Two creations at once can make the one that lost answer "try again".
 - not run: e2e (no screen uses it yet), a cluster like production; the database user's permission to create databases is still to be checked before the move.
 
+## T018 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed.
+- what: list, open, rename, suspend and reactivate under `/api/admin/companies`. Unknown, malformed and unfinished companies answer 404 `NOT_FOUND`; a repeated name 409 `NAME_TAKEN`. One activity entry per real change; a repeated or refused change leaves none.
+- choices: `staffCount` counts every account, disabled ones included (spec, Companies screen). A rename records the name the company had, so successive entries keep the history of names. `staff: null` in the detail when that database is not available was added to the plan.
+- red: 24 failing before the routes existed, then green. Six deliberate breakages each fail a test.
+- risk: tier 1, one fresh reviewer, one round, no blocker. Fixed test-first: a company database that never answers held up the whole list; each read now has 3 seconds. The note on `staffOf` now says it is only for reading. A test for two companies taking the same name at once was added. The fix had no second review.
+- controls: lint, typecheck and build clean, backend 601/601, 0 known vulnerabilities in production dependencies.
+- known limits: two renames of one company at the same instant may both record the first name; a rename that meets a creation under way with the same name answers `NAME_TAKEN`.
+- for T019: write accounts through `servicesFor`, which ensures the unique username index. A registered database may not have it yet.
+- not run: e2e (no screen uses it yet); the list with about 50 companies.
+
 ## Decision queue
 
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
@@ -185,4 +197,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T017 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T018 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
