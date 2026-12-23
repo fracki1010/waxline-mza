@@ -149,6 +149,17 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck and build clean, backend 509/509, e2e 21/21, 0 known vulnerabilities in production dependencies. Seven deliberate breakages each fail a test. Traces to AC11 and to AC2, AC3 and AC4 for sign-in and `/me`; T020 covers every route.
 - not run: the panel in a browser (it has no screens until T022).
 
+## T016 (2026-12-23)
+
+- status: built, reviewed and green. Not committed, not deployed.
+- what: `models/activity.ts` writes each administration action before it runs and settles it afterwards; `GET /api/admin/activity?before=` answers `{ entries, next }`, 50 per page, newest first, behind the super admin gate. Nothing calls `record` yet: T017 to T019 do.
+- red: 16 failing against a stub, then green. One case was dropped: Express reads `before[$ne]` as another parameter, so it never reaches the query.
+- unconfirmed means that the action broke halfway or its final mark failed. An action still running shows as unconfirmed for a moment.
+- risk: tier 1, one fresh reviewer, one round, no blocker and no should-fix. The plan's signature now matches the code.
+- controls: lint, typecheck and build clean, backend 527/527, 0 known vulnerabilities in production dependencies. Four deliberate breakages each fail a test. Prepares AC10, which T017 to T019 complete.
+- for T018: an entry holds one company name, so a rename has to choose the old or the new one.
+- not run: e2e (no change in the staff routes or the front end).
+
 ## Decision queue
 
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
@@ -162,4 +173,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T015 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T016 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.

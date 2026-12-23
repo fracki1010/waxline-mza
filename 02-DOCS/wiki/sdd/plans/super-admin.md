@@ -99,9 +99,12 @@ staff.setPassword(id, hash) / disable(id) / enable(id)
   - password change and disable raise authVersion in the same write, which ends every open session
   - missing authVersion reads as 0 and missing disabledAt as enabled: existing accounts need no migration
 
-activity.record(entry, action) -> result of action
+activity.record(entry, now, action) -> result of action
   - writes the entry as pending, runs the action, marks it done; a refused action removes the entry
-  - an entry left pending by a crash is listed as unconfirmed
+  - the action answers { done: true, result, companyId?, accountId? } or, when refused or nothing changed,
+    { done: false, result }; it throws when nobody can say whether it took effect
+  - an entry left pending by a crash, a throw or a failed mark is listed as unconfirmed
+activity.list(before?) -> { entries, next } | null      (null: not a cursor this list handed out)
 ```
 
 **Staff gate**, in order: session missing or unknown, staff missing or disabled, or `authVersion` different → 401. Company suspended → 403 `COMPANY_SUSPENDED`, session kept. `X-Company-Id` present and different from the session's company → 409 `COMPANY_MISMATCH`.
