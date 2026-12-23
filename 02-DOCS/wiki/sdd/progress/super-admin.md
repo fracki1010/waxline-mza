@@ -138,7 +138,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T015 (2026-12-23)
 
-- status: built, reviewed and green. Not committed, not deployed. Tier 2: waits for the owner in the decision queue.
+- status: built, reviewed and green. Not committed, not deployed. Tier 2: accepted by the owner on 2026-12-23.
 - what: `POST /api/admin/auth/sign-in`, `POST /api/admin/auth/sign-out`, `GET /api/admin/auth/me` and the gate in front of the rest of `/api/admin`. Sessions and attempts live in `adminSessions` and `adminAttempts`. Same rules as staff: 14 days since last use, 5 failures in 15 minutes, 4 simultaneous hashes shared with staff.
 - red: 20 of 28 failing before the code (the other 8 hold with no panel routes too), then green. The sign-out change after the review was red first (2 failing).
 - one cookie, two identities: signing in as either ends the other's session. A refusal or a sign-out on one side leaves a live session of the other side alone; without this, an open staff tab would sign the super admin out.
@@ -151,7 +151,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Decision queue
 
-- `blocking` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Recommendation: yes. Evidence: `backend/test/admin-auth.test.ts` and the T015 entry.
+- `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · found in T012 · staff sign-in. Fixed on 2026-12-23 (`02-DOCS/wiki/ftd/offline-sign-out.md`), in `main` and in production. Question was: fix the sign-out made offline, which comes undone on reconnect? Recommendation: yes, before T030. It breaks the staff sign-in criterion "the previous session no longer grants access on that device".
 - `review-after` · T011 · tier 1. Question: should the server also refuse a disabled person on a new appointment? Assumed no: the plan asks only for the form, and refusing would reject appointments queued offline.
 - `closed` · T010 · tier 2 (auth). The owner accepted the suspended company screen on 2026-12-23, local only, without commit or deploy.
