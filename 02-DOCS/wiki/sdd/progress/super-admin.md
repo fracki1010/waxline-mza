@@ -207,7 +207,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T021 (2026-12-23)
 
-- status: sketches ready, **waiting for the owner's yes in chat**. T022 onwards stays blocked until then. No app code changed.
+- status: complete. The owner approved the sketches in chat on 2026-12-23 ("Sí, apruebo y seguí"). No app code changed.
 - what: the five screens at phone (390 px) and computer (1120 px) width, 26 states with the empty, failed, loading and confirmation ones. Source `02-DOCS/raw/super-admin-sketches/sketches.html`, one picture per screen and width next to it.
 - style: the app's own colours, type and components; nothing new in DESIGN.md. Red only for failures and for the text of destructive actions.
 - checked: nothing overflows sideways and every button is at least 44 px high, measured in a browser. Sketches only: keyboard, screen reader and contrast are checked on the real screens (T026).
