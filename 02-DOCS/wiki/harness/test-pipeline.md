@@ -30,16 +30,18 @@ The pre-commit hook runs lint, typecheck and tests for backend and frontend. Two
 ## Backend test database
 
 - The backend `pretest` step starts a Docker Mongo on port 27018 (`scripts/test-db.sh up`).
-- The e2e database is `waxline_e2e` on the same instance.
+- The e2e databases are `waxline_e2e` (first company, code `e2e-uno`), `waxline_e2e_b` (second company, `e2e-dos`) and `waxline_e2e_control`, on the same instance.
 
 ## E2E data is reseeded before each run
 
 - `frontend/e2e/global-setup.ts` runs `frontend/e2e/seed.mjs` before every Playwright run.
 - Reason: the seeded upcoming appointment is dated "tomorrow". The projection test needs it in the future, so a seed older than a day made the test fail.
-- The seed drops the test database. Only run it against `waxline_e2e` on localhost.
+- The seed drops the three e2e databases. Only run it against `waxline_e2e` on localhost.
 
 ## Running the e2e against a local API
 
+- Build the backend first: the seed and the API use `backend/dist`. Start the API with `CONTROL_DB_NAME=waxline_e2e_control` and `ALLOWED_ORIGINS=http://localhost:5173`; without the first one no company is found and every sign-in fails.
+- Playwright runs 4 workers: the API verifies 4 passwords at once and answers "busy" to the rest.
 - The Vite dev proxy targets port 8080. On the owner's machine 8080 can be held by an unrelated process, so the API is started on 8081 and Vite is pointed there with a temporary config that merges the base config and overrides only the proxy. Delete the temporary config and stop both servers afterwards.
 
 ## Related
