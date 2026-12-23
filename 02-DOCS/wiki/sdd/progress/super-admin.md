@@ -212,8 +212,25 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - style: the app's own colours, type and components; nothing new in DESIGN.md. Red only for failures and for the text of destructive actions.
 - checked: nothing overflows sideways and every button is at least 44 px high, measured in a browser. Sketches only: keyboard, screen reader and contrast are checked on the real screens (T026).
 
+## T022 (2026-12-23)
+
+- status: built, reviewed and green. Waits for the owner's acceptance (tier 2, auth). Not committed, not deployed.
+- what: `/admin` opens the panel, any other address the staff app (`frontend/src/start.tsx`). The panel is its own file (`features/admin/`), keeps its session in memory only, and has its own sign-in and "Salir". The company list shows a provisional text until T023.
+- behaviour to know: without connection "Salir" keeps the panel open and says so, because this session controls every company and the device remembers nothing to send later. The staff app does the opposite.
+- shared with staff, moved without changing behaviour: password field, loading and failure screens, refusal messages, recheck on Back.
+- also: hosting headers for `/admin` (no cache, not shown inside another site's frame). They take effect only on deploy and were not checked on real hosting.
+- red: 24 of 26 failing on an empty `start`; then green.
+- risk: tier 2 (`features/auth`; the plan forecast 1), three fresh reviewers (correctness, security, tests), one round. No blocker.
+- review, fixed: blank page while the panel downloads; staff phones stored the panel's code in advance; no protection against framing; tests now fix the focus target, one request per attempt and the empty field.
+- review, rejected with evidence: "sign-out says the session is still open when it had already ended". `POST /api/admin/auth/sign-out` answers 204 without asking for a session (`routes/admin-auth.ts`).
+- review, for T023 to T025: a 401 from any panel request must return to the sign-in, and company data must not stay on screen after a failed recheck.
+- the fixes had no second review. Twelve deliberate breakages: one escaped at first (the staff queue started inside the panel), the test was fixed, and all are caught now.
+- controls: lint, typecheck and build clean; frontend 400/400; e2e 21/21; `npm audit --omit=dev` 0. After the last change (space under the alert) everything but e2e was repeated.
+- browser, 390 and 1120 px, local API: sign-in, wrong password, no connection, failed sign-out, reload and Back; axe clean with contrast, no sideways overflow, buttons and fields at least 44 px high, nothing in IndexedDB or localStorage. No screen reader. The walk is a throwaway script; the permanent e2e is T026.
+
 ## Decision queue
 
+- `blocking` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Recommendation: yes.
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
 - `review-after` · found in T019 · Question: should a password reset lift the 15-minute sign-in lockout of that person? Assumed no: the spec does not ask for it. Recommendation: yes, because a reset usually follows several failed attempts.
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
@@ -227,4 +244,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T020 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T022 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
