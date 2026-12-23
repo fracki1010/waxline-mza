@@ -41,6 +41,15 @@ In: the staff app remembers an unconfirmed sign-out and finishes it by itself. O
 - Browser at 375x812, same walk on both versions with the server refusing the sign-out. Before: the person is back inside after reconnecting and after reopening the app. After: the sign-in screen stays, the server refuses the old session once it is reachable again without anyone touching the app, and a new sign-in lasts after a reload.
 - `rsc risk`: tier 2 (sign-in). Three fresh reviewers (correctness, security, tests), no blocker; 14 of 17 deliberate breakages caught, one of the three others now covered. Their fixes had failing tests first, not a second review.
 
+### Production deploy
+
+2026-12-23, on the owner's yes: `a5e30c8` built in its worktree and published with `firebase deploy --only hosting`. The API was not deployed.
+
+- Live files are byte-identical to the build: `index-BWMzyALR.js` (before: `index-C5etEeGL.js`), `index-B6EobOWj.css` (unchanged). No super admin code in the bundle.
+- `/` and `/api/health` return 200; the API still answers 401 without a session.
+- Headless Chromium at 375x812, signed out: sign-in screen renders, the service worker activates, the app opens offline.
+- Not checked: signing out offline with a real account on production, a real iPhone.
+
 ## Left as is
 
 - If the server answers the sign-out with an error, signing in is refused too. Both need the same database, so a sign-in would fail anyway.
@@ -50,4 +59,4 @@ In: the staff app remembers an unconfirmed sign-out and finishes it by itself. O
 
 ## Next
 
-The owner approves the deploy (frontend only).
+Bring the fix into `main`, where the uncommitted super admin work conflicts in five files.
