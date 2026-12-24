@@ -228,6 +228,22 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck and build clean; frontend 400/400; e2e 21/21; `npm audit --omit=dev` 0. After the last change (space under the alert) everything but e2e was repeated.
 - browser, 390 and 1120 px, local API: sign-in, wrong password, no connection, failed sign-out, reload and Back; axe clean with contrast, no sideways overflow, buttons and fields at least 44 px high, nothing in IndexedDB or localStorage. No screen reader. The walk is a throwaway script; the permanent e2e is T026.
 
+## T023 (2026-12-24)
+
+- status: complete, reviewed and green. Not committed, not deployed.
+- what: `Companies.tsx` (list, search by name ignoring case and accents, empty, no match, failed, loading) and `NewCompany.tsx` (company plus its first account), opened from the panel at `/admin`.
+- behaviour to know: when the answer to a creation is lost or the server fails, the details stay locked until a retry or Cancel. The server answers a repeated request with the company it already made, so changed details would be silently ignored. The sketch did not show the lock.
+- behaviour to know: a list that cannot be read again is taken off the screen, and a 401 from any panel request returns to the sign-in (both asked for in the T022 review).
+- left for later on purpose: rows do not open yet and have no arrow (T024); the Empresas/Actividad navigation comes with the second screen (T025).
+- red: 20 of 20 failing; then green.
+- risk: tier 1, one fresh reviewer, one round. No blocker.
+- review, fixed: exact limits of code and password covered; a refused password is dropped from memory at once.
+- review, rejected with evidence: "cancelling after an unknown outcome loses track of the company". Cancel opens the list, read again from the server, where the company shows if it exists.
+- review, left as is: an error stays under its field until the next attempt; the search is cleared after visiting the form; no "created" message besides the new row.
+- the fixes had no second review. Fifteen deliberate breakages: one escaped at first (old companies shown while retrying), the test was fixed, and all are caught now.
+- controls: lint, typecheck and build clean; frontend 426/426; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
+- browser, 320, 390 and 1120 px, local API: every state axe clean with contrast, no sideways overflow, controls at least 44 px high, form filled by keyboard. A creation whose answer was cut ended in one company, and its first account signed in. That it sees no other company's records rests on the T006 and T020 tests. No screen reader. The permanent e2e is T026.
+
 ## Decision queue
 
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
@@ -244,4 +260,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T022 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T023 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
