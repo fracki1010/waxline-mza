@@ -260,6 +260,22 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck and build clean; frontend 449/449; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
 - browser, 320, 390, 768 and 1120 px, local API: every state axe clean with contrast, no sideways overflow, controls at least 44 px high, focus kept in the dialog and given back. Suspending refused the staff's next request (AC7), reactivating let them in again (AC8), a password change ended the open session (AC9). Not seen in the browser: a disabled person's session ending and equal record counts after reactivating; both rest on earlier server tests. No screen reader, no real phone. The permanent e2e is T026.
 
+## T025 (2026-12-24)
+
+- status: complete, reviewed and green. Not committed, not deployed.
+- what: `Activity.tsx` and `activity.ts` (every change with company, author, date and account; unconfirmed entries say so; older ones on demand, 50 at a time) and the Empresas/Actividad menu in `PanelApp.tsx`, at the bottom on a phone and in the header on a computer.
+- behaviour to know: the menu does not respond while a company is being created, for the same reason Back does not. Leaving a half-filled form discards it, as Cancel does.
+- behaviour to know: failing to load older entries keeps the ones shown; failing to read the list again takes it off the screen.
+- differs from the sketch: a rename says "Se llamaba <former name>", because the server records the name the company had. The new name is not in the entry; adding it needs a server change.
+- also changed: "Nueva empresa" sits above the menu on a phone, and `index.css` keeps what gets the focus from ending up behind either (panel only).
+- red: 18 of 18 failing; then green.
+- risk: tier 1, one fresh reviewer, one round. No blocker.
+- review, fixed: the ambiguous rename; the focus after loading older entries follows the last entry seen instead of a position; the menu's current section is tested inside a company.
+- review, left as is: after a failed "Ver más", coming back to the window shows the loading rows for a moment.
+- the fixes had no second review. Deliberate breakages: sixteen, all caught at the end; showing old entries while retrying escaped at first and its test was fixed.
+- controls: lint, typecheck and build clean; frontend 467/467; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
+- browser, 320, 390, 768 and 1120 px, local API, 60 made-up entries plus real ones: every state axe clean with contrast, no sideways overflow, controls at least 44 px high. A real creation and suspension were listed, and the password sent was not in the answer (AC10). Two defects found there and fixed: icons off centre, and a company row covered by "Nueva empresa" when reached by keyboard at 320 px. No screen reader, no real phone. The permanent e2e is T026.
+
 ## Decision queue
 
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
@@ -276,4 +292,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T024 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T025 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
