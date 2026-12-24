@@ -244,6 +244,22 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck and build clean; frontend 426/426; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
 - browser, 320, 390 and 1120 px, local API: every state axe clean with contrast, no sideways overflow, controls at least 44 px high, form filled by keyboard. A creation whose answer was cut ended in one company, and its first account signed in. That it sees no other company's records rests on the T006 and T020 tests. No screen reader. The permanent e2e is T026.
 
+## T024 (2026-12-24)
+
+- status: complete, reviewed and green. Not committed, not deployed.
+- what: `CompanyDetail.tsx` (facts, status, staff accounts), opened from a row of Empresas, and `ChangeDialog.tsx`, one dialog for rename, suspend, add account, change password and disable. Parts shared by the panel screens moved to `pieces.tsx` and `fieldRules.ts`.
+- decision: the native `<dialog>` instead of the shared `Drawer`, which neither keeps the focus inside nor gives it back. The staff app keeps its `Drawer`.
+- decision: reactivate and enable act at once; suspend and disable ask first. The focus starts on the title, never on the confirm button.
+- behaviour to know: after every change, made or failed, the company is read again. Without a clear answer the dialog says so and stays open; for a new account it asks to check the staff before trying again.
+- differs from the sketch: the company name stays as the title when its details cannot be loaded, and a password change is confirmed with a line under the title. The navigation bar comes with T025.
+- red: 22 of 22 failing; then green.
+- risk: tier 1, one fresh reviewer, one round. No blocker.
+- review, fixed: the last-account warning now follows the company while the dialog is open; repeated Escape while saving no longer hides the result; tests for the right row and for a double tap in a form.
+- review, left as is: the warning depends on what the panel last read, and the server does not refuse disabling the last account (as planned); a visible password field stays visible after a refusal.
+- the fixes had no second review. Deliberate breakages: twenty-one, all caught at the end; showing old details while retrying escaped at first and its test was fixed.
+- controls: lint, typecheck and build clean; frontend 449/449; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
+- browser, 320, 390, 768 and 1120 px, local API: every state axe clean with contrast, no sideways overflow, controls at least 44 px high, focus kept in the dialog and given back. Suspending refused the staff's next request (AC7), reactivating let them in again (AC8), a password change ended the open session (AC9). Not seen in the browser: a disabled person's session ending and equal record counts after reactivating; both rest on earlier server tests. No screen reader, no real phone. The permanent e2e is T026.
+
 ## Decision queue
 
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
@@ -260,4 +276,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T023 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T024 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
