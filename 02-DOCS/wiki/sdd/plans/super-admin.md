@@ -288,4 +288,4 @@ Test commands run inside `backend/` or `frontend/` according to the path (`test/
 
 `rsc risk` works from paths and gives tier 1 to T005, T007, T019 and T020, although they hold the separation between companies. They get the three tier 2 reviews anyway. T015 and T030 are listed as tier 2 for the same reason, although their paths alone give 1.
 
-`main` will hold unfinished work from T006 on: the new API needs a registered company, so **nothing can be deployed from `main` between T006 and T030**. An urgent production fix in that period starts from commit `a786e98`.
+`main` will hold unfinished work from T006 on: the new API needs a registered company, so **nothing can be deployed from `main` between T006 and T030**. An urgent production fix in that period starts from commit `a5e30c8`, the last one deployed.
