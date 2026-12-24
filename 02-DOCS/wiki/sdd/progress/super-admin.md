@@ -276,6 +276,20 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - controls: lint, typecheck and build clean; frontend 467/467; e2e 21/21; `npm audit --omit=dev` 0. No backend change.
 - browser, 320, 390, 768 and 1120 px, local API, 60 made-up entries plus real ones: every state axe clean with contrast, no sideways overflow, controls at least 44 px high. A real creation and suspension were listed, and the password sent was not in the answer (AC10). Two defects found there and fixed: icons off centre, and a company row covered by "Nueva empresa" when reached by keyboard at 320 px. No screen reader, no real phone. The permanent e2e is T026.
 
+## T026 (2026-12-24)
+
+- status: complete, reviewed and green; tier 2, so it waits for the owner's acceptance. Not committed, not deployed.
+- what: `frontend/e2e/admin.spec.ts`, two permanent tests. One: a company created with the keyboard, its first staff member signs in and finds none of the other companies' records, it is suspended, the next request and a new sign-in are refused, and the activity tells both changes. Two: the five screens, three dialogs and four more states (form errors, after a change, suspended company, disabled account) checked for axe, 44 px targets, every control reached and seen with Tab, and nothing wider than the phone.
+- seed: creates the `e2e-admin` test account and drops the databases of companies made in earlier runs, only when their code is one the tests use.
+- defect found and fixed: a long name without spaces widened the "Suspender ..." button beyond its dialog and the "Se cambió la contraseña de ..." notice beyond the screen (`ChangeDialog.tsx`, `CompanyDetail.tsx`, `pieces.tsx`). Both seen failing first.
+- correction to T023, T024 and T025: their "no sideways overflow" was measured on the page's scroll width, which cannot grow because `index.css` cuts what does not fit. Measured properly here at 320, 412, 768 and 1120 px: nothing else is cut.
+- risk: tier 2 (a file named "credentials"), three fresh reviewers, one round. No blocker. Fixed: the exact sign-in request, axe doubts dropped only for contrast behind a dialog, a clear message when the icon font does not load, the seed limit, more states and long names. The fixes, the product fix included, had no second review.
+- review, left as is: the order of Tab is not checked, only that everything is reached; the empty and failed states are not in the e2e; the seed cannot tell a tunnel to a remote cluster from a local server (as before).
+- deliberate breakages: eleven. Two escaped at first and their checks were fixed; a twelfth changed nothing, because a general rule already wraps titles.
+- controls: lint, typecheck and build clean; frontend 467/467; e2e 23/23 three times in a row, and the two new tests ten out of ten; `npm audit --omit=dev` 0. Backend tests not run: no backend change.
+- environment: another project held ports 27018 and 5173, so all of it ran on a separate throwaway database and other ports, with settings kept outside the repository. The default command was not run on the default ports with the final version.
+- needs a connection: the icon font comes from Google, and without it the accessibility test stops with a message saying so.
+
 ## Decision queue
 
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
@@ -292,4 +306,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T025 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T026 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.

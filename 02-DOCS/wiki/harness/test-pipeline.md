@@ -36,7 +36,7 @@ The pre-commit hook runs lint, typecheck and tests for backend and frontend. Two
 
 - `frontend/e2e/global-setup.ts` runs `frontend/e2e/seed.mjs` before every Playwright run.
 - Reason: the seeded upcoming appointment is dated "tomorrow". The projection test needs it in the future, so a seed older than a day made the test fail.
-- The seed drops the three e2e databases. It refuses any URI that is not a local database whose name ends in `_e2e`.
+- The seed drops the three e2e databases and those of the companies the panel tests created in earlier runs. It refuses any URI that is not a local database whose name ends in `_e2e`.
 
 ## Running the e2e against a local API
 
