@@ -278,7 +278,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T026 (2026-12-24)
 
-- status: complete, reviewed and green; tier 2, so it waits for the owner's acceptance. Not committed, not deployed.
+- status: complete, accepted by the owner on 2026-12-24. Not committed, not deployed.
 - what: `frontend/e2e/admin.spec.ts`, two permanent tests. One: a company created with the keyboard, its first staff member signs in and finds none of the other companies' records, it is suspended, the next request and a new sign-in are refused, and the activity tells both changes. Two: the five screens, three dialogs and four more states (form errors, after a change, suspended company, disabled account) checked for axe, 44 px targets, every control reached and seen with Tab, and nothing wider than the phone.
 - seed: creates the `e2e-admin` test account and drops the databases of companies made in earlier runs, only when their code is one the tests use.
 - defect found and fixed: a long name without spaces widened the "Suspender ..." button beyond its dialog and the "Se cambió la contraseña de ..." notice beyond the screen (`ChangeDialog.tsx`, `CompanyDetail.tsx`, `pieces.tsx`). Both seen failing first.
@@ -287,11 +287,26 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - review, left as is: the order of Tab is not checked, only that everything is reached; the empty and failed states are not in the e2e; the seed cannot tell a tunnel to a remote cluster from a local server (as before).
 - deliberate breakages: eleven. Two escaped at first and their checks were fixed; a twelfth changed nothing, because a general rule already wraps titles.
 - controls: lint, typecheck and build clean; frontend 467/467; e2e 23/23 three times in a row, and the two new tests ten out of ten; `npm audit --omit=dev` 0. Backend tests not run: no backend change.
-- environment: another project held ports 27018 and 5173, so all of it ran on a separate throwaway database and other ports, with settings kept outside the repository. The default command was not run on the default ports with the final version.
+- environment: another project held ports 27018 and 5173, so all of it ran on a separate throwaway database and other ports, with settings kept outside the repository. Run later the same day, during T027, on the default database and ports: 23/23.
 - needs a connection: the icon font comes from Google, and without it the accessibility test stops with a message saying so.
+
+## T027 (2026-12-24)
+
+- status: complete, reviewed and green; tier 2, so it waits for the owner's acceptance. Not committed, not deployed.
+- what: `deploy/move-to-companies.md` (before the day, backup, counts, rehearsal, move, way back), `CONTROL_DB_NAME` in `.env.example`, both commands in the root `README.md`, links and warnings in `deploy/README.md` and the release page, and a "partly replaced" note in the staff sign-in spec.
+- also fixed: `.env.example` said port 3000 while the front end looks for the API on 8080; the plan named an older commit for urgent fixes.
+- red: the new test failed naming `CONTROL_DB_NAME`; then green.
+- the steps were run as written on a throwaway database filled by the version in production (`a5e30c8`): backup and restore, counts, both commands and their repetition, sign-in with the usual password plus the code, `/admin` sign-in, and the way back, where the old version kept working and showed what was loaded after the move.
+- not run: anything on Google Cloud, Firebase or Atlas. The `update-traffic` options were checked in Google's documentation only.
+- risk: tier 2 (`.env.example`), three fresh reviewers, one round. No blocker. Fixed: a check that stops the rehearsal if the terminal still points to production, deleting the backup, what to do with unsent changes when going back, dependencies, how to reach the pending changes. The fixes had no second review.
+- review, left as is: the test does not see a key checked only with `in`, nor one read only when another key has a given value; `loadConfig` does neither today.
+- incident: a check of mine included a call to `deploy/deploy-api.sh --help`. That script ignores its arguments and would have deployed to production. The call was refused before running, so nothing was executed.
+- controls: lint, typecheck and build clean; backend 699/699; e2e 23/23; `npm audit --omit=dev` 0. Frontend unit tests not run: no front-end change.
 
 ## Decision queue
 
+- `blocking` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move?
+- `closed` · T026 · tier 2 (secrets). Question: does the owner accept the permanent tests of the panel? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
 - `review-after` · found in T019 · Question: should a password reset lift the 15-minute sign-in lockout of that person? Assumed no: the spec does not ask for it. Recommendation: yes, because a reset usually follows several failed attempts.
@@ -306,4 +321,4 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Before continuing
 
-- Until T030 `main` must not be deployed: T006 to T026 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
+- Until T030 `main` must not be deployed: T006 to T027 are in its working folder. An urgent production fix starts from the last deployed commit, `a5e30c8`.
