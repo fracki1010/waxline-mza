@@ -22,6 +22,7 @@
 | Spec — Super admin panel for companies | `02-DOCS/wiki/sdd/specs/super-admin.md` |
 | Plan — Super admin panel for companies | `02-DOCS/wiki/sdd/plans/super-admin.md` |
 | Analysis — Super admin panel for companies | `02-DOCS/wiki/sdd/analysis/super-admin.md` |
+| Verification — Super admin panel for companies | `02-DOCS/wiki/sdd/verifications/super-admin.md` |
 | Spec — Job cost and stock consumption | `02-DOCS/wiki/sdd/specs/cost-and-stock-usage.md` |
 | Plan — Job cost and stock consumption | `02-DOCS/wiki/sdd/plans/cost-and-stock-usage.md` |
 | Analysis — Job cost and stock consumption | `02-DOCS/wiki/sdd/analysis/cost-and-stock-usage.md` |

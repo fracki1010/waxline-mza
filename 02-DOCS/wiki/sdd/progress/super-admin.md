@@ -292,7 +292,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T027 (2026-12-24)
 
-- status: complete, reviewed and green; tier 2, so it waits for the owner's acceptance. Not committed, not deployed.
+- status: complete, accepted by the owner on 2026-12-24. Not committed, not deployed.
 - what: `deploy/move-to-companies.md` (before the day, backup, counts, rehearsal, move, way back), `CONTROL_DB_NAME` in `.env.example`, both commands in the root `README.md`, links and warnings in `deploy/README.md` and the release page, and a "partly replaced" note in the staff sign-in spec.
 - also fixed: `.env.example` said port 3000 while the front end looks for the API on 8080; the plan named an older commit for urgent fixes.
 - red: the new test failed naming `CONTROL_DB_NAME`; then green.
@@ -303,9 +303,16 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - incident: a check of mine included a call to `deploy/deploy-api.sh --help`. That script ignores its arguments and would have deployed to production. The call was refused before running, so nothing was executed.
 - controls: lint, typecheck and build clean; backend 699/699; e2e 23/23; `npm audit --omit=dev` 0. Frontend unit tests not run: no front-end change.
 
+## T028 (2026-12-24)
+
+- status: complete. Record: [verification](../verifications/super-admin.md). Not committed, not deployed.
+- result: full gate green in one run (backend 699/699, frontend 467/467, e2e 23/23, audit 0); 17 of 18 criteria verified; AC12 open until T029 and T030.
+- thirteen deliberate breakages of the main controls, in a copy outside the repository, all caught.
+- no source change, so no review of its own. The whole change has not been reviewed as one piece.
+
 ## Decision queue
 
-- `blocking` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move?
+- `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T026 · tier 2 (secrets). Question: does the owner accept the permanent tests of the panel? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
