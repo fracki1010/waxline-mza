@@ -214,7 +214,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T022 (2026-12-23)
 
-- status: built, reviewed and green. Waits for the owner's acceptance (tier 2, auth). Not committed, not deployed.
+- status: built, reviewed and green. Accepted by the owner (see the decision queue). Not committed, not deployed.
 - what: `/admin` opens the panel, any other address the staff app (`frontend/src/start.tsx`). The panel is its own file (`features/admin/`), keeps its session in memory only, and has its own sign-in and "Salir". The company list shows a provisional text until T023.
 - behaviour to know: without connection "Salir" keeps the panel open and says so, because this session controls every company and the device remembers nothing to send later. The staff app does the opposite.
 - shared with staff, moved without changing behaviour: password field, loading and failure screens, refusal messages, recheck on Back.
@@ -230,7 +230,7 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Decision queue
 
-- `blocking` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Recommendation: yes.
+- `closed` · T022 · tier 2 (auth). Question: does the owner accept the panel entry with its own sign-in, and that "Salir" needs a connection? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
 - `closed` · T019 · tier 2 (secrets). Question: does the owner accept the administration of staff accounts from the panel? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
 - `review-after` · found in T019 · Question: should a password reset lift the 15-minute sign-in lockout of that person? Assumed no: the spec does not ask for it. Recommendation: yes, because a reset usually follows several failed attempts.
 - `closed` · T015 · tier 2 (auth). Question: does the owner accept the super admin sign-in and the change in sign-out? Accepted by the owner in chat on 2026-12-23 ("Sí, acepto y seguí"), without commit or deploy.
