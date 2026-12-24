@@ -20,6 +20,8 @@ aliases: []
 
 Production is only published on the owner's explicit yes. Work lands on `main` first; the deploy is a separate step.
 
+> **On hold:** nothing may be deployed from `main` until [the move to companies](../../../deploy/move-to-companies.md) is done, on the owner's explicit yes that day.
+
 ## Publish
 
 1. Confirm `main` has the commits to ship and the pre-commit gate passed.

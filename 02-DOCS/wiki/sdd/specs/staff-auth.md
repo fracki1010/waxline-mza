@@ -14,6 +14,11 @@ status: clarified
 
 > Slug: `staff-auth` · Status: clarified, approved in autopilot (blanket "automatic" go-ahead, not item by item) · Created: 2026-11-24
 > Inherits: [constitution](../constitution.md)
+>
+> **Partly replaced** by [the super admin spec](super-admin.md), in the code since 2026-12-22 and not yet in production. Where the two differ, that one wins:
+> - Staff also type a company code, and the lockout counts per code and username. The refusal text names the code too.
+> - Super admins create, disable and re-enable staff accounts and change their passwords from the panel. The command that created the first account no longer exists.
+> - Disabling an account, changing its password or suspending its company ends its access at once.
 
 ## Problem & why
 The car-wash app will hold appointments and stock and will be reachable from the internet (front end and server are separate). Anyone who finds the address could read or change that data. Only the car-wash staff may use it, so the app needs to know who is using it before showing anything.
