@@ -308,7 +308,12 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - status: complete. Record: [verification](../verifications/super-admin.md). Not committed, not deployed.
 - result: full gate green in one run (backend 699/699, frontend 467/467, e2e 23/23, audit 0); 17 of 18 criteria verified; AC12 open until T029 and T030.
 - thirteen deliberate breakages of the main controls, in a copy outside the repository, all caught.
-- no source change, so no review of its own. The whole change has not been reviewed as one piece.
+- no source change, so no review of its own. The whole change was reviewed as one piece afterwards: next entry.
+
+## Closing review (2026-12-24)
+
+- status: complete. Record: [review](../reviews/super-admin.md). Four fresh reviewers, no blocker, five should-fix (F1 to F5), none fixed yet.
+- F4 (correcting a mistyped company code) has to be closed before T030. F5 is older than this change.
 
 ## Decision queue
 
