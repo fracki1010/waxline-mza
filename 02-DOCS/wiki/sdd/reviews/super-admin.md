@@ -11,7 +11,7 @@ source_state: 1bbe70d (dirty)
 
 # Closing review — super-admin — 2026-12-24
 
-**5 findings to act on: 0 blockers, 5 should-fix. Verdict: APPROVE WITH NITS.** Nothing was fixed in this review.
+**5 findings to act on: 0 blockers, 5 should-fix. Verdict: APPROVE WITH NITS.** All five were fixed on 2026-12-28 (round 2, below).
 
 Tier 2. Four reviewers with fresh context (server, front end, security, tests), each on its own copy of the uncommitted working folder. The main session then checked each should-fix against the code; no separate verifier was used. AC12 is still open: this review does not replace the rehearsal.
 
@@ -26,6 +26,18 @@ Tier 2. Four reviewers with fresh context (server, front end, security, tests), 
 | F5 | Two tabs of the staff app rewrite the same list of pending changes. If one removes a sent change while the other stores a new one, the new one can be lost with no notice. | `frontend/src/shared/outbox.ts:51` | reproduced with a simulated store, not in a browser; the read and the write are separate transactions | no, in production today |
 
 F4 has to be closed before the move (T030). F5: `update()` of `idb-keyval`, already a dependency, reads and writes in one transaction.
+
+## Round 2 — the five fixes (2026-12-28)
+
+| | Fix | Proof |
+| --- | --- | --- |
+| F1 | Two tests set a full-width password from the panel and sign in with both forms | each fails when its normalisation is removed |
+| F2 | The sign-out test also covers a 500 | fails without the check |
+| F3 | Backend tests and hooks have 60 s, `waitFor` 10 s | three full runs at once: no timeout. Two of them lost one or two files because the three shared one Vitest cache, which a single run does not do |
+| F4 | Step 5 of the move explains how to undo a registration before the deploy | run as written on made-up data: wrong code, refused, undone, registered again with equal counts |
+| F5 | `outbox.ts` reads and writes in one IndexedDB transaction, which replaces the lock inside each tab | new test, red before the fix; two real Chromium tabs adding 100 changes each kept 200, against 101 with a separate read and write |
+
+After the fixes: backend 701/701, frontend 469/469, end-to-end 23/23, lint, types and build clean. One fresh reviewer: no blocker or should-fix; two notes on F4 (exact code, network in the rehearsal) applied.
 
 ## Minor
 

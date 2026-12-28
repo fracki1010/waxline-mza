@@ -312,8 +312,8 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## Closing review (2026-12-24)
 
-- status: complete. Record: [review](../reviews/super-admin.md). Four fresh reviewers, no blocker, five should-fix (F1 to F5), none fixed yet.
-- F4 (correcting a mistyped company code) has to be closed before T030. F5 is older than this change.
+- status: complete. Record: [review](../reviews/super-admin.md). Four fresh reviewers, no blocker, five should-fix (F1 to F5), all fixed and reviewed on 2026-12-28 (round 2). Not committed, not deployed.
+- after the fixes: backend 701/701, frontend 469/469, e2e 23/23. F5 is older than this change and is still in production.
 
 ## Decision queue
 
