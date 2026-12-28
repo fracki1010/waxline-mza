@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Waxline: bocetos del super admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" />
+<style>
+/* Colours, type and radii are the app's own (DESIGN.md, frontend/src/styles.css). */
+:root {
+  --primary: #006194; --on-primary: #fff; --primary-hover: #004b73; --primary-fixed: #cce5ff; --on-primary-fixed: #001d31;
+  --ok: #6ffbbe; --on-ok: #002113; --error: #ba1a1a; --error-box: #ffdad6; --on-error-box: #93000a;
+  --surface: #f7f9fb; --card: #fff; --low: #f2f4f6; --high: #e6e8ea; --ink: #191c1e; --muted: #3f4850; --outline: #707881; --soft: #bfc7d2;
+  --shadow: 0 1px 2px rgba(25, 28, 30, 0.06), 0 4px 12px rgba(25, 28, 30, 0.04);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #dfe4e9; color: var(--ink); font: 400 0.875rem/1.25rem Inter, system-ui, sans-serif; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+.ms { font: normal 22px/1 "Material Symbols Outlined"; font-feature-settings: "liga"; flex: none; }
+
+/* The gallery around the sketches */
+.sheet { padding: 2rem; }
+.sheet > h2 { font: 700 1.75rem/2.125rem "Plus Jakarta Sans", sans-serif; letter-spacing: -0.02em; }
+.sheet > p { max-width: 70ch; margin-top: 0.25rem; color: var(--muted); }
+.strip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2rem; margin-top: 1.5rem; }
+figure { margin: 0; }
+figcaption { margin-bottom: 0.5rem; font-weight: 600; }
+.frame { position: relative; overflow: hidden; container-type: inline-size; background: var(--surface); border-radius: 12px; box-shadow: 0 6px 24px rgba(25, 28, 30, 0.12); }
+.phone { width: 390px; }
+.desk { width: 1120px; }
+.app { position: relative; display: flex; flex-direction: column; min-height: 780px; }
+@container (min-width: 700px) { .app { min-height: 640px; } }
+
+/* Shell */
+.top { display: flex; align-items: center; gap: 0.5rem; height: 64px; padding: 0 1rem; background: var(--card); box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04); }
+.mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; }
+.brand { font: 700 1.125rem/1.5rem "Plus Jakarta Sans", sans-serif; }
+.area { padding: 0.125rem 0.625rem; border-radius: 99px; background: var(--ink); color: #fff; font-size: 0.75rem; font-weight: 600; }
+.top nav { display: none; }
+.out { margin-left: auto; }
+.bottom { display: grid; grid-template-columns: 1fr 1fr; height: 64px; background: var(--card); box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.04); }
+.bottom a { display: grid; place-content: center; justify-items: center; gap: 0.25rem; color: var(--muted); font-size: 0.6875rem; line-height: 0.875rem; font-weight: 600; }
+.on, .bottom a.on { color: var(--primary); font-weight: 700; }
+main { flex: 1; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 1rem 1.5rem; }
+.fabbed main { padding-bottom: 6rem; }
+@container (min-width: 700px) {
+  .top { padding: 0 2rem; }
+  .top nav { display: flex; gap: 0.25rem; margin-left: 1.5rem; }
+  .top nav a { display: flex; align-items: center; height: 44px; padding: 0 1rem; border-radius: 99px; font-weight: 600; color: var(--muted); }
+  .top nav a.on { background: var(--primary-fixed); color: var(--on-primary-fixed); }
+  .bottom { display: none; }
+  main, .fabbed main { width: 100%; max-width: 960px; margin: 0 auto; padding: 2rem; gap: 1.25rem; }
+}
+
+/* Type and controls */
+h1 { font: 700 1.5rem/2rem "Plus Jakarta Sans", sans-serif; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+h3 { font: 600 1.125rem/1.5rem "Plus Jakarta Sans", sans-serif; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--outline); border-radius: 99px; background: var(--card); color: var(--ink); font: 600 0.875rem/1.25rem Inter, sans-serif; white-space: nowrap; }
+.btn.fill { border-color: var(--primary); background: var(--primary); color: #fff; }
+.btn.text { border-color: transparent; background: transparent; color: var(--primary); padding: 0 0.5rem; }
+.btn.danger { color: var(--error); }
+.btn.wait { border-color: var(--high); background: var(--high); color: var(--muted); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.fab { position: absolute; right: 1rem; bottom: 80px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
+.wide { display: none; }
+@container (min-width: 700px) { .fab { display: none; } .wide { display: inline-flex; } }
+.field { display: grid; gap: 0.375rem; font-size: 0.8125rem; line-height: 1.125rem; font-weight: 600; }
+.input { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 0.875rem; border: 1px solid var(--outline); border-radius: 8px; background: var(--card); font-size: 1rem; font-weight: 400; }
+.input.ph { color: var(--muted); }
+.input.bad { border: 2px solid var(--error); }
+.input .ms { color: var(--muted); }
+.hint { font-weight: 400; color: var(--muted); }
+.hint.err { display: flex; gap: 0.375rem; color: var(--error); font-weight: 500; }
+.hint.err .ms { font-size: 18px; }
+.alert, .note { display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.75rem 0.875rem; border-radius: 12px; font-weight: 500; }
+.alert { background: var(--error-box); color: var(--on-error-box); }
+.note { background: var(--high); }
+.card { padding: 1rem; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.pill { display: inline-flex; align-items: center; gap: 0.375rem; justify-self: start; align-self: flex-start; padding: 0.25rem 0.625rem; border-radius: 99px; font-size: 0.75rem; line-height: 1rem; font-weight: 600; white-space: nowrap; }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.pill.ok { background: var(--ok); color: var(--on-ok); }
+.pill.off { background: var(--high); color: var(--ink); }
+.pill.off::before { background: none; border: 2px solid currentColor; }
+
+/* Empty and failed lists */
+.blank { display: grid; justify-items: center; align-content: center; gap: 0.5rem; flex: 1; padding: 2rem 1rem; text-align: center; }
+.blank > .ms { font-size: 40px; color: var(--primary); }
+.blank p { max-width: 42ch; color: var(--muted); }
+.blank .btn { margin-top: 0.75rem; }
+.bar { display: block; height: 0.875rem; border-radius: 4px; background: var(--high); }
+
+/* Lists: cards on a phone, one table-like card on a computer */
+.list { display: grid; gap: 0.75rem; }
+.row { display: grid; gap: 0.25rem 0.75rem; padding: 1rem; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+.name { font: 600 1rem/1.375rem "Plus Jakarta Sans", sans-serif; overflow-wrap: anywhere; }
+.cols { display: none; }
+.company { grid-template-columns: 1fr auto; align-items: center; }
+.company .code, .company .staff, .company .date { grid-column: 1; color: var(--muted); }
+.company .pill { grid-column: 2; grid-row: 1; }
+.company .go { grid-column: 2; grid-row: 2 / span 3; justify-self: end; color: var(--primary); }
+.cap::before { content: attr(data-l) " "; }
+.account { gap: 0.25rem 0.75rem; grid-template-columns: 1fr auto; }
+.account .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; margin: 0.25rem 0 -0.5rem -0.5rem; }
+.account .pill { grid-row: 1; grid-column: 2; }
+.event { grid-template-columns: 2.5rem 1fr; align-items: start; }
+.event .ico { grid-row: 1 / span 4; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--primary-fixed); color: var(--on-primary-fixed); }
+.event .ico .ms { font-size: 20px; }
+.event > :not(.ico) { grid-column: 2; }
+.unsure { display: flex; gap: 0.375rem; font-weight: 600; }
+.unsure .ms { font-size: 18px; }
+@container (min-width: 700px) {
+  .list { gap: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); }
+  .row { padding: 0.75rem 1.25rem; border-radius: 0; background: none; box-shadow: none; }
+  .row + .row { border-top: 1px solid var(--high); }
+  .cols { display: grid; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+  .cap::before { content: none; }
+  .company { grid-template-columns: 2.4fr 1.3fr 0.9fr 1.1fr 1.1fr 24px; min-height: 56px; }
+  .company > *, .company .pill, .company .go, .company .code, .company .staff, .company .date { grid-column: auto; grid-row: 1; color: inherit; align-self: center; }
+  .company .go { color: var(--primary); }
+  .cols.company { min-height: 0; }
+  .account { grid-template-columns: 1fr 1fr 8.5rem auto; align-items: center; }
+  .account > *, .account .pill, .account .acts { grid-column: auto; grid-row: 1; align-self: center; }
+  .account .acts { margin: 0; width: 17.5rem; flex-wrap: nowrap; }
+  .event { grid-template-columns: 2.5rem 1fr auto; }
+  .event .ico { grid-row: 1 / span 2; }
+  .event .when { grid-column: 3; grid-row: 1; }
+}
+
+/* Company detail */
+.back { align-self: flex-start; margin: -0.5rem 0 -0.75rem -0.5rem; }
+.facts { display: grid; gap: 0.75rem; }
+.facts div { display: flex; justify-content: space-between; gap: 1rem; }
+.facts dt { color: var(--muted); }
+.facts dd { font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.title .pill { align-self: center; }
+@container (min-width: 700px) {
+  .facts { grid-template-columns: repeat(3, 1fr); }
+  .facts div { display: grid; gap: 0.125rem; justify-content: start; }
+}
+
+/* Forms */
+.form { display: grid; gap: 1rem; }
+.two { display: grid; gap: 1rem; }
+.foot { display: grid; gap: 0.5rem; }
+@container (min-width: 700px) {
+  .two { grid-template-columns: 1fr 1fr; align-items: start; }
+  .foot { display: flex; flex-direction: row-reverse; justify-content: flex-start; }
+}
+.set { display: grid; gap: 1rem; }
+
+/* Sign-in */
+.sign { flex: 1; display: grid; place-content: center; padding: 2rem 1rem; }
+.sign .card { width: min(358px, 100cqw - 2rem); padding: 1.5rem; border: 1px solid #dfe4ea; border-radius: 16px; }
+.sign .mark { width: 2.75rem; height: 2.75rem; border-radius: 12px; font: 600 1.375rem/1 "Plus Jakarta Sans", sans-serif; }
+.logo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+.sign h1 { font-size: 1.375rem; line-height: 1.75rem; }
+.sign .btn { width: 100%; min-height: 48px; border-radius: 12px; }
+
+/* Dialogs: a bottom sheet on a phone, a centred box on a computer */
+.shade { position: absolute; inset: 0; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.4); }
+.sheetbox { display: grid; gap: 1rem; width: 100%; padding: 1.25rem 1rem 1.5rem; border-radius: 16px 16px 0 0; background: var(--card); }
+.sheetbox .foot { display: grid; }
+@container (min-width: 700px) {
+  .shade { align-items: center; justify-content: center; }
+  .sheetbox { width: 460px; padding: 1.5rem; border-radius: 16px; }
+  .sheetbox .foot { display: flex; }
+}
+</style>
+</head>
+<body>
+<script>
+const ms = (n) => `<span class="ms" aria-hidden="true">${n}</span>`;
+const btn = (t, c = "", i = "") => `<button type="button" class="btn ${c}">${i && ms(i)}${t}</button>`;
+const pill = (on, yes, no) => `<span class="pill ${on ? "ok" : "off"}">${on ? yes : no}</span>`;
+const field = (label, value = "", { hint = "", err = "", secret = false, ph = "" } = {}) =>
+  `<div class="field"><span>${label}</span><span class="input ${err ? "bad" : ""} ${!value && ph ? "ph" : ""}"><span>${value || ph}</span>${secret ? ms("visibility") : ""}</span>${
+    err ? `<span class="hint err">${ms("error")}${err}</span>` : hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
+const alertBox = (t) => `<p class="alert">${ms("error")}<span>${t}</span></p>`;
+const foot = (go, back = "Cancelar") => `<div class="foot">${go}${btn(back)}</div>`;
+const blank = (icon, title, text, action = "") => `<div class="blank">${ms(icon)}<h3>${title}</h3><p>${text}</p>${action}</div>`;
+const shell = (tab, body, extra = "", cls = "") => {
+  const links = [["domain", "Empresas"], ["history", "Actividad"]];
+  return `<div class="app ${cls}"><header class="top"><span class="mark">W</span><span class="brand">Waxline</span><span class="area">Super admin</span>
+  <nav>${links.map(([, t]) => `<a class="${t === tab ? "on" : ""}">${t}</a>`).join("")}</nav>${btn("Salir", "text out")}</header>
+  <main>${body}</main>
+  <nav class="bottom">${links.map(([i, t]) => `<a class="${t === tab ? "on" : ""}">${ms(i)}${t}</a>`).join("")}</nav>${extra}</div>`;
+};
+const dialog = (title, body) => `<div class="shade"><div class="sheetbox"><h3>${title}</h3>${body}</div></div>`;
+
+/* 1. Sign-in */
+const signIn = ({ user = "", pass = "", msg = "", wait = false } = {}) => `<div class="app"><div class="sign"><div class="card">
+  <div class="logo"><span class="mark">W</span><span class="brand">Waxline</span><span class="area">Super admin</span></div>
+  <div class="form"><div><h1>Ingresar al panel</h1><p class="muted">Para administrar las empresas de Waxline.</p></div>
+  ${msg ? alertBox(msg) : ""}${field("Usuario", user)}${field("Contraseña", pass, { secret: true })}
+  ${btn(wait ? "Ingresando…" : "Ingresar", wait ? "wait" : "fill")}</div></div></div></div>`;
+
+/* 2. Companies */
+const NEW = btn("Nueva empresa", "fill wide", "add");
+const FAB = btn("Nueva empresa", "fill fab", "add");
+const search = (v = "") => field("Buscar por nombre", v, { ph: "Nombre de la empresa" });
+const company = (n, code, staff, date, on) => `<li class="row company"><span class="name">${n}</span><span class="code cap" data-l="Código:">${code}</span>
+  <span class="staff num">${staff === null ? "Personal sin datos" : `${staff}<span class="only"> ${staff === 1 ? "cuenta" : "cuentas"}</span>`}</span><span class="date num cap" data-l="Creada el">${date}</span>${pill(on, "Activa", "Suspendida")}<span class="go">${ms("chevron_right")}</span></li>`;
+const COLS = `<li class="row company cols"><span>Empresa</span><span>Código</span><span>Personal</span><span>Creada</span><span>Estado</span><span></span></li>`;
+const companies = (list, term) => shell("Empresas", `<div class="head"><h1>Empresas</h1>${NEW}</div>${search(term)}${list}`, FAB, "fabbed");
+const ROWS = [company("Lavadero Centro", "centro", 4, "23/12/2026", true), company("Autobrillo Norte", "autobrillo", 2, "04/01/2027", true),
+  company("La Esquina Car Wash", "la-esquina", null, "11/01/2027", true), company("Lavadero San Martín", "san-martin", 1, "19/01/2027", false)];
+const skeleton = `<ul class="list" aria-busy="true">${[60, 45, 70].map((w) => `<li class="row"><span class="bar" style="width:${w}%"></span><span class="bar" style="width:${w - 25}%"></span></li>`).join("")}</ul>`;
+
+/* 3. New company */
+const newCompany = ({ code = "belgrano", codeErr = "", pass = "••••••••••", passErr = "", top = "", go = btn("Crear empresa", "fill") } = {}) => shell("Empresas", `${btn("Empresas", "text back", "arrow_back")}
+  <h1>Nueva empresa</h1>${top}<div class="two"><section class="card set"><h3>Empresa</h3>${field("Nombre", "Lavadero Belgrano")}
+  ${field("Código de empresa", code, { err: codeErr, hint: "De 3 a 20 letras minúsculas, números o guiones. El personal lo escribe para ingresar. No se puede cambiar después." })}</section>
+  <section class="card set"><h3>Primera cuenta del personal</h3>${field("Nombre de la persona", "Marina Sosa")}${field("Usuario", "marina")}
+  ${field("Contraseña inicial", pass, { secret: true, err: passErr, hint: "Al menos 10 caracteres. Entréguela en persona." })}</section></div>${go.includes("wait") ? `<div class="foot">${go}</div>` : foot(go)}`);
+
+/* 4. Company detail */
+const account = (n, u, on) => `<li class="row account"><span class="name">${n}</span><span class="muted">${u}</span>${pill(on, "Activa", "Deshabilitada")}
+  <span class="acts">${btn("Cambiar contraseña", "text")}${btn(on ? "Deshabilitar" : "Habilitar", on ? "text danger" : "text")}</span></li>`;
+const STAFF = `<ul class="list">${account("Marina Sosa", "marina", true)}${account("Julián Ortiz", "julian", true)}${account("Carla Funes", "carla", false)}</ul>`;
+const detail = ({ on = true, staff = STAFF, count = "3 cuentas", extra = "" } = {}) => shell("Empresas", `${btn("Empresas", "text back", "arrow_back")}
+  <div class="title"><h1>Lavadero Centro</h1>${pill(on, "Activa", "Suspendida")}</div>
+  ${on ? "" : `<p class="note">${ms("lock")}<span>El personal no puede ingresar. Los datos de la empresa se conservan.</span></p>`}
+  <dl class="card facts num"><div><dt>Código</dt><dd>centro</dd></div><div><dt>Creada</dt><dd>23/12/2026</dd></div><div><dt>Personal</dt><dd>${count}</dd></div></dl>
+  <div class="acts">${btn("Cambiar nombre")}${on ? btn("Suspender empresa", "danger") : btn("Reactivar empresa", "fill")}</div>
+  <div class="head"><h3>Personal</h3>${btn("Agregar cuenta", on ? "fill" : "", "add")}</div>${staff}`, extra);
+
+/* 5. Activity */
+const event = (icon, what, where, when, ok = true) => `<li class="row event"><span class="ico">${ms(icon)}</span><span class="name">${what}</span>
+  <span class="muted">${where}</span><span class="muted num when">${when}</span>${ok ? "" : `<span class="unsure">${ms("help")}Sin confirmar: revise en la empresa si el cambio se hizo.</span>`}</li>`;
+const by = (c) => `${c} · Por Dueña`;
+const activity = (body) => shell("Actividad", `<h1>Actividad</h1>${body}`);
+
+const SCREENS = [
+  ["1-ingreso", "1. Ingreso", "Propio del panel, sin código de empresa. No funciona sin conexión.", [
+    ["Vacío", signIn()],
+    ["Datos incorrectos", signIn({ user: "duena", msg: "Usuario o contraseña incorrectos." })],
+    ["Demasiados intentos", signIn({ user: "duena", msg: "Demasiados intentos fallidos. Intente de nuevo más tarde." })],
+    ["Sin conexión", signIn({ user: "duena", pass: "••••••••••", msg: "El panel necesita conexión. Revísela e intente de nuevo." })],
+    ["Enviando", signIn({ user: "duena", pass: "••••••••••", wait: true })],
+  ]],
+  ["2-empresas", "2. Empresas", "Al tocar una empresa se abre su detalle.", [
+    ["Con empresas", companies(`<ul class="list">${COLS}${ROWS.join("")}</ul>`)],
+    ["Sin empresas", shell("Empresas", `<h1>Empresas</h1>${blank("domain_add", "Todavía no hay empresas", "Cree la primera junto con una cuenta para su personal.", btn("Nueva empresa", "fill", "add"))}`)],
+    ["Búsqueda sin resultados", companies(blank("search_off", "Ninguna empresa coincide con “belgrano”", "Revise cómo está escrito el nombre.", btn("Borrar búsqueda")), "belgrano")],
+    ["No se pudo cargar", companies(blank("cloud_off", "No se pudieron cargar las empresas", "Revise su conexión e intente de nuevo.", btn("Reintentar")))],
+    ["Cargando", companies(skeleton)],
+  ]],
+  ["3-nueva-empresa", "3. Nueva empresa", "Crea la empresa y su primera cuenta de una sola vez.", [
+    ["Completa", newCompany()],
+    ["Código ya usado: se conserva todo menos la contraseña", newCompany({ code: "centro", codeErr: "Otra empresa ya usa este código.", pass: "", passErr: "Escriba la contraseña de nuevo." })],
+    ["Creando", newCompany({ go: btn("Creando empresa…", "wait") })],
+    ["Se cortó la conexión", newCompany({ top: alertBox("No sabemos si la empresa se creó. Intente de nuevo: no se va a duplicar."), go: btn("Intentar de nuevo", "fill") })],
+  ]],
+  ["4-detalle", "4. Detalle de empresa", "Datos, acceso y cuentas del personal. No muestra clientes, turnos ni ventas.", [
+    ["Activa", detail()],
+    ["Suspendida", detail({ on: false })],
+    ["Confirmar suspensión", detail({ extra: dialog("¿Suspender Lavadero Centro?", `<p class="muted">Su personal dejará de poder usar Waxline en cuanto tenga conexión. No se borra ningún dato y puede reactivarla cuando quiera.</p>${foot(btn("Suspender Lavadero Centro", "danger"))}`) })],
+    ["Deshabilitar la última cuenta activa", detail({ staff: `<ul class="list">${account("Marina Sosa", "marina", true)}${account("Carla Funes", "carla", false)}</ul>`, count: "2 cuentas", extra: dialog("¿Deshabilitar a Marina Sosa?", `<p class="note">${ms("warning")}<span>Es la última cuenta activa: nadie podrá ingresar a Lavadero Centro.</span></p>${foot(btn("Deshabilitar cuenta", "danger"))}`) })],
+    ["Agregar cuenta, con usuario repetido", detail({ extra: dialog("Agregar cuenta", `${field("Nombre de la persona", "Marina Paz")}${field("Usuario", "marina", { err: "Esta empresa ya tiene una cuenta con ese usuario." })}${field("Contraseña inicial", "", { secret: true, hint: "Al menos 10 caracteres. Entréguela en persona." })}${foot(btn("Agregar cuenta", "fill"))}`) })],
+    ["Cambiar contraseña", detail({ extra: dialog("Cambiar la contraseña de Julián Ortiz", `<p class="muted">Se cerrarán sus sesiones abiertas y tendrá que ingresar con la contraseña nueva.</p>${field("Contraseña nueva", "", { secret: true, hint: "Al menos 10 caracteres. Entréguela en persona." })}${foot(btn("Cambiar contraseña", "fill"))}`) })],
+    ["Cambiar nombre", detail({ extra: dialog("Cambiar el nombre", `${field("Nombre", "Lavadero Centro", { hint: "El código sigue siendo “centro”." })}${foot(btn("Guardar nombre", "fill"))}`) })],
+    ["No se pudo cargar la empresa", shell("Empresas", `${btn("Empresas", "text back", "arrow_back")}${blank("cloud_off", "No se pudo cargar la empresa", "Revise su conexión e intente de nuevo.", btn("Reintentar"))}`)],
+    ["No se pudo cargar el personal", detail({ count: "Sin datos", staff: `<div class="card">${blank("cloud_off", "No se pudo cargar el personal", "El resto de los datos de la empresa está al día.", btn("Reintentar"))}</div>` })],
+  ]],
+  ["5-actividad", "5. Actividad", "Solo lectura: qué se hizo, en qué empresa, quién y cuándo.", [
+    ["Con actividad", activity(`<ul class="list">${event("lock", "Suspendió la empresa", by("Lavadero San Martín"), "19/01/2027 18:42")}${event("key", "Cambió la contraseña de julian", by("Lavadero Centro"), "18/01/2027 09:15", false)}${event("person_add", "Agregó la cuenta carla", by("Lavadero Centro"), "12/01/2027 11:03")}${event("edit", "Cambió el nombre de la empresa", by("Autobrillo Norte"), "05/01/2027 16:20")}${event("domain_add", "Creó la empresa con la cuenta lucas", by("Autobrillo Norte"), "04/01/2027 10:08")}</ul><div class="blank" style="flex:none;padding:0">${btn("Ver más")}</div>`)],
+    ["Sin actividad", activity(blank("history", "Todavía no hay actividad", "Acá verá cada cambio que se haga en las empresas y en sus cuentas."))],
+    ["No se pudo cargar", activity(blank("cloud_off", "No se pudo cargar la actividad", "Revise su conexión e intente de nuevo.", btn("Reintentar")))],
+  ]],
+];
+const strip = (kind, states) => `<div class="strip">${states.map(([t, html]) => `<figure><figcaption>${t}</figcaption><div class="frame ${kind}">${html}</div></figure>`).join("")}</div>`;
+document.body.insertAdjacentHTML("beforeend", SCREENS.map(([id, title, text, states]) =>
+  ["celular", "computadora"].map((w) => `<section class="sheet" id="${id}-${w}"><h2>${title}, en ${w}</h2><p>${text} Datos de ejemplo.</p>${strip(w === "celular" ? "phone" : "desk", states)}</section>`).join("")).join(""));
+</script>
+</body>
+</html>
