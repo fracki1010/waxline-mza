@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { E2E } from "./credentials";
+import { signIn } from "./credentials";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
-  await page.getByRole("button", { name: "Ingresar" }).click();
+  await signIn(page);
   await page.getByRole("button", { name: "Agenda del día" }).click();
   await expect(page.getByRole("heading", { name: "Agenda del día" })).toBeVisible();
 });

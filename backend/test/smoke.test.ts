@@ -15,7 +15,7 @@ afterAll(async () => {
 });
 
 const now = () => new Date(0);
-const appWithDeps = () => createApp({ db, now, allowedOrigins: [] });
+const appWithDeps = () => createApp({ control: db, now, allowedOrigins: [] });
 
 it("test db round-trips a document", async () => {
   await db.collection("smoke").insertOne({ a: 1 });
@@ -36,8 +36,6 @@ it("createApp mounts no routes and hides the framework header", async () => {
   expect(res.headers["x-powered-by"]).toBeUndefined();
 });
 
-it("createApp exposes the injected deps to routes", () => {
-  const app = appWithDeps();
-  expect(app.locals.deps.now()).toEqual(new Date(0));
-  expect(app.locals.deps.db).toBe(db);
+it("createApp keeps its dependencies and company data access out of app.locals", () => {
+  expect(Object.keys(appWithDeps().locals)).toEqual(["settings"]);
 });

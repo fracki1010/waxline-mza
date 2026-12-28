@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { E2E } from "./credentials";
+import { signIn } from "./credentials";
 
 // Real Chromium, so colour contrast is measured (jsdom cannot). Same rule set as the unit tests otherwise.
 async function audit(page: Page, label: string) {
@@ -21,9 +21,7 @@ async function audit(page: Page, label: string) {
 
 test("axe in a real browser on agenda, form and services", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
-  await page.getByRole("button", { name: "Ingresar" }).click();
+  await signIn(page);
   await page.getByRole("button", { name: "Agenda del día" }).click();
   await expect(page.getByText("Juan Pérez")).toBeVisible();
   const agenda = await audit(page, "agenda");

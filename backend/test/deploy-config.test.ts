@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { parseEnv } from "node:util";
 import { describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
@@ -48,6 +50,21 @@ describe("deployment config", () => {
     expect(dockerfile).toMatch(/^USER node$/m);
     const envLines = dockerfile.split("\n").filter((l) => /^\s*(ENV|ARG)\b/.test(l));
     for (const line of envLines) expect(line).not.toMatch(/MONGO|SECRET|PASSWORD|TOKEN|KEY|URI/i);
+  });
+
+  it("lists in .env.example every key the API reads, with values it accepts", () => {
+    const example = parseEnv(read(".env.example"));
+    const asked = new Set<string>();
+    loadConfig(
+      new Proxy(example, {
+        get(env, key) {
+          asked.add(String(key));
+          return env[String(key)];
+        },
+      }),
+    );
+    expect(asked.size).toBeGreaterThan(0);
+    expect([...asked].filter((key) => !(key in example))).toEqual([]);
   });
 
   it("keeps env files and node_modules out of the build context", () => {

@@ -12,7 +12,12 @@ vi.mock("idb-keyval", () => ({
   set: async (key: string, value: unknown) => {
     memory.set(key, value);
   },
+  update: async (key: string, updater: (old: unknown) => unknown) => {
+    memory.set(key, updater(memory.get(key)));
+  },
 }));
+
+const company = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -30,7 +35,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (path: string, init?: RequestInit) => {
       if (path === "/api/auth/me") {
-        return json({ user: { id: "s1", displayName: "Ana Pérez" } });
+        return json({ user: { id: "s1", displayName: "Ana Pérez" }, company });
       }
       if (path === "/api/auth/sign-out" && init?.method === "POST") {
         signOutCalls += 1;

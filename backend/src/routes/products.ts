@@ -66,13 +66,13 @@ export function createProductsRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { products } = req.app.locals.services;
+    const { products } = res.locals.services;
     const docs = await products.listActive();
     res.json({ products: docs.map(toJson) });
   });
 
   router.post("/", async (req, res) => {
-    const { products } = req.app.locals.services;
+    const { products } = res.locals.services;
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const name = parseText(raw.name, MAX_NAME);
     const unit = parseText(raw.unit, MAX_UNIT);
@@ -101,7 +101,7 @@ export function createProductsRouter(): Router {
   });
 
   router.patch("/:id", async (req, res) => {
-    const { products } = req.app.locals.services;
+    const { products } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Product not found.");
       return;
@@ -189,7 +189,7 @@ export function createProductsRouter(): Router {
   });
 
   router.post("/:id/adjust", async (req, res) => {
-    const { products } = req.app.locals.services;
+    const { products } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Product not found.");
       return;

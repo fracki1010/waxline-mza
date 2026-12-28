@@ -35,6 +35,15 @@ describe("injectSw", () => {
     const out = readFileSync(join(outDir, "sw.js"), "utf8");
     expect(out).not.toContain("__BUILD_ID__");
     expect(out).not.toContain("__PRECACHE__");
-    for (const f of readdirSync(join(outDir, "assets"))) expect(out).toContain(`/assets/${f}`);
+    // The panel is a file of its own, asked for only at /admin: neither the page nor the
+    // service worker names it, and everything else is stored for offline use.
+    const html = readFileSync(join(outDir, "index.html"), "utf8");
+    const assets = readdirSync(join(outDir, "assets"));
+    const withPanel = assets.filter((f) =>
+      readFileSync(join(outDir, "assets", f), "utf8").includes("/api/admin/"),
+    );
+    expect(withPanel).toHaveLength(1);
+    expect(html).not.toContain(withPanel[0]);
+    for (const f of assets) expect(out.includes(`/assets/${f}`)).toBe(f !== withPanel[0]);
   }, 60000);
 });

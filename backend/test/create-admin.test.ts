@@ -1,18 +1,16 @@
-import request from "supertest";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Db } from "mongodb";
-import { createApp } from "../src/app.js";
-import { ensureIndexes } from "../src/indexes.js";
+import { createAdminModel } from "../src/models/admin.js";
 import { DuplicateUsernameError } from "../src/models/staff.js";
 import {
   InvalidPasswordError,
-  MIN_PASSWORD_LENGTH,
-  createFirstStaff,
+  createAdmin,
   describeFailure,
   exitCodeFor,
   parseArgs,
-} from "../src/scripts/create-staff.js";
+} from "../src/scripts/create-admin.js";
 import { hashPassword, verifyPassword } from "../src/services/hash.js";
+import { MIN_PASSWORD_LENGTH } from "../src/services/password-input.js";
 import { startTestDb } from "./helpers.js";
 
 vi.mock("../src/services/hash.js", async (importOriginal) => {
@@ -23,16 +21,16 @@ const hashSpy = vi.mocked(hashPassword);
 
 const NOW = new Date("2026-03-01T12:00:00Z");
 const PASSWORD = "correct horse battery";
-const ORIGIN = "https://app.example";
 
 let db: Db;
+let control: Db;
 let stop: () => Promise<void>;
 let logs: string[];
 
-const staff = () => db.collection("staff");
-const create = (over: Partial<Parameters<typeof createFirstStaff>[0]> = {}) =>
-  createFirstStaff({
-    db,
+const admins = () => control.collection("admins");
+const create = (over: Partial<Parameters<typeof createAdmin>[0]> = {}) =>
+  createAdmin({
+    control,
     username: "maria",
     displayName: "Maria",
     password: PASSWORD,
@@ -41,7 +39,7 @@ const create = (over: Partial<Parameters<typeof createFirstStaff>[0]> = {}) =>
   });
 
 beforeAll(async () => {
-  ({ db, stop } = await startTestDb());
+  ({ db, control, stop } = await startTestDb());
 });
 afterAll(async () => {
   await stop();
@@ -55,13 +53,13 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks();
   hashSpy.mockClear();
-  await staff().deleteMany({});
+  await admins().deleteMany({});
 });
 
-describe("createFirstStaff", () => {
+describe("createAdmin", () => {
   it("stores a verifiable hash of the NFKC-normalised password and no plaintext", async () => {
     const { id } = await create({ password: "ｐａｓｓｗｏｒｄ１２３４" });
-    const doc = await staff().findOne({});
+    const doc = await admins().findOne({});
     expect(doc?._id.toHexString()).toBe(id);
     expect(await verifyPassword("password1234", doc?.passwordHash)).toBe(true);
     const raw = JSON.stringify(doc);
@@ -72,29 +70,22 @@ describe("createFirstStaff", () => {
 
   it("creates the unique index itself so duplicates cannot slip in", async () => {
     await create();
-    const indexes = await staff().indexes();
+    const indexes = await admins().indexes();
     expect(indexes.some((i) => i.unique === true && i.key.username === 1)).toBe(true);
   });
 
-  it("signs in through the real routes, including with a non-canonical typed form", async () => {
-    await ensureIndexes(db);
-    await create({ username: "Maria", password: "ｐａｓｓｗｏｒｄ１２３４" });
-    const app = createApp({ db, now: () => NOW, allowedOrigins: [ORIGIN] });
-    const ok = await request(app)
-      .post("/api/auth/sign-in")
-      .set("Origin", ORIGIN)
-      .send({ username: "maria", password: "password1234" });
-    expect(ok.status).toBe(200);
-    const fullwidth = await request(app)
-      .post("/api/auth/sign-in")
-      .set("Origin", ORIGIN)
-      .send({ username: "MARIA", password: "ｐａｓｓｗｏｒｄ１２３４" });
-    expect(fullwidth.status).toBe(200);
-    const wrong = await request(app)
-      .post("/api/auth/sign-in")
-      .set("Origin", ORIGIN)
-      .send({ username: "maria", password: "password1235" });
-    expect(wrong.status).toBe(401);
+  it("is found by any spelling of its username, with a verifiable password", async () => {
+    const { id } = await create({ username: " Maria " });
+    const found = await createAdminModel(control).findByUsername("MARIA");
+    expect(found).toMatchObject({ id, displayName: "Maria", disabled: false });
+    expect(await verifyPassword(PASSWORD, found!.passwordHash)).toBe(true);
+  });
+
+  it("writes the account to the control database only", async () => {
+    await create();
+    expect(await admins().countDocuments()).toBe(1);
+    expect(await control.collection("staff").countDocuments()).toBe(0);
+    expect(await db.listCollections().toArray()).toEqual([]);
   });
 
   it.each([
@@ -108,21 +99,21 @@ describe("createFirstStaff", () => {
     const error = await create({ password }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(InvalidPasswordError);
     expect(hashSpy).not.toHaveBeenCalled();
-    expect(await staff().countDocuments()).toBe(0);
+    expect(await admins().countDocuments()).toBe(0);
     expect(String((error as Error).message)).not.toContain("123456789");
   });
 
   it("accepts exactly the minimum length", async () => {
     expect(MIN_PASSWORD_LENGTH).toBe(10);
     await create({ password: "1234567890" });
-    expect(await staff().countDocuments()).toBe(1);
+    expect(await admins().countDocuments()).toBe(1);
     expect(hashSpy).toHaveBeenCalledTimes(1);
   });
 
   it("measures the length after normalising", async () => {
     // "ﬁ" (U+FB01) becomes "fi", so 5 of them are 10 characters once normalised.
     await create({ password: "ﬁﬁﬁﬁﬁ" });
-    expect(await staff().countDocuments()).toBe(1);
+    expect(await admins().countDocuments()).toBe(1);
   });
 
   it("throws DuplicateUsernameError for the same or a variant spelling and inserts nothing", async () => {
@@ -130,7 +121,7 @@ describe("createFirstStaff", () => {
     for (const username of ["maria", "  MARIA "]) {
       await expect(create({ username })).rejects.toBeInstanceOf(DuplicateUsernameError);
     }
-    expect(await staff().countDocuments()).toBe(1);
+    expect(await admins().countDocuments()).toBe(1);
   });
 
   it("never puts the password in an error or in console output", async () => {
@@ -172,6 +163,7 @@ describe("exitCodeFor and describeFailure", () => {
     expect(describeFailure(new TypeError("Invalid username"))).toBe("Invalid username");
     // Unknown errors (driver, network) may embed the connection string, so they are not echoed.
     const generic = describeFailure(new Error("mongodb://user:pw@host failed"));
-    expect(generic).not.toContain("pw");
+    // The connection can also drop after the account was stored, so it does not claim a failure.
+    expect(generic).toBe("Could not confirm the account was created. It is safe to run it again");
   });
 });

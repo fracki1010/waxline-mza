@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type Response } from "express";
 import { ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
 import type { AppointmentDoc, AppointmentFields } from "../models/appointment.js";
@@ -95,9 +95,9 @@ export function createAppointmentsRouter(): Router {
     fields: AppointmentFields,
     exceptId: ObjectId | undefined,
     checkService: boolean,
-    req: Request,
+    res: Response,
   ): Promise<{ status: number; code: string; message: string } | null> {
-    const { staff, appointments, serviceCatalog } = req.app.locals.services;
+    const { staff, appointments, serviceCatalog } = res.locals.services;
     if (fields.end.getTime() <= fields.start.getTime()) {
       return { status: 400, code: "VALIDATION_ERROR", message: "End must be after start." };
     }
@@ -122,13 +122,13 @@ export function createAppointmentsRouter(): Router {
   }
 
   // Service names are read at response time, so a rename shows on every existing appointment (AC11).
-  async function nameOf(req: Request, docs: AppointmentDoc[]): Promise<Map<string, string>> {
-    return req.app.locals.services.serviceCatalog.findNames(docs.map((doc) => doc.serviceId));
+  async function nameOf(res: Response, docs: AppointmentDoc[]): Promise<Map<string, string>> {
+    return res.locals.services.serviceCatalog.findNames(docs.map((doc) => doc.serviceId));
   }
 
   // 409 with the current record, so the device can show both versions and let staff choose.
-  async function sendChangedElsewhere(req: Request, res: Response, current: AppointmentDoc) {
-    const names = await nameOf(req, [current]);
+  async function sendChangedElsewhere(res: Response, current: AppointmentDoc) {
+    const names = await nameOf(res, [current]);
     res.status(409).json({
       error: {
         code: "CHANGED_ELSEWHERE",
@@ -139,21 +139,21 @@ export function createAppointmentsRouter(): Router {
   }
 
   router.get("/", async (req, res) => {
-    const { appointments } = req.app.locals.services;
+    const { appointments } = res.locals.services;
     const { from, to } = req.query;
     if (!isDate(from) || !isDate(to)) {
       sendError(res, 400, "VALIDATION_ERROR", "Provide from and to as ISO dates.");
       return;
     }
     const docs = await appointments.listBetween(new Date(from), new Date(to));
-    const names = await nameOf(req, docs);
+    const names = await nameOf(res, docs);
     res.json({
       appointments: docs.map((doc) => toJson(doc, names.get(doc.serviceId.toHexString()) ?? "")),
     });
   });
 
   router.post("/", async (req, res) => {
-    const { appointments } = req.app.locals.services;
+    const { appointments } = res.locals.services;
     const clientId = parseClientId((req.body ?? {}).clientId);
     if (clientId === null) {
       sendError(res, 400, "VALIDATION_ERROR", "Client id must be a UUID.");
@@ -162,7 +162,7 @@ export function createAppointmentsRouter(): Router {
     // A replay of an offline write returns the record created the first time, with 200 and no new row.
     const replayed = clientId ? await appointments.findByClientId(clientId) : null;
     if (replayed !== null) {
-      const names = await nameOf(req, [replayed]);
+      const names = await nameOf(res, [replayed]);
       res.json(toJson(replayed, names.get(replayed.serviceId.toHexString()) ?? ""));
       return;
     }
@@ -171,7 +171,7 @@ export function createAppointmentsRouter(): Router {
       sendError(res, 400, "VALIDATION_ERROR", "All appointment fields are required.");
       return;
     }
-    const vehicleTypeId = await req.app.locals.services.vehicleTypes.resolve(
+    const vehicleTypeId = await res.locals.services.vehicleTypes.resolve(
       (req.body ?? {}).vehicleTypeId,
       res.locals.staff.id,
       res.locals.now,
@@ -181,7 +181,7 @@ export function createAppointmentsRouter(): Router {
       return;
     }
     const fields: AppointmentFields = { ...(parsed as AppointmentFields), vehicleTypeId };
-    const refusal = await checkFields(fields, undefined, true, req);
+    const refusal = await checkFields(fields, undefined, true, res);
     if (refusal !== null) {
       sendError(res, refusal.status, refusal.code, refusal.message);
       return;
@@ -194,16 +194,16 @@ export function createAppointmentsRouter(): Router {
       const winner =
         clientId && isDuplicateKey(error) ? await appointments.findByClientId(clientId) : null;
       if (winner === null) throw error;
-      const names = await nameOf(req, [winner]);
+      const names = await nameOf(res, [winner]);
       res.json(toJson(winner, names.get(winner.serviceId.toHexString()) ?? ""));
       return;
     }
-    const names = await nameOf(req, [doc]);
+    const names = await nameOf(res, [doc]);
     res.status(201).json(toJson(doc, names.get(doc.serviceId.toHexString()) ?? ""));
   });
 
   router.patch("/:id", async (req, res) => {
-    const { appointments } = req.app.locals.services;
+    const { appointments } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Appointment not found.");
       return;
@@ -233,13 +233,13 @@ export function createAppointmentsRouter(): Router {
     }
     // A replayed offline edit answers with the record as it is now, without applying again.
     if (editClientId && current.lastEditClientId === editClientId) {
-      const names = await nameOf(req, [current]);
+      const names = await nameOf(res, [current]);
       res.json(toJson(current, names.get(current.serviceId.toHexString()) ?? ""));
       return;
     }
     // The device edited a version someone else has already changed: refuse, and send the current one.
     if (expectedRevision !== undefined && expectedRevision !== (current.revision ?? 1)) {
-      await sendChangedElsewhere(req, res, current);
+      await sendChangedElsewhere(res, current);
       return;
     }
     // Check the merged result, so changing only the time still validates against the stored employee.
@@ -256,7 +256,7 @@ export function createAppointmentsRouter(): Router {
     };
     const serviceChanged =
       parsed.serviceId !== undefined && !parsed.serviceId.equals(current.serviceId);
-    const refusal = await checkFields(merged, id, serviceChanged, req);
+    const refusal = await checkFields(merged, id, serviceChanged, res);
     if (refusal !== null) {
       sendError(res, refusal.status, refusal.code, refusal.message);
       return;
@@ -276,15 +276,15 @@ export function createAppointmentsRouter(): Router {
         sendError(res, 404, "NOT_FOUND", "Appointment not found.");
         return;
       }
-      await sendChangedElsewhere(req, res, latest);
+      await sendChangedElsewhere(res, latest);
       return;
     }
-    const names = await nameOf(req, [doc]);
+    const names = await nameOf(res, [doc]);
     res.json(toJson(doc, names.get(doc.serviceId.toHexString()) ?? ""));
   });
 
   router.post("/:id/cancel", async (req, res) => {
-    const { appointments } = req.app.locals.services;
+    const { appointments } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Appointment not found.");
       return;
@@ -298,7 +298,7 @@ export function createAppointmentsRouter(): Router {
       sendError(res, 404, "NOT_FOUND", "Appointment not found.");
       return;
     }
-    const names = await nameOf(req, [doc]);
+    const names = await nameOf(res, [doc]);
     res.json(toJson(doc, names.get(doc.serviceId.toHexString()) ?? ""));
   });
 

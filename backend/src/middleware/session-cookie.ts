@@ -26,6 +26,16 @@ export const setSessionCookie = (res: Response, id: string): void => {
   res.append("Set-Cookie", `${NAME}=${id}; ${attrs(MAX_AGE_SECONDS)}`);
 };
 
+// The one cookie may belong to the other identity (staff or super admin). While that session is live,
+// a refusal or a sign-out on this side must not end it.
+export async function clearUnlessHeldBy(
+  other: { isLive(id: string, now: Date): Promise<boolean> },
+  res: Response,
+  id: string | null,
+): Promise<void> {
+  if (id === null || !(await other.isLive(id, res.locals.now))) clearSessionCookie(res);
+}
+
 export const clearSessionCookie = (res: Response): void => {
   res.append("Set-Cookie", `${NAME}=; ${attrs(0)}`);
 };

@@ -1,12 +1,26 @@
+import { isValidDbName } from "./models/company.js";
+
 export interface Config {
   mongoUri: string;
   port: number;
   allowedOrigins: string[];
+  controlDbName: string;
 }
 
 const fail = (name: string, why: string): never => {
-  throw new Error(`${name} ${why}`);
+  throw new TypeError(`${name} ${why}`);
 };
+
+export function controlDbNameOf(env: Record<string, string | undefined>): string {
+  const controlDbName = env.CONTROL_DB_NAME?.trim() || "waxline_control";
+  if (!isValidDbName(controlDbName)) {
+    fail(
+      "CONTROL_DB_NAME",
+      "must be 1 to 38 letters, digits, hyphens or underscores, and not a MongoDB system database",
+    );
+  }
+  return controlDbName;
+}
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const mongoUri = env.MONGODB_URI?.trim();
@@ -32,5 +46,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     fail("PORT", "must be an integer from 1 to 65535");
   }
-  return { mongoUri: mongoUri!, port, allowedOrigins };
+
+  return { mongoUri: mongoUri!, port, allowedOrigins, controlDbName: controlDbNameOf(env) };
 }

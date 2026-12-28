@@ -2,10 +2,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "mongodb";
 import type { Express } from "express";
-import { createApp } from "../src/app.js";
-import { ensureIndexes } from "../src/indexes.js";
-import { createSessions } from "../src/services/sessions.js";
-import { startTestDb } from "./helpers.js";
+import { signedInApp } from "./helpers.js";
 
 const ORIGIN = "https://app.example";
 const T0 = new Date("2026-03-02T12:00:00Z");
@@ -48,13 +45,7 @@ async function stockOf(id: string): Promise<number> {
 }
 
 beforeAll(async () => {
-  ({ db, stop } = await startTestDb());
-  await ensureIndexes(db);
-  const { insertedId } = await db
-    .collection("staff")
-    .insertOne({ username: "ana", displayName: "Ana", passwordHash: "x", createdAt: T0 });
-  cookie = `__session=${(await createSessions(db).create(insertedId.toHexString(), T0)).id}`;
-  app = createApp({ db, now: () => T0, allowedOrigins: [ORIGIN] });
+  ({ db, stop, app, cookie } = await signedInApp({ now: T0, origin: ORIGIN }));
 });
 
 afterAll(async () => {

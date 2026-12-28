@@ -1,14 +1,14 @@
 import { Router } from "express";
 
-// Read-only list of staff members, used to pick an employee for an appointment.
+// Read-only list of staff members: active ones are offered for an appointment, all of them name one.
 export function createStaffListRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { staff } = req.app.locals.services;
+    const { staff } = res.locals.services;
     const members = await staff.list();
     res.json({
-      staff: members.map((member) => ({ id: member.id, displayName: member.displayName })),
+      staff: members.map(({ id, displayName, active }) => ({ id, displayName, active })),
     });
   });
 

@@ -9,7 +9,9 @@ const STATIC = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/ico
 export function injectSw(src: string, assetFiles: string[]): string {
   const files = [...assetFiles].sort();
   const id = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 10);
-  const precache = [...STATIC, ...files.map((f) => `/assets/${f}`)];
+  // The super admin panel needs a connection, so staff phones do not download it in advance.
+  const shell = files.filter((f) => !f.startsWith("PanelApp-"));
+  const precache = [...STATIC, ...shell.map((f) => `/assets/${f}`)];
   return src
     .replace('"__BUILD_ID__"', JSON.stringify(id))
     .replace('["__PRECACHE__"]', JSON.stringify(precache));

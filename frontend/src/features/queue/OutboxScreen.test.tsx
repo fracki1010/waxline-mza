@@ -9,16 +9,32 @@ vi.mock("idb-keyval", () => ({
   set: async (key: string, value: unknown) => {
     memory.set(key, value);
   },
+  update: async (key: string, updater: (old: unknown) => unknown) => {
+    memory.set(key, updater(memory.get(key)));
+  },
 }));
 
 const { messages } = await import("../../shared/messages");
 const { outbox } = await import("../../shared/outbox");
+const { setCompanyId } = await import("../../shared/currentCompany");
 const { OutboxScreen } = await import("./OutboxScreen");
 
-const base = { method: "POST" as const, path: "/api/customers", body: {}, label: "Cliente" };
+const base = {
+  companyId: "c1",
+  method: "POST" as const,
+  path: "/api/customers",
+  body: {},
+  label: "Cliente",
+};
 
-beforeEach(() => memory.clear());
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  memory.clear();
+  setCompanyId("c1");
+});
+afterEach(() => {
+  setCompanyId(null);
+  vi.restoreAllMocks();
+});
 
 describe("OutboxScreen", () => {
   it("says so when nothing is waiting", async () => {
@@ -37,6 +53,16 @@ describe("OutboxScreen", () => {
     expect(screen.getByText("Pendiente de envío")).toBeInTheDocument();
     expect(screen.getByText(`No aceptado: ${messages.validationError}`)).toBeInTheDocument();
     expect(screen.queryByText(/Invalid request/)).not.toBeInTheDocument();
+  });
+
+  it("lists only the signed-in company's changes", async () => {
+    await act(async () => {
+      await outbox.enqueue({ ...base, clientId: "a", body: { name: "Ana" } });
+      await outbox.enqueue({ ...base, companyId: "c2", clientId: "z", body: { name: "Zoe" } });
+    });
+    render(<OutboxScreen />);
+    expect(await screen.findByText("Cliente: Ana")).toBeInTheDocument();
+    expect(screen.queryByText("Cliente: Zoe")).not.toBeInTheDocument();
   });
 
   it("shows the generic reason for a refusal code it does not know", async () => {
@@ -58,10 +84,10 @@ describe("OutboxScreen", () => {
     render(<OutboxScreen />);
     fireEvent.click(await screen.findByRole("button", { name: "Descartar" }));
     expect(confirm).toHaveBeenCalled();
-    expect(await outbox.list()).toHaveLength(1);
+    expect(await outbox.list("c1")).toHaveLength(1);
 
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
-    await waitFor(async () => expect(await outbox.list()).toHaveLength(0));
+    await waitFor(async () => expect(await outbox.list("c1")).toHaveLength(0));
   });
 });

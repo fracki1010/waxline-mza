@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { E2E } from "./credentials";
+import { signIn } from "./credentials";
 
 // Each run uses its own names so reruns against the same test database never collide.
 const run = Date.now().toString(36);
@@ -32,10 +32,7 @@ async function backHome(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
-  await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await signIn(page);
 });
 
 test("products: add with stock", async ({ page }) => {

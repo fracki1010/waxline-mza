@@ -40,6 +40,7 @@ export interface Service {
 export interface StaffMember {
   id: string;
   displayName: string;
+  active?: boolean; // missing in an answer from an older API: read as active
 }
 
 const KEY = "services";

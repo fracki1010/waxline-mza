@@ -12,6 +12,23 @@ git config core.hooksPath .githooks   # pre-commit: lint, typecheck, tests in bo
 cp .env.example backend/.env
 ```
 
+## Accounts and companies
+
+Every company has its own database. The control database (`CONTROL_DB_NAME`, `waxline_control` by default) holds the companies, the super admins and the sessions.
+
+- `create-admin`: creates a super admin, who signs in at `/admin` and creates companies there. Asks for the password in the terminal.
+- `register-company`: makes the database named in `MONGODB_URI`, which must already have staff, a company. Needed only for data from before companies.
+
+Both read `MONGODB_URI` and `CONTROL_DB_NAME` from the environment, not from `backend/.env`. With that file, in `backend/`:
+
+```sh
+npm run build
+node --env-file=.env dist/scripts/create-admin-cli.js <username> "<name>"
+node --env-file=.env dist/server.js
+```
+
+For production, see [deploy/move-to-companies.md](deploy/move-to-companies.md).
+
 ## Checks (run in each package)
 
 ```sh

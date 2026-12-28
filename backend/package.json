@@ -12,7 +12,8 @@
     "pretest": "bash ../scripts/test-db.sh up",
     "test": "vitest run --coverage",
     "build": "tsc -p tsconfig.build.json",
-    "create-staff": "npm run build && node dist/scripts/create-staff-cli.js"
+    "create-admin": "npm run build && node dist/scripts/create-admin-cli.js",
+    "register-company": "npm run build && node dist/scripts/register-company-cli.js"
   },
   "dependencies": {
     "express": "^5.3.0",

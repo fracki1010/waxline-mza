@@ -1,8 +1,10 @@
-import { createStore, get, set } from "idb-keyval";
+import { createStore, get, update } from "idb-keyval";
 
 // A write made while offline (or not yet sent). clientId is the idempotency key the API already honours.
 export interface OutboxEntry {
   clientId: string;
+  // The company that made the change; it is only ever shown and sent under that company.
+  companyId: string;
   method: "POST" | "PATCH";
   path: string;
   body: Record<string, unknown>;
@@ -30,16 +32,10 @@ function changed(): void {
   listeners.forEach((listener) => listener());
 }
 
-// Every read-modify-write goes through one queue, so two writers cannot overwrite each other's change.
-let chain: Promise<unknown> = Promise.resolve();
-function locked<T>(task: () => Promise<T>): Promise<T> {
-  const run = chain.then(task, task);
-  chain = run.catch(() => undefined);
-  return run;
-}
-
-async function load(): Promise<OutboxEntry[]> {
-  return (await get<OutboxEntry[]>(KEY, store)) ?? [];
+// Read and written in one transaction: another tab shares this list and could write in between.
+async function change(updater: (entries: OutboxEntry[]) => OutboxEntry[]): Promise<void> {
+  await update<OutboxEntry[]>(KEY, (stored) => updater(stored ?? []), store);
+  changed();
 }
 
 export function newClientId(): string {
@@ -48,38 +44,21 @@ export function newClientId(): string {
 
 // Errors reach the caller: a write that could not be stored must not look queued.
 export const outbox = {
-  list: () => locked(load),
+  // Entries stored before companies existed have no companyId and are never returned.
+  list: async (companyId: string) =>
+    ((await get<OutboxEntry[]>(KEY, store)) ?? []).filter((e) => e.companyId === companyId),
 
   enqueue: (entry: NewEntry) =>
-    locked(async () => {
-      const current = await load();
-      await set(KEY, [...current, { ...entry, status: "pending", createdAt: Date.now() }], store);
-      changed();
-    }),
+    change((entries) => [...entries, { ...entry, status: "pending", createdAt: Date.now() }]),
 
-  remove: (clientId: string) =>
-    locked(async () => {
-      const current = await load();
-      await set(
-        KEY,
-        current.filter((e) => e.clientId !== clientId),
-        store,
-      );
-      changed();
-    }),
+  remove: (clientId: string) => change((entries) => entries.filter((e) => e.clientId !== clientId)),
 
   reject: (clientId: string, code: string, message: string) =>
-    locked(async () => {
-      const current = await load();
-      await set(
-        KEY,
-        current.map((e) =>
-          e.clientId === clientId
-            ? { ...e, status: "rejected" as const, rejectionCode: code, rejectionMessage: message }
-            : e,
-        ),
-        store,
-      );
-      changed();
-    }),
+    change((entries) =>
+      entries.map((e) =>
+        e.clientId === clientId
+          ? { ...e, status: "rejected" as const, rejectionCode: code, rejectionMessage: message }
+          : e,
+      ),
+    ),
 };

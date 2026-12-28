@@ -33,8 +33,13 @@ describe("staff model", () => {
     expect(created.id).toMatch(/^[0-9a-f]{24}$/);
     expect(Object.keys(created)).toEqual(["id"]);
     const found = await staff.findByUsername("maria");
-    expect(found).toEqual({ id: created.id, displayName: "Maria", passwordHash: "hash-1" });
-    expect(Object.keys(found!).sort()).toEqual(["displayName", "id", "passwordHash"]);
+    expect(found).toEqual({
+      id: created.id,
+      displayName: "Maria",
+      passwordHash: "hash-1",
+      authVersion: 0,
+      disabled: false,
+    });
   });
 
   it("looks up case- and whitespace-insensitively and stores lower-case", async () => {
@@ -194,5 +199,67 @@ describe("staff model", () => {
     await expect(lookalike.createStaff(input, NOW)).rejects.not.toBeInstanceOf(
       DuplicateUsernameError,
     );
+  });
+});
+
+describe("account access", () => {
+  const version = async () => (await staff.findByUsername("maria"))?.authVersion;
+
+  it("reads an account stored before these fields existed as enabled, version 0", async () => {
+    const { insertedId } = await db
+      .collection("staff")
+      .insertOne({ username: "vieja", displayName: "Vieja", passwordHash: "x", createdAt: NOW });
+    expect(await staff.findForGate(insertedId.toHexString())).toEqual({
+      id: insertedId.toHexString(),
+      displayName: "Vieja",
+      authVersion: 0,
+    });
+  });
+
+  it("changes the password and raises the version in one write", async () => {
+    const { id } = await staff.createStaff(input, NOW);
+    expect(await staff.setPassword(id, "hash-2")).toBe(true);
+    expect(await staff.findByUsername("maria")).toMatchObject({
+      passwordHash: "hash-2",
+      authVersion: 1,
+    });
+    await staff.setPassword(id, "hash-3");
+    expect(await version()).toBe(2);
+  });
+
+  it("disables once: the gate refuses, the name stays, a repeat changes nothing", async () => {
+    const { id } = await staff.createStaff(input, NOW);
+    expect(await staff.disable(id, NOW)).toBe(true);
+    expect(await staff.findForGate(id)).toBeNull();
+    expect(await staff.findById(id)).toEqual({ id, displayName: "Maria" });
+    expect(await staff.findByUsername("maria")).toMatchObject({ disabled: true, authVersion: 1 });
+    expect(await staff.disable(id, NOW)).toBe(false);
+    expect(await version()).toBe(1);
+  });
+
+  it("enables again without giving old sessions their version back", async () => {
+    const { id } = await staff.createStaff(input, NOW);
+    await staff.disable(id, NOW);
+    expect(await staff.enable(id)).toBe(true);
+    expect(await staff.findForGate(id)).toMatchObject({ id, authVersion: 1 });
+    expect(await staff.enable(id)).toBe(false);
+  });
+
+  it("loses no raise when changes overlap", async () => {
+    const { id } = await staff.createStaff(input, NOW);
+    await Promise.all([1, 2, 3, 4].map((n) => staff.setPassword(id, `hash-${n}`)));
+    expect(await version()).toBe(4);
+  });
+
+  it("changes nothing for an unknown or malformed id, or an empty hash", async () => {
+    const { id } = await staff.createStaff(input, NOW);
+    for (const bad of ["0".repeat(24), "", "abc", { $ne: null }]) {
+      expect(await staff.setPassword(bad as never, "hash-2")).toBe(false);
+      expect(await staff.disable(bad as never, NOW)).toBe(false);
+      expect(await staff.enable(bad as never)).toBe(false);
+      expect(await staff.findForGate(bad as never)).toBeNull();
+    }
+    await expect(staff.setPassword(id, "")).rejects.toBeInstanceOf(TypeError);
+    expect(await version()).toBe(0);
   });
 });

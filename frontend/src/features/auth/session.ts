@@ -1,18 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { NetworkError, SessionLostError, apiFetch } from "../../shared/api";
-import type { messages } from "../../shared/messages";
+import { saveCompanyCode } from "../../shared/companyCode";
+import { CompanySuspendedError, NetworkError, SessionLostError, apiFetch } from "../../shared/api";
 import { finishSignOut, isSignOutPending, signOut } from "../../shared/pendingSignOut";
-import { SESSION_KEY, endSession, purgeData } from "../../shared/queryClient";
+import { SignInError, signInRefusal } from "../../shared/signInError";
+import { SESSION_KEY, endSession, purgeData, suspendedClients } from "../../shared/queryClient";
 
-export type Staff = { id: string; displayName: string };
+export type Staff = {
+  id: string;
+  displayName: string;
+  company: { id: string; name: string; code: string };
+};
 
-async function readUser(res: Response): Promise<Staff> {
+async function readStaff(res: Response): Promise<Staff> {
   const body: unknown = await res.json().catch(() => null);
-  const user = (body as { user?: Partial<Staff> } | null)?.user;
-  if (typeof user?.id !== "string" || typeof user.displayName !== "string") {
+  const { user, company } = (body ?? {}) as {
+    user?: Partial<Staff>;
+    company?: Partial<Staff["company"]>;
+  };
+  if (
+    typeof user?.id !== "string" ||
+    typeof user.displayName !== "string" ||
+    typeof company?.id !== "string" ||
+    typeof company.name !== "string" ||
+    typeof company.code !== "string"
+  ) {
     throw new Error("unexpected response");
   }
-  return { id: user.id, displayName: user.displayName };
+  return {
+    id: user.id,
+    displayName: user.displayName,
+    company: { id: company.id, name: company.name, code: company.code },
+  };
 }
 
 // Data is null when signed out: a 401 is an answer here, not an error.
@@ -23,7 +41,7 @@ export function useSession() {
     // Always revalidate on focus/reconnect: a stale tab must learn about a sign-out elsewhere.
     staleTime: 0,
     refetchOnMount: false, // later observers (Home) must not trigger a second request
-    retry: 1,
+    retry: (count, e) => !(e instanceof CompanySuspendedError) && count < 1,
     retryDelay: 500,
     queryFn: async () => {
       // The server may still hold the session that was signed out here: it must not come back.
@@ -34,11 +52,16 @@ export function useSession() {
       try {
         const res = await apiFetch("/api/auth/me");
         if (!res.ok) throw new Error(`me ${res.status}`);
-        return await readUser(res);
+        return await readStaff(res);
       } catch (e) {
         if (e instanceof SessionLostError) {
           purgeData(client);
           return null;
+        }
+        // Only a 200 or a 401 ends the suspension: being offline must not bring the app back.
+        // The flag itself is set and cleared in the QueryCache callbacks, which a cancelled fetch skips.
+        if (!(e instanceof CompanySuspendedError) && suspendedClients.has(client)) {
+          throw new CompanySuspendedError();
         }
         throw e;
       }
@@ -46,25 +69,13 @@ export function useSession() {
   });
 }
 
-type TextId = {
-  [K in keyof typeof messages]: (typeof messages)[K] extends string ? K : never;
-}[keyof typeof messages];
-
-export class SignInError extends Error {
-  constructor(readonly messageId: TextId) {
-    super(messageId);
-    this.name = "SignInError";
-  }
-}
-
-async function errorCode(res: Response): Promise<unknown> {
-  const body: unknown = await res.json().catch(() => null);
-  return (body as { error?: { code?: unknown } } | null)?.error?.code;
-}
-
 export function useSignIn() {
   const client = useQueryClient();
-  return useMutation<Staff, SignInError, { username: string; password: string }>({
+  return useMutation<
+    Staff,
+    SignInError,
+    { companyCode: string; username: string; password: string }
+  >({
     mutationFn: async (credentials) => {
       let res: Response;
       try {
@@ -76,30 +87,25 @@ export function useSignIn() {
           { expectSessionLoss: false },
         );
       } catch (e) {
-        throw new SignInError(e instanceof NetworkError ? "offline" : "genericError");
+        throw new SignInError(
+          e instanceof CompanySuspendedError
+            ? "suspendedText"
+            : e instanceof NetworkError
+              ? "offline"
+              : "genericError",
+        );
       }
       if (res.ok) {
         try {
-          return await readUser(res);
+          return await readStaff(res);
         } catch {
           throw new SignInError("genericError");
         }
       }
-      if (res.status === 401) throw new SignInError("wrongCredentials");
-      if (res.status === 400) throw new SignInError("validationRequired");
-      if (res.status === 429) {
-        const code = await errorCode(res);
-        throw new SignInError(
-          code === "LOCKED"
-            ? "locked"
-            : code === "TOO_MANY_REQUESTS"
-              ? "serverBusy"
-              : "genericError",
-        );
-      }
-      throw new SignInError("genericError");
+      throw await signInRefusal(res);
     },
     onSuccess: async (staff) => {
+      saveCompanyCode(staff.company.code);
       await client.cancelQueries({ queryKey: SESSION_KEY });
       purgeData(client);
       client.setQueryData(SESSION_KEY, staff);

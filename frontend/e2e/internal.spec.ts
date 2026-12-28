@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { E2E } from "./credentials";
+import { signIn } from "./credentials";
 
 // Each run uses unique names so reruns against the same test database never collide.
 const run = Date.now().toString(36);
@@ -8,10 +8,7 @@ const vehicleType = `Tipo ${run}`;
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Usuario").fill(E2E.username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
-  await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await signIn(page);
 });
 
 test("customers: add a customer, open it and add a vehicle", async ({ page }) => {
@@ -55,7 +52,8 @@ test("projection: shows the unprojected appointment note", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Ver proyección" }).click();
   await expect(page.getByRole("region", { name: "Proyección de stock" })).toBeVisible();
-  await expect(page.getByText("turno no se pudo calcular", { exact: false })).toBeVisible();
+  // The count depends on the hour and on the agenda tests running alongside, so it is not checked.
+  await expect(page.getByText(/turnos? no se pud(o|ieron) calcular/)).toBeVisible();
 });
 
 test("sign out: returns to the sign-in form", async ({ page }) => {

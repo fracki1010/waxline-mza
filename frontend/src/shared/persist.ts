@@ -1,8 +1,9 @@
 import { createStore, del, get, set } from "idb-keyval";
 import type { PersistedClient, Persister } from "@tanstack/query-persist-client-core";
+import { readCompanyCode } from "./companyCode";
 
 // Bump when the cached shape changes; an older cache is then discarded instead of read.
-export const CACHE_BUSTER = "1";
+export const CACHE_BUSTER = "2";
 export const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
 const store = createStore("waxline-query-cache", "query-cache");
@@ -19,7 +20,19 @@ export const persister: Persister = {
   },
   async restoreClient() {
     try {
-      return await get<PersistedClient>(KEY, store);
+      const dump = await get<PersistedClient>(KEY, store);
+      // Another tab may have saved its company after the last sign-in here: that dump is not ours.
+      const code = dump?.clientState.queries.find((q) => q.queryKey[0] === "session")?.state
+        .data as { company?: { code?: unknown } } | null | undefined;
+      const stored = readCompanyCode();
+      if (
+        stored !== "" &&
+        typeof code?.company?.code === "string" &&
+        code.company.code !== stored
+      ) {
+        return undefined;
+      }
+      return dump;
     } catch {
       return undefined;
     }

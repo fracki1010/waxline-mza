@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "e2e",
   testMatch: /.*\.spec\.ts/,
   globalSetup: "./e2e/global-setup.ts",
+  // The API verifies at most 4 passwords at once and refuses the rest as busy; every test signs in.
+  workers: 4,
   use: { baseURL: "http://localhost:5173", trace: "retain-on-failure" },
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: {

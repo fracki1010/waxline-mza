@@ -19,7 +19,7 @@ afterAll(async () => {
   await stop();
 });
 beforeEach(async () => {
-  await db.collection("signInAttempts").deleteMany({});
+  await db.collection("staffAttempts").deleteMany({});
   lockout = createLockout(db);
 });
 
@@ -28,7 +28,7 @@ async function attempt(user: string, n: number, now: Date) {
   for (let i = 0; i < n; i++) results.push(await lockout.reserve(user, now));
   return results;
 }
-const doc = (id: string) => db.collection("signInAttempts").findOne({ _id: id as never });
+const doc = (id: string) => db.collection("staffAttempts").findOne({ _id: id as never });
 
 describe("lockout", () => {
   it("allows exactly 5 attempts per window and refuses the 6th", async () => {
@@ -39,7 +39,7 @@ describe("lockout", () => {
     const names = ["Alice", " alice ", "ALICE", "alice", "\tAlIcE\n"];
     for (const n of names) expect(await lockout.reserve(n, T0)).toBe(true);
     expect(await lockout.reserve("  ALICE ", T0)).toBe(false);
-    expect(await db.collection("signInAttempts").countDocuments()).toBe(1);
+    expect(await db.collection("staffAttempts").countDocuments()).toBe(1);
   });
 
   it("locks a never-seen username like any other", async () => {
@@ -92,7 +92,7 @@ describe("lockout", () => {
   it("clear removes the lock and the document", async () => {
     await attempt("alice", 6, T0);
     await lockout.clear(" Alice ");
-    expect(await db.collection("signInAttempts").countDocuments()).toBe(0);
+    expect(await db.collection("staffAttempts").countDocuments()).toBe(0);
     expect(await attempt("alice", 5, T0)).toEqual([true, true, true, true, true]);
   });
 
@@ -110,7 +110,7 @@ describe("lockout", () => {
 
   it("stores only the allowed fields", async () => {
     await lockout.reserve("Alice", T0);
-    const d = await db.collection("signInAttempts").findOne({});
+    const d = await db.collection("staffAttempts").findOne({});
     expect(Object.keys(d ?? {}).sort()).toEqual(["_id", "count", "expireAt", "windowStart"]);
     expect(d?._id).toBe("alice");
   });
@@ -118,7 +118,7 @@ describe("lockout", () => {
   it("creates the TTL index idempotently", async () => {
     await ensureLockoutIndexes(db);
     await ensureLockoutIndexes(db);
-    const idx = await db.collection("signInAttempts").indexes();
+    const idx = await db.collection("staffAttempts").indexes();
     const ttl = idx.filter((i) => i.key.expireAt === 1);
     expect(ttl).toHaveLength(1);
     expect(ttl[0]?.expireAfterSeconds).toBe(0);
@@ -129,6 +129,16 @@ describe("lockout clock guard", () => {
   it("rejects an invalid clock instead of failing open", async () => {
     await expect(lockout.reserve("a", new Date(Number.NaN))).rejects.toThrow(TypeError);
     await expect(lockout.reserve("a", "2026" as never)).rejects.toThrow(TypeError);
-    expect(await db.collection("signInAttempts").countDocuments()).toBe(0);
+    expect(await db.collection("staffAttempts").countDocuments()).toBe(0);
+  });
+});
+
+describe("two kinds of lockout", () => {
+  it("counts each kind apart, even for the same name", async () => {
+    const admins = createLockout(db, "adminAttempts");
+    expect(await attempt("alice", 6, T0)).toEqual([true, true, true, true, true, false]);
+    expect(await admins.reserve("alice", T0)).toBe(true);
+    await admins.clear("alice");
+    expect(await lockout.reserve("alice", T0)).toBe(false);
   });
 });

@@ -27,7 +27,9 @@ const json = (status: number, body?: unknown) =>
   });
 const err = (status: number, code: string) => json(status, { error: { code, message: "x" } });
 const USER = { id: "1", displayName: "Ana" };
-const ME = () => json(200, { user: USER });
+const COMPANY = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const BODY = { user: USER, company: COMPANY };
+const ME = () => json(200, BODY);
 const NO_SESSION = () => err(401, "UNAUTHENTICATED");
 const offline = () => {
   throw new TypeError("offline");
@@ -43,6 +45,7 @@ function gate() {
 const tick = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
 
 beforeEach(() => {
+  localStorage.clear();
   routes = {};
   calls = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
@@ -72,7 +75,8 @@ const mount = (strict = false) => {
   return render(strict ? <StrictMode>{tree}</StrictMode> : tree);
 };
 
-const submit = (user = "ana", pass = "secret-pass") => {
+const submit = (user = "ana", pass = "secret-pass", code = "lav-01") => {
+  fireEvent.change(screen.getByLabelText(messages.companyCodeLabel), { target: { value: code } });
   fireEvent.change(screen.getByLabelText(messages.usernameLabel), { target: { value: user } });
   fireEvent.change(screen.getByLabelText(messages.passwordLabel), { target: { value: pass } });
   fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
@@ -129,6 +133,11 @@ describe("session guard", () => {
   it.each([
     ["a 500", () => err(500, "INTERNAL_ERROR")],
     ["a 200 with an empty object", () => json(200, {})],
+    ["a 200 without a company", () => json(200, { user: USER })],
+    [
+      "a 200 with a company missing its code",
+      () => json(200, { user: USER, company: { id: "c1", name: "x" } }),
+    ],
     ["a 200 that is not JSON", () => new Response("<html>", { status: 200 })],
   ])("shows a generic error with retry on %s", async (_n, handler) => {
     routes["GET /api/auth/me"] = handler;
@@ -256,7 +265,7 @@ describe("races with an in-flight /me", () => {
     routes["GET /api/auth/me"] = () => g.promise;
     mount();
     await waitFor(() => expect(count("GET /api/auth/me")).toBe(1));
-    routes["POST /api/auth/sign-in"] = () => json(200, { user: USER });
+    routes["POST /api/auth/sign-in"] = () => json(200, BODY);
     await g.release(NO_SESSION());
     await expectSignIn();
     const g2 = gate();
@@ -291,8 +300,17 @@ describe("races with an in-flight /me", () => {
 describe("sign-in", () => {
   it("renders an accessible form", async () => {
     await signedOut();
+    const code = screen.getByLabelText(messages.companyCodeLabel);
     const user = screen.getByLabelText(messages.usernameLabel);
     const pass = screen.getByLabelText(messages.passwordLabel);
+    expect(code).toHaveAttribute("name", "companyCode");
+    expect(code).toHaveAttribute("id", "companyCode");
+    expect(code).toHaveAttribute("autocomplete", "off");
+    expect(code).toHaveAttribute("autocapitalize", "none");
+    expect(code).toHaveAttribute("autocorrect", "off");
+    expect(code).toHaveAttribute("spellcheck", "false");
+    expect(code).toHaveClass("h-12");
+    expect(code.compareDocumentPosition(user) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(user).toHaveAttribute("name", "username");
     expect(user).toHaveAttribute("autocomplete", "username");
     expect(user).toHaveAttribute("autocapitalize", "none");
@@ -310,13 +328,13 @@ describe("sign-in", () => {
     let body: unknown;
     routes["POST /api/auth/sign-in"] = (req) => {
       body = req.body;
-      return json(200, { user: USER });
+      return json(200, BODY);
     };
     submit();
     expect(await screen.findByText(messages.welcome("Ana"))).toBeInTheDocument();
-    expect(body).toEqual({ username: "ana", password: "secret-pass" });
+    expect(body).toEqual({ companyCode: "lav-01", username: "ana", password: "secret-pass" });
     expect(count("POST /api/auth/sign-in")).toBe(1);
-    expect(client.getQueryData(SESSION_KEY)).toEqual(USER);
+    expect(client.getQueryData(SESSION_KEY)).toEqual({ ...USER, company: COMPANY });
     expect(client.getMutationCache().getAll()).toHaveLength(0);
     expect(screen.queryByText(messages.sessionExpired)).not.toBeInTheDocument();
   });
@@ -324,7 +342,7 @@ describe("sign-in", () => {
   it("purges other cached data on sign-in", async () => {
     await signedOut();
     client.setQueryData(["private"], { secret: 1 });
-    routes["POST /api/auth/sign-in"] = () => json(200, { user: USER });
+    routes["POST /api/auth/sign-in"] = () => json(200, BODY);
     submit();
     await screen.findByText(messages.welcome("Ana"));
     expect(client.getQueryData(["private"])).toBeUndefined();
@@ -338,6 +356,7 @@ describe("sign-in", () => {
     expect(screen.queryByText(messages.sessionExpired)).not.toBeInTheDocument();
     expect(screen.getByLabelText(messages.passwordLabel)).toHaveValue("");
     expect(screen.getByLabelText(messages.usernameLabel)).toHaveValue("ana");
+    expect(screen.getByLabelText(messages.companyCodeLabel)).toHaveValue("lav-01");
   });
 
   it.each([
@@ -351,6 +370,7 @@ describe("sign-in", () => {
     ["gateway 502", () => new Response("<html>", { status: 502 }), messages.offline, false],
     ["network failure", offline, messages.offline, false],
     ["200 without a user", () => json(200, { nope: true }), messages.genericError, false],
+    ["200 without a company", () => json(200, { user: USER }), messages.genericError, false],
   ])("maps %s to its message", async (_n, handler, text, cleared) => {
     await signedOut();
     routes["POST /api/auth/sign-in"] = handler;
@@ -363,6 +383,9 @@ describe("sign-in", () => {
     await signedOut();
     const g = gate();
     routes["POST /api/auth/sign-in"] = () => g.promise;
+    fireEvent.change(screen.getByLabelText(messages.companyCodeLabel), {
+      target: { value: "lav-01" },
+    });
     fireEvent.change(screen.getByLabelText(messages.usernameLabel), { target: { value: "ana" } });
     fireEvent.change(screen.getByLabelText(messages.passwordLabel), { target: { value: "pw" } });
     const form = screen.getByRole("button", { name: messages.signInButton }).closest("form")!;
@@ -379,7 +402,7 @@ describe("sign-in", () => {
     fireEvent.submit(form);
     await tick();
     expect(count("POST /api/auth/sign-in")).toBe(1);
-    await g.release(json(200, { user: USER }));
+    await g.release(json(200, BODY));
     expect(await screen.findByText(messages.welcome("Ana"))).toBeInTheDocument();
   });
 
@@ -388,7 +411,7 @@ describe("sign-in", () => {
     routes["POST /api/auth/sign-in"] = () => err(429, "TOO_MANY_REQUESTS");
     submit();
     await screen.findByRole("alert");
-    routes["POST /api/auth/sign-in"] = () => json(200, { user: USER });
+    routes["POST /api/auth/sign-in"] = () => json(200, BODY);
     fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
     expect(await screen.findByText(messages.welcome("Ana"))).toBeInTheDocument();
   });
@@ -403,7 +426,7 @@ describe("sign-in", () => {
     submit();
     await waitFor(() => expect(count("POST /api/auth/sign-in")).toBe(1));
     view.unmount();
-    await g.release(json(200, { user: USER }));
+    await g.release(json(200, BODY));
     await tick();
     expect(errors).not.toHaveBeenCalled();
   });
@@ -417,6 +440,95 @@ describe("sign-in", () => {
     submit("ana", "hunter2-secret");
     await screen.findByRole("alert");
     for (const s of spies) expect(JSON.stringify(s.mock.calls)).not.toContain("hunter2-secret");
+  });
+});
+
+describe("company code", () => {
+  const STORAGE_KEY = "waxline-company-code";
+  const code = () => screen.getByLabelText(messages.companyCodeLabel);
+  const signInAs = async (typed = "lav-01") => {
+    routes["POST /api/auth/sign-in"] = () => json(200, BODY);
+    submit("ana", "secret-pass", typed);
+    await screen.findByText(messages.welcome("Ana"));
+  };
+
+  it("starts empty when nothing was stored", async () => {
+    await signedOut();
+    expect(code()).toHaveValue("");
+  });
+
+  it("is prefilled with the code the server returned, after sign-out and remount", async () => {
+    await signedOut();
+    // The server answers with the canonical code, whatever was typed.
+    await signInAs(" LAV-01 ");
+    routes["POST /api/auth/sign-out"] = () => json(204);
+    signOutClick();
+    await expectSignIn();
+    expect(code()).toHaveValue("lav-01");
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("lav-01");
+  });
+
+  it("is prefilled after a full remount with a new QueryClient", async () => {
+    await signedOut();
+    await signInAs();
+    cleanup();
+    client = createQueryClient();
+    routes["GET /api/auth/me"] = NO_SESSION;
+    mount();
+    await expectSignIn();
+    expect(code()).toHaveValue("lav-01");
+  });
+
+  it("is editable and the edited value is sent", async () => {
+    localStorage.setItem(STORAGE_KEY, "old-co");
+    await signedOut();
+    expect(code()).toHaveValue("old-co");
+    let body: unknown;
+    routes["POST /api/auth/sign-in"] = (req) => {
+      body = req.body;
+      return json(200, BODY);
+    };
+    submit("ana", "secret-pass", "new-co");
+    await screen.findByText(messages.welcome("Ana"));
+    expect(body).toEqual({ companyCode: "new-co", username: "ana", password: "secret-pass" });
+  });
+
+  it.each([
+    ["wrong credentials", () => err(401, "INVALID_CREDENTIALS")],
+    ["a server error", () => err(500, "INTERNAL_ERROR")],
+    ["a response without a company", () => json(200, { user: USER })],
+    ["a network failure", offline],
+  ])("is not stored after %s, and what was typed stays", async (_n, handler) => {
+    localStorage.setItem(STORAGE_KEY, "old-co");
+    await signedOut();
+    routes["POST /api/auth/sign-in"] = handler;
+    submit("ana", "secret-pass", "typed-co");
+    await screen.findByRole("alert");
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("old-co");
+    expect(code()).toHaveValue("typed-co");
+    expect(screen.getByLabelText(messages.usernameLabel)).toHaveValue("ana");
+  });
+
+  it("never stores the username or the password", async () => {
+    await signedOut();
+    await signInAs();
+    const stored = JSON.stringify({ ...localStorage });
+    expect(stored).toContain("lav-01");
+    expect(stored).not.toContain("secret-pass");
+    expect(stored).not.toContain("ana");
+  });
+
+  it("does not break the screen or the sign-in when storage throws", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    await signedOut();
+    expect(code()).toHaveValue("");
+    await signInAs();
+    expect(client.getQueryData(SESSION_KEY)).toEqual({ ...USER, company: COMPANY });
   });
 });
 
@@ -499,7 +611,7 @@ describe("sign-out", () => {
       client = createQueryClient();
       const saved = new QueryClient();
       const updatedAt = Date.now() - 1000;
-      saved.setQueryData(SESSION_KEY, USER, { updatedAt });
+      saved.setQueryData(SESSION_KEY, { ...USER, company: COMPANY }, { updatedAt });
       saved.setQueryData(["private"], { secret: 1 }, { updatedAt });
       hydrate(client, dehydrate(saved));
       mount();
@@ -513,8 +625,10 @@ describe("sign-out", () => {
       await signOutWith(offline);
       calls = [];
       routes["POST /api/auth/sign-out"] = () => json(204);
-      routes["POST /api/auth/sign-in"] = () => json(200, { user: { id: "2", displayName: "Eva" } });
-      routes["GET /api/auth/me"] = () => json(200, { user: { id: "2", displayName: "Eva" } });
+      routes["POST /api/auth/sign-in"] = () =>
+        json(200, { user: { id: "2", displayName: "Eva" }, company: COMPANY });
+      routes["GET /api/auth/me"] = () =>
+        json(200, { user: { id: "2", displayName: "Eva" }, company: COMPANY });
       submit("eva");
       expect(await screen.findByText(messages.welcome("Eva"))).toBeInTheDocument();
       expect(calls.slice(0, 2)).toEqual(["POST /api/auth/sign-out", "POST /api/auth/sign-in"]);

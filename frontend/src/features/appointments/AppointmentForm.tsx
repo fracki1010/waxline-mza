@@ -69,6 +69,11 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
   );
   const selectedService = selectableServices.find((service) => service.id === serviceId);
 
+  // The same rule for people: a disabled one stays only on the appointment that already has them.
+  const selectableStaff = (staff.data ?? []).filter(
+    (member) => member.active !== false || member.id === initial?.employeeId,
+  );
+
   // Choosing a result fills the customer and, when a vehicle was picked, its plate, model and type.
   function pickCustomer(customer: Customer, vehicle?: Vehicle) {
     setCustomerName(customer.name);
@@ -340,7 +345,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
             required
           >
             <option value="">—</option>
-            {staff.data?.map((member) => (
+            {selectableStaff.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.displayName}
               </option>

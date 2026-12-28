@@ -8,6 +8,7 @@ import { useRecordSale } from "../features/sales/sales";
 import { useSaveRecipe } from "../features/services/services";
 import { useSaveAppointment } from "../features/appointments/appointments";
 import { useAddVehicleType, useSetVehicleWeight } from "../features/vehicleTypes/vehicleTypes";
+import { setCompanyId } from "./currentCompany";
 import { outbox } from "./outbox";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -22,6 +23,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 let enqueue: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  setCompanyId("c1");
   fetchMock = vi.fn(async () => new Response("{}", { status: 201 }));
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -29,6 +31,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setCompanyId(null);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

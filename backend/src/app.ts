@@ -2,14 +2,13 @@ import express, { Router, type Express } from "express";
 import type { Db } from "mongodb";
 import { checkOrigin } from "./middleware/origin.js";
 import { errorHandler, notFound } from "./middleware/errors.js";
+import { requireAdmin } from "./middleware/require-admin.js";
 import { requireStaff } from "./middleware/require-staff.js";
-import { createAppointmentModel } from "./models/appointment.js";
-import { createCustomerModel } from "./models/customer.js";
-import { createSaleModel } from "./models/sale.js";
-import { createProductModel } from "./models/product.js";
-import { createServiceModel } from "./models/service.js";
-import { createStaffModel } from "./models/staff.js";
-import { createVehicleTypeModel } from "./models/vehicle-type.js";
+import { ADMIN_ATTEMPTS, ADMIN_SESSIONS } from "./indexes.js";
+import { createAdminActivityRouter } from "./routes/admin-activity.js";
+import { createAdminCompaniesRouter } from "./routes/admin-companies.js";
+import { createAdminAuthRouter } from "./routes/admin-auth.js";
+import { createAdminStaffRouter } from "./routes/admin-staff.js";
 import { createVehicleTypesRouter } from "./routes/vehicle-types.js";
 import { createAppointmentsRouter } from "./routes/appointments.js";
 import { createAuthRouter } from "./routes/auth.js";
@@ -20,53 +19,70 @@ import { createSalesRouter } from "./routes/sales.js";
 import { createServicesRouter } from "./routes/services.js";
 import { createStaffListRouter } from "./routes/staff.js";
 import { healthRouter } from "./routes/health.js";
+import { createCompanyCreation } from "./services/company-creation.js";
+import { createCompanyRegistry, type CompanyServices } from "./services/company-registry.js";
+import { createActivityModel } from "./models/activity.js";
+import { createAdminModel } from "./models/admin.js";
+import { createCompanyModel } from "./models/company.js";
 import { createLockout } from "./services/lockout.js";
 import { createSessions } from "./services/sessions.js";
 
 export interface AppDeps {
-  db: Db;
+  // The control database. Company databases are reached only through it, by the registry.
+  control: Db;
   now: () => Date;
   allowedOrigins: string[];
   // Routes added here sit behind `requireStaff`; every API route outside sign-in/out and health must.
   mountProtected?: (router: Router) => void;
 }
 
-export interface Services {
+export type StaffSubject = { companyId: string; staffId: string; authVersion: number };
+export type AdminSubject = { adminId: string; authVersion: number };
+
+// Who may enter. Passed by closure to the gate and the auth routes, never kept in `app.locals`.
+export interface Access {
   lockout: ReturnType<typeof createLockout>;
-  sessions: ReturnType<typeof createSessions>;
-  staff: ReturnType<typeof createStaffModel>;
-  appointments: ReturnType<typeof createAppointmentModel>;
-  serviceCatalog: ReturnType<typeof createServiceModel>;
-  products: ReturnType<typeof createProductModel>;
-  customers: ReturnType<typeof createCustomerModel>;
-  sales: ReturnType<typeof createSaleModel>;
-  vehicleTypes: ReturnType<typeof createVehicleTypeModel>;
+  sessions: ReturnType<typeof createSessions<StaffSubject>>;
+  companies: ReturnType<typeof createCompanyModel>;
+  servicesFor: (dbName: string) => Promise<CompanyServices>;
+  adminLockout: ReturnType<typeof createLockout>;
+  adminSessions: ReturnType<typeof createSessions<AdminSubject>>;
+  admins: ReturnType<typeof createAdminModel>;
+  // For sign-in: ends the session a cookie carries, of either kind. One browser, one identity.
+  endSessions: (id: string | null) => Promise<void>;
 }
 
 declare module "express-serve-static-core" {
   interface Locals {
-    deps: AppDeps;
-    services: Services;
+    // Set per request, bound to one company. Read it from `res.locals`, never from `app.locals`.
+    services: CompanyServices;
     now: Date;
     staff: { id: string; displayName: string };
+    company: { id: string; name: string; code: string };
+    // Set only behind the super admin gate, which sets none of the company fields above.
+    admin: { id: string; displayName: string };
   }
 }
 
-// Routes and services receive `db` and `now` from deps; never call `new Date()` directly.
+// Routes and services receive `control` and `now` from deps; never call `new Date()` directly.
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable("x-powered-by");
-  app.locals.deps = deps;
-  app.locals.services = {
-    lockout: createLockout(deps.db),
-    sessions: createSessions(deps.db),
-    staff: createStaffModel(deps.db),
-    appointments: createAppointmentModel(deps.db),
-    serviceCatalog: createServiceModel(deps.db),
-    products: createProductModel(deps.db),
-    customers: createCustomerModel(deps.db),
-    sales: createSaleModel(deps.db),
-    vehicleTypes: createVehicleTypeModel(deps.db),
+  // Lazy: a company database is opened on its first request, from a name read in the control database.
+  const registry = createCompanyRegistry((name) => deps.control.client.db(name));
+  const sessions = createSessions<StaffSubject>(deps.control);
+  const adminSessions = createSessions<AdminSubject>(deps.control, ADMIN_SESSIONS);
+  const access: Access = {
+    lockout: createLockout(deps.control),
+    sessions,
+    companies: createCompanyModel(deps.control),
+    servicesFor: registry.servicesFor,
+    adminLockout: createLockout(deps.control, ADMIN_ATTEMPTS),
+    adminSessions,
+    admins: createAdminModel(deps.control),
+    endSessions: async (id) => {
+      if (id !== null) await Promise.all([sessions.destroy(id), adminSessions.destroy(id)]);
+    },
   };
   app.use((_req, res, next) => {
     // One clock reading per request, shared by every service call.
@@ -79,9 +95,25 @@ export function createApp(deps: AppDeps): Express {
 
   const api = Router();
   api.use(healthRouter);
-  api.use("/auth", createAuthRouter());
+  api.use("/auth", createAuthRouter(access));
+  const admin = Router();
+  admin.use("/auth", createAdminAuthRouter(access));
+  admin.use(requireAdmin(access));
+  const { companies } = access;
+  const activity = createActivityModel(deps.control);
+  const createCompany = createCompanyCreation({ companies, activity, setUp: registry.setUp });
+  admin.use(
+    "/companies",
+    createAdminCompaniesRouter({ companies, activity, createCompany, staffOf: registry.staffOf }),
+  );
+  const staffFor = async (dbName: string) => (await registry.servicesFor(dbName)).staff;
+  admin.use("/companies/:id/staff", createAdminStaffRouter({ companies, activity, staffFor }));
+  admin.use("/activity", createAdminActivityRouter(activity));
+  // Ends here: an unknown panel address must not fall through to the staff routes below.
+  admin.use(notFound);
+  api.use("/admin", admin);
   const protectedRoutes = Router();
-  protectedRoutes.use(requireStaff);
+  protectedRoutes.use(requireStaff(access));
   protectedRoutes.use("/appointments", createAppointmentsRouter());
   protectedRoutes.use("/services", createServicesRouter());
   protectedRoutes.use("/staff", createStaffListRouter());

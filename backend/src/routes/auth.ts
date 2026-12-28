@@ -1,84 +1,96 @@
 import { Router } from "express";
+import type { Access } from "../app.js";
 import { sendError } from "../middleware/errors.js";
 import { requireStaff } from "../middleware/require-staff.js";
 import {
-  clearSessionCookie,
+  clearUnlessHeldBy,
   readSessionId,
   setSessionCookie,
 } from "../middleware/session-cookie.js";
+import { parseCredentials } from "../services/credentials.js";
+import { BUSY, withHashSlot } from "../services/hash-slots.js";
 import { DUMMY_HASH, verifyPassword } from "../services/hash.js";
-import { normalizePassword } from "../services/password-input.js";
+import { normaliseUsername } from "../services/username.js";
 
-const MAX_USERNAME = 64;
-// Bounds concurrent argon2 work (CPU and memory) and the lock-check race window.
-const MAX_VERIFICATIONS = 4;
-
-function parseCredentials(body: unknown): { username: string; password: string } | null {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
-  const { username, password } = body as Record<string, unknown>;
-  if (typeof username !== "string" || typeof password !== "string") return null;
-  const length = username.trim().length;
-  if (length < 1 || length > MAX_USERNAME || !username.isWellFormed() || password.length === 0) {
-    return null;
-  }
-  const normalised = normalizePassword(password);
-  return normalised === null ? null : { username, password: normalised };
+// Only a missing or blank code is a validation error; a malformed one fails like a wrong password.
+function parseStaffCredentials(body: unknown) {
+  const credentials = parseCredentials(body);
+  if (credentials === null) return null;
+  const { companyCode } = body as Record<string, unknown>;
+  if (typeof companyCode !== "string" || companyCode.trim().length === 0) return null;
+  return { companyCode, ...credentials };
 }
 
-export function createAuthRouter(): Router {
+// JSON keeps the pair unambiguous whatever is typed; the cut bounds what a malformed code can store.
+const attemptKey = (companyCode: string, username: string): string =>
+  JSON.stringify([companyCode.trim().toLowerCase().slice(0, 64), normaliseUsername(username)]);
+
+export function createAuthRouter(access: Access): Router {
+  const { lockout, sessions, companies, servicesFor, endSessions } = access;
   const router = Router();
-  let verifying = 0;
 
   router.post("/sign-in", async (req, res) => {
-    const { lockout, sessions, staff } = req.app.locals.services;
     const now: Date = res.locals.now;
-    const credentials = parseCredentials(req.body);
+    const credentials = parseStaffCredentials(req.body);
     if (credentials === null) {
-      sendError(res, 400, "VALIDATION_ERROR", "Username and password are required.");
+      sendError(res, 400, "VALIDATION_ERROR", "Company code, username and password are required.");
       return;
     }
-    const { username, password } = credentials;
-    if (verifying >= MAX_VERIFICATIONS) {
+    const { companyCode, username, password } = credentials;
+    const key = attemptKey(companyCode, username);
+    // The slot also covers the lock check, which bounds its race window.
+    const checked = await withHashSlot(async () => {
+      // Counts this attempt up front, so a failed guess is never counted a second time.
+      if (!(await lockout.reserve(key, now))) return "LOCKED";
+      const company = await companies.findByCode(companyCode);
+      const member =
+        company === null
+          ? null
+          : await (await servicesFor(company.dbName)).staff.findByUsername(username);
+      // Unknown codes and usernames pay the same hashing cost against a dummy hash.
+      const valid = await verifyPassword(password, member?.passwordHash ?? DUMMY_HASH);
+      return { company, member, valid };
+    });
+    if (checked === BUSY) {
       sendError(res, 429, "TOO_MANY_REQUESTS", "Server is busy. Try again shortly.");
       return;
     }
-    verifying++;
-    let member;
-    let valid;
-    try {
-      // Counts this attempt up front, so a failed guess is never counted a second time.
-      if (!(await lockout.reserve(username, now))) {
-        sendError(res, 429, "LOCKED", "Too many failed attempts. Try again later.");
-        return;
-      }
-      member = await staff.findByUsername(username);
-      // Unknown usernames pay the same hashing cost against a dummy hash.
-      valid = await verifyPassword(password, member?.passwordHash ?? DUMMY_HASH);
-    } finally {
-      verifying--;
-    }
-    if (member === null || !valid) {
-      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect username or password.");
+    if (checked === "LOCKED") {
+      sendError(res, 429, "LOCKED", "Too many failed attempts. Try again later.");
       return;
     }
-    await lockout.clear(username);
-    // A shared device: the previous member's session must not outlive this sign-in.
-    const previous = readSessionId(req);
-    if (previous !== null) await sessions.destroy(previous);
-    const { id } = await sessions.create(member.id, now);
+    const { company, member, valid } = checked;
+    if (company === null || member === null || !valid || member.disabled) {
+      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect company code, username or password.");
+      return;
+    }
+    await lockout.clear(key);
+    // Said only to someone who proved the password, so it does not reveal which codes exist.
+    if (company.status === "suspended") {
+      sendError(res, 403, "COMPANY_SUSPENDED", "This company has been suspended.");
+      return;
+    }
+    // A shared device: whoever was signed in, staff or super admin, must not outlive this sign-in.
+    await endSessions(readSessionId(req));
+    // The version read with the hash, so a reset that overlaps this sign-in makes the session outdated.
+    const subject = { companyId: company.id, staffId: member.id, authVersion: member.authVersion };
+    const { id } = await sessions.create(subject, now);
     setSessionCookie(res, id);
-    res.json({ user: { id: member.id, displayName: member.displayName } });
+    res.json({
+      user: { id: member.id, displayName: member.displayName },
+      company: { id: company.id, name: company.name, code: company.code },
+    });
   });
 
   router.post("/sign-out", async (req, res) => {
     const id = readSessionId(req);
-    if (id !== null) await req.app.locals.services.sessions.destroy(id);
-    clearSessionCookie(res);
+    if (id !== null) await sessions.destroy(id);
+    await clearUnlessHeldBy(access.adminSessions, res, id);
     res.status(204).end();
   });
 
-  router.get("/me", requireStaff, (_req, res) => {
-    res.json({ user: res.locals.staff });
+  router.get("/me", requireStaff(access), (_req, res) => {
+    res.json({ user: res.locals.staff, company: res.locals.company });
   });
 
   return router;

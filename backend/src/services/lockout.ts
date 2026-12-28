@@ -4,7 +4,7 @@ import { normaliseUsername } from "./username.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 5;
-const COLLECTION = "signInAttempts";
+const COLLECTION = "staffAttempts";
 
 interface Attempt {
   _id: string;
@@ -13,19 +13,20 @@ interface Attempt {
   expireAt: Date;
 }
 
-export async function ensureLockoutIndexes(db: Db): Promise<void> {
+export async function ensureLockoutIndexes(db: Db, collection = COLLECTION): Promise<void> {
   // Housekeeping only: MongoDB purges roughly once a minute, so expiry is decided in code.
-  await db.collection<Attempt>(COLLECTION).createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 });
+  await db.collection<Attempt>(collection).createIndex({ expireAt: 1 }, { expireAfterSeconds: 0 });
 }
 
-export function createLockout(db: Db) {
-  const attempts = db.collection<Attempt>(COLLECTION);
+// `key` names what is being guessed at. Each kind of sign-in counts in its own collection.
+export function createLockout(db: Db, collection = COLLECTION) {
+  const attempts = db.collection<Attempt>(collection);
 
   return {
     // The check is the write: one atomic upsert counts this attempt and says whether it may proceed,
     // so concurrent guesses cannot all pass a stale "not locked" read. Window is fixed from the
     // first attempt; a locked attempt keeps counting but never extends the window.
-    async reserve(username: string, now: Date): Promise<boolean> {
+    async reserve(key: string, now: Date): Promise<boolean> {
       assertValidNow(now);
       const expired = {
         $or: [
@@ -35,7 +36,7 @@ export function createLockout(db: Db) {
       };
       // MongoDB retries an upsert on `_id` equality itself, so no duplicate-key handling here.
       const doc = await attempts.findOneAndUpdate(
-        { _id: normaliseUsername(username) },
+        { _id: normaliseUsername(key) },
         [
           {
             $set: {
@@ -50,8 +51,8 @@ export function createLockout(db: Db) {
       return doc !== null && doc.count <= MAX_FAILURES;
     },
 
-    async clear(username: string): Promise<void> {
-      await attempts.deleteOne({ _id: normaliseUsername(username) });
+    async clear(key: string): Promise<void> {
+      await attempts.deleteOne({ _id: normaliseUsername(key) });
     },
   };
 }

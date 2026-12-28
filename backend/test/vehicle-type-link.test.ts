@@ -2,10 +2,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "mongodb";
 import type { Express } from "express";
-import { createApp } from "../src/app.js";
-import { ensureIndexes } from "../src/indexes.js";
-import { createSessions } from "../src/services/sessions.js";
-import { startTestDb } from "./helpers.js";
+import { signedInApp } from "./helpers.js";
 
 const ORIGIN = "https://app.example";
 const T0 = new Date("2026-03-02T12:00:00Z");
@@ -32,18 +29,11 @@ async function addCustomer(): Promise<string> {
 }
 
 beforeAll(async () => {
-  ({ db, stop } = await startTestDb());
-  await ensureIndexes(db);
-  const staff = await db
-    .collection("staff")
-    .insertOne({ username: "ana", displayName: "Ana", passwordHash: "x", createdAt: T0 });
-  staffId = staff.insertedId.toHexString();
+  ({ db, stop, app, cookie, staffId } = await signedInApp({ now: T0, origin: ORIGIN }));
   const service = await db
     .collection("services")
     .insertOne({ name: "Lavado completo", active: true, createdAt: T0 });
   serviceId = service.insertedId.toHexString();
-  cookie = `__session=${(await createSessions(db).create(staffId, T0)).id}`;
-  app = createApp({ db, now: () => T0, allowedOrigins: [ORIGIN] });
 });
 
 afterAll(async () => {

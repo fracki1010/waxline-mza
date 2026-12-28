@@ -1,31 +1,33 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
+import { ALERT, SIGN_IN_INPUT, SIGN_IN_LABEL } from "../../shared/formClasses";
+import { PasswordInput } from "../../shared/PasswordInput";
 import { useSignOutPending } from "../../shared/pendingSignOut";
 import { useScreenFocus } from "../../shared/useScreenFocus";
+import { readCompanyCode } from "../../shared/companyCode";
 import { OfflineBanner } from "./OfflineBanner";
+import { Suspended } from "./Suspended";
 import { useSignIn } from "./session";
 
-const INPUT =
-  "w-full h-12 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-[border-color,box-shadow] duration-150 ease-out";
-const LABEL = "block font-label-md text-label-md text-on-surface mb-1.5";
-const ALERT =
-  "flex items-center gap-2.5 rounded-xl bg-error-container text-on-error-container px-3.5 py-3 font-body-sm text-body-sm font-medium";
-
 export function SignIn() {
+  const [companyCode, setCompanyCode] = useState(readCompanyCode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const busy = useRef(false); // same-tick guard: isPending only updates after a render
   const notice = useSignOutPending();
-  const { mutate, isPending, error } = useSignIn();
+  const { mutate, isPending, error, reset } = useSignIn();
+  const suspended = error?.messageId === "suspendedText";
 
-  const heading = useScreenFocus();
+  // Enabled again when the form returns, so focus does not drop to <body>.
+  const heading = useScreenFocus(!suspended);
   const alertId = useId();
+  const companyCodeRef = useRef<HTMLInputElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const missing = error?.messageId === "validationRequired";
   const blank = {
+    companyCode: companyCode.trim() === "",
     username: username.trim() === "",
     password: password === "",
   };
@@ -38,8 +40,8 @@ export function SignIn() {
   // or else the message itself.
   useEffect(() => {
     if (!error) return;
-    const empty = [usernameRef.current, passwordRef.current].find(
-      (input) => input && (input.name === "username" ? input.value.trim() : input.value) === "",
+    const empty = [companyCodeRef.current, usernameRef.current, passwordRef.current].find(
+      (input) => input && (input.name === "password" ? input.value : input.value.trim()) === "",
     );
     const target =
       error.messageId === "wrongCredentials"
@@ -55,10 +57,11 @@ export function SignIn() {
     if (busy.current || isPending) return;
     busy.current = true;
     mutate(
-      { username, password },
+      { companyCode, username, password },
       {
         onError: (err) => {
-          if (err.messageId === "wrongCredentials" || err.messageId === "locked") setPassword("");
+          if (["wrongCredentials", "locked", "suspendedText"].includes(err.messageId))
+            setPassword("");
         },
         onSettled: () => {
           busy.current = false;
@@ -66,6 +69,8 @@ export function SignIn() {
       },
     );
   };
+
+  if (suspended) return <Suspended onSignOut={reset} />;
 
   return (
     <main className="flex min-h-[100dvh] flex-col justify-between bg-surface px-4 py-8 text-on-surface antialiased">
@@ -98,13 +103,32 @@ export function SignIn() {
           </div>
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div>
-              <label className={LABEL} htmlFor="username">
+              <label className={SIGN_IN_LABEL} htmlFor="companyCode">
+                {messages.companyCodeLabel}
+              </label>
+              <input
+                id="companyCode"
+                name="companyCode"
+                className={SIGN_IN_INPUT + " px-3.5"}
+                value={companyCode}
+                onChange={(e) => setCompanyCode(e.target.value)}
+                ref={companyCodeRef}
+                aria-invalid={invalidFor(blank.companyCode)}
+                aria-describedby={describedBy(blank.companyCode)}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </div>
+            <div>
+              <label className={SIGN_IN_LABEL} htmlFor="username">
                 {messages.usernameLabel}
               </label>
               <input
                 id="username"
                 name="username"
-                className={INPUT + " px-3.5"}
+                className={SIGN_IN_INPUT + " px-3.5"}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 ref={usernameRef}
@@ -117,33 +141,20 @@ export function SignIn() {
               />
             </div>
             <div>
-              <label className={LABEL} htmlFor="password">
+              <label className={SIGN_IN_LABEL} htmlFor="password">
                 {messages.passwordLabel}
               </label>
-              <div className="relative flex items-center">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  className={INPUT + " pl-3.5 pr-12"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  ref={passwordRef}
-                  aria-invalid={invalidFor(blank.password)}
-                  aria-describedby={describedBy(blank.password)}
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? messages.hidePassword : messages.showPassword}
-                  className="absolute right-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center p-0 rounded-lg text-on-surface-variant transition-[background-color,transform] duration-150 ease-out hover:bg-surface-container active:scale-95"
-                  onClick={() => setShowPassword((shown) => !shown)}
-                >
-                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                    {showPassword ? "visibility_off" : "visibility"}
-                  </span>
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                className={SIGN_IN_INPUT}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                ref={passwordRef}
+                aria-invalid={invalidFor(blank.password)}
+                aria-describedby={describedBy(blank.password)}
+                autoComplete="current-password"
+              />
             </div>
             {notice && !error && (
               <p role="alert" className={ALERT}>

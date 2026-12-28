@@ -1,4 +1,5 @@
-// Local test data only: seeds the E2E database. Values are throwaway test values, never production data.
+// Local test data only: seeds the E2E databases (two companies and the control database).
+// Values are throwaway test values, never production data.
 import { createRequire } from "node:module";
 import { env } from "node:process";
 
@@ -7,9 +8,11 @@ const backend = new URL("../../backend/", import.meta.url);
 const { MongoClient, ObjectId, Decimal128 } = require(
   new URL("node_modules/mongodb", backend).pathname,
 );
-const { ensureIndexes } = await import(new URL("dist/indexes.js", backend));
+const { ensureControlIndexes, ensureIndexes } = await import(new URL("dist/indexes.js", backend));
 const { hashPassword } = await import(new URL("dist/services/hash.js", backend));
 const { createStaffModel } = await import(new URL("dist/models/staff.js", backend));
+const { createAdminModel } = await import(new URL("dist/models/admin.js", backend));
+const { createCompanyModel } = await import(new URL("dist/models/company.js", backend));
 
 export const E2E = {
   username: "e2e-staff",
@@ -18,12 +21,42 @@ export const E2E = {
 };
 
 const uri = env.E2E_MONGO_URI ?? "mongodb://127.0.0.1:27018/waxline_e2e";
+// This script drops databases, the company list included, so it refuses anything but a local e2e one.
+if (!/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\/\w+_e2e$/.test(uri)) {
+  throw new Error("E2E_MONGO_URI must be a local database whose name ends in _e2e");
+}
 const client = await MongoClient.connect(uri);
 const db = client.db();
-await db.dropDatabase();
-await ensureIndexes(db);
+const otherDb = client.db(`${db.databaseName}_b`);
+const control = client.db(`${db.databaseName}_control`);
+// The databases of the companies the panel tests created in earlier runs. Real ones are named alike,
+// so the code must be one of those the tests use.
+const created = await control
+  .collection("companies")
+  .find({ dbName: /^waxline_c_[0-9a-f]{24}$/, code: /^(e2e|a11y)-[0-9a-f]{8}$/ })
+  .toArray();
+for (const { dbName } of created) await client.db(dbName).dropDatabase();
+for (const each of [db, otherDb, control]) await each.dropDatabase();
+await Promise.all([ensureIndexes(db), ensureIndexes(otherDb), ensureControlIndexes(control)]);
 
 const now = new Date();
+await createAdminModel(control).create(
+  {
+    username: "e2e-admin",
+    displayName: "E2E Admin",
+    passwordHash: await hashPassword(E2E.password),
+  },
+  now,
+);
+const companies = createCompanyModel(control);
+await companies.insert(
+  { name: "Lavadero Uno", code: "e2e-uno", dbName: db.databaseName, status: "active" },
+  now,
+);
+await companies.insert(
+  { name: "Lavadero Dos", code: "e2e-dos", dbName: otherDb.databaseName, status: "active" },
+  now,
+);
 const staff = createStaffModel(db);
 await staff.createStaff(
   {
@@ -142,6 +175,29 @@ await db.collection("appointments").insertOne({
   start: tomorrow,
   end: tomorrowEnd,
   status: "active",
+  createdBy: "seed",
+  updatedBy: "seed",
+  createdAt: now,
+  updatedAt: now,
+});
+
+// The second company: the same username and password, another person, other data.
+await createStaffModel(otherDb).createStaff(
+  {
+    username: E2E.username,
+    displayName: "E2E Dos",
+    passwordHash: await hashPassword(E2E.password),
+  },
+  now,
+);
+await otherDb.collection("products").insertOne({
+  name: "Cera de Dos",
+  unit: "lata",
+  price: 0,
+  quantity: Decimal128.fromString("3.000"),
+  unitCost: 100,
+  yieldAutos: null,
+  active: true,
   createdBy: "seed",
   updatedBy: "seed",
   createdAt: now,

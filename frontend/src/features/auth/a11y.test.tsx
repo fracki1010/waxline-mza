@@ -25,7 +25,8 @@ const json = (status: number, body?: unknown) =>
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
   });
 const err = (status: number, code: string) => json(status, { error: { code, message: "x" } });
-const ME = () => json(200, { user: { id: "1", displayName: "Ana" } });
+const COMPANY = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const ME = () => json(200, { user: { id: "1", displayName: "Ana" }, company: COMPANY });
 const NO_SESSION = () => err(401, "UNAUTHENTICATED");
 const down = () => {
   throw new TypeError("offline");
@@ -52,6 +53,7 @@ const expectNoViolations = async () => {
 };
 
 beforeEach(() => {
+  localStorage.clear();
   routes = {};
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     const handler = routes[`${init?.method ?? "GET"} ${path}`];
@@ -88,6 +90,9 @@ const signedIn = async (strict = false) => {
   await screen.findByText(messages.welcome("Ana"));
 };
 const submit = () => {
+  fireEvent.change(screen.getByLabelText(messages.companyCodeLabel), {
+    target: { value: "lav-01" },
+  });
   fireEvent.change(screen.getByLabelText(messages.usernameLabel), { target: { value: "ana" } });
   fireEvent.change(screen.getByLabelText(messages.passwordLabel), { target: { value: "pw" } });
   fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
@@ -111,6 +116,13 @@ describe("axe: zero violations in every state", () => {
 
   it("signed-out sign-in form", async () => {
     await signedOut();
+    await expectNoViolations();
+  });
+
+  it("sign-in form with a prefilled company code", async () => {
+    localStorage.setItem("waxline-company-code", "lav-01");
+    await signedOut();
+    expect(screen.getByLabelText(messages.companyCodeLabel)).toHaveValue("lav-01");
     await expectNoViolations();
   });
 
@@ -255,6 +267,7 @@ describe("focus and semantics", () => {
 
   it("wrong password focuses the password input and links both inputs to the alert", async () => {
     await signedOut();
+    const code = screen.getByLabelText(messages.companyCodeLabel);
     const user = screen.getByLabelText(messages.usernameLabel);
     const pass = screen.getByLabelText(messages.passwordLabel);
     expect(pass).not.toHaveAttribute("aria-describedby");
@@ -263,7 +276,7 @@ describe("focus and semantics", () => {
     submit();
     const alert = await screen.findByRole("alert");
     await waitFor(() => expect(document.activeElement).toBe(pass));
-    for (const input of [user, pass]) {
+    for (const input of [code, user, pass]) {
       expect(input).toHaveAttribute("aria-describedby", alert.id);
       expect(input).toHaveAttribute("aria-invalid", "true");
     }
@@ -272,7 +285,7 @@ describe("focus and semantics", () => {
     routes["POST /api/auth/sign-in"] = () => g.promise;
     fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
     await waitFor(() => expect(pass).not.toHaveAttribute("aria-describedby"));
-    for (const input of [user, pass]) {
+    for (const input of [code, user, pass]) {
       expect(input).not.toHaveAttribute("aria-describedby");
       expect(input).not.toHaveAttribute("aria-invalid");
     }
@@ -298,7 +311,11 @@ describe("focus and semantics", () => {
     submit();
     const alert = await screen.findByRole("alert");
     await waitFor(() => expect(document.activeElement).toBe(alert));
-    for (const label of [messages.usernameLabel, messages.passwordLabel]) {
+    for (const label of [
+      messages.companyCodeLabel,
+      messages.usernameLabel,
+      messages.passwordLabel,
+    ]) {
       const input = screen.getByLabelText(label);
       expect(input).toHaveAttribute("aria-describedby", alert.id);
       expect(input).not.toHaveAttribute("aria-invalid");
@@ -306,16 +323,18 @@ describe("focus and semantics", () => {
   });
 
   describe("validationRequired", () => {
-    const run = async (username: string, password: string) => {
+    const run = async (username: string, password: string, companyCode = "lav-01") => {
       await signedOut();
       routes["POST /api/auth/sign-in"] = () => err(400, "VALIDATION");
+      const code = screen.getByLabelText(messages.companyCodeLabel);
       const user = screen.getByLabelText(messages.usernameLabel);
       const pass = screen.getByLabelText(messages.passwordLabel);
+      fireEvent.change(code, { target: { value: companyCode } });
       fireEvent.change(user, { target: { value: username } });
       fireEvent.change(pass, { target: { value: password } });
       fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
       const alert = await screen.findByRole("alert");
-      return { user, pass, alert };
+      return { code, user, pass, alert };
     };
 
     it("both empty: focuses the username and marks both fields", async () => {
@@ -342,6 +361,23 @@ describe("focus and semantics", () => {
       expect(user).toHaveAttribute("aria-invalid", "true");
       expect(pass).not.toHaveAttribute("aria-invalid");
       expect(pass).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("only the company code empty: focuses it and leaves the others unmarked", async () => {
+      const { code, user, pass, alert } = await run("ana", "pw", " ");
+      await waitFor(() => expect(document.activeElement).toBe(code));
+      expect(code).toHaveAttribute("aria-invalid", "true");
+      expect(code).toHaveAttribute("aria-describedby", alert.id);
+      for (const input of [user, pass]) {
+        expect(input).not.toHaveAttribute("aria-invalid");
+        expect(input).not.toHaveAttribute("aria-describedby");
+      }
+    });
+
+    it("everything empty: focuses the company code first and marks all three", async () => {
+      const { code, user, pass } = await run("", "", "");
+      await waitFor(() => expect(document.activeElement).toBe(code));
+      for (const input of [code, user, pass]) expect(input).toHaveAttribute("aria-invalid", "true");
     });
 
     it("no empty field: falls back to focusing the alert", async () => {

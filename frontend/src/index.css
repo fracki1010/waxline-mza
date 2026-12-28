@@ -801,6 +801,14 @@ select:focus-visible {
   font-weight: 700;
 }
 
+/* On a phone the panel's bar and its "Nueva empresa" button cover the bottom: what gets the focus
+   must not end up behind them. */
+@media (width < 48rem) {
+  html:has(.panel-nav) {
+    scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Quick access tiles on Inicio: a 3-column grid of cards; the last tile is the one filled primary action. */
 .quick-grid {
   display: grid;

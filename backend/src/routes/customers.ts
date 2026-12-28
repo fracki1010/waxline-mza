@@ -42,7 +42,7 @@ export function createCustomersRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { customers } = req.app.locals.services;
+    const { customers } = res.locals.services;
     const term = typeof req.query.q === "string" ? req.query.q.trim().slice(0, MAX_SEARCH) : "";
     const found = term.length > 0 ? await customers.search(term) : await customers.list();
     const json = await withVehicles(found, (ids) => customers.vehiclesOf(ids));
@@ -50,7 +50,7 @@ export function createCustomersRouter(): Router {
   });
 
   router.post("/", async (req, res) => {
-    const { customers } = req.app.locals.services;
+    const { customers } = res.locals.services;
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const clientId = parseClientId(raw.clientId);
     if (clientId === null) {
@@ -89,7 +89,7 @@ export function createCustomersRouter(): Router {
   // One customer with what they drive, what they bought and what is booked for their plates.
   // Stats cover the latest sales the list returns, which is capped by the sales model.
   router.get("/:id", async (req, res) => {
-    const { customers, sales, appointments, serviceCatalog } = req.app.locals.services;
+    const { customers, sales, appointments, serviceCatalog } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Customer not found.");
       return;
@@ -148,7 +148,7 @@ export function createCustomersRouter(): Router {
   });
 
   router.post("/:id/vehicles", async (req, res) => {
-    const { customers } = req.app.locals.services;
+    const { customers } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Customer not found.");
       return;
@@ -176,7 +176,7 @@ export function createCustomersRouter(): Router {
       sendError(res, 400, "VALIDATION_ERROR", "Plate and model are required.");
       return;
     }
-    const vehicleTypeId = await req.app.locals.services.vehicleTypes.resolve(
+    const vehicleTypeId = await res.locals.services.vehicleTypes.resolve(
       raw.vehicleTypeId,
       res.locals.staff.id,
       res.locals.now,

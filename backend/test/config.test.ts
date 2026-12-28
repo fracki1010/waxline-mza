@@ -12,7 +12,18 @@ describe("loadConfig", () => {
       mongoUri: "mongodb://127.0.0.1:27017/waxline",
       port: 8080,
       allowedOrigins: ["http://localhost:5173"],
+      controlDbName: "waxline_control",
     });
+  });
+
+  it("takes another control database name and refuses one MongoDB would not accept", () => {
+    expect(loadConfig({ ...ok, CONTROL_DB_NAME: " control_e2e " }).controlDbName).toBe(
+      "control_e2e",
+    );
+    expect(loadConfig({ ...ok, CONTROL_DB_NAME: "" }).controlDbName).toBe("waxline_control");
+    for (const CONTROL_DB_NAME of ["a.b", "a b", "a/b", "admin", "a".repeat(39)]) {
+      expect(() => loadConfig({ ...ok, CONTROL_DB_NAME })).toThrow(/CONTROL_DB_NAME/);
+    }
   });
 
   it("requires MONGODB_URI", () => {

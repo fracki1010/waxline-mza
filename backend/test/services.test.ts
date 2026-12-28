@@ -2,10 +2,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "mongodb";
 import type { Express } from "express";
-import { createApp } from "../src/app.js";
-import { ensureIndexes } from "../src/indexes.js";
-import { createSessions } from "../src/services/sessions.js";
-import { startTestDb } from "./helpers.js";
+import { signedInApp } from "./helpers.js";
 
 const ORIGIN = "https://app.example";
 const T0 = new Date("2026-03-02T12:00:00Z");
@@ -40,14 +37,7 @@ function appointment(serviceId: string, start: number) {
 }
 
 beforeAll(async () => {
-  ({ db, stop } = await startTestDb());
-  await ensureIndexes(db);
-  const { insertedId } = await db
-    .collection("staff")
-    .insertOne({ username: "ana", displayName: "Ana", passwordHash: "x", createdAt: T0 });
-  employee = insertedId.toHexString();
-  cookie = `__session=${(await createSessions(db).create(employee, T0)).id}`;
-  app = createApp({ db, now: () => T0, allowedOrigins: [ORIGIN] });
+  ({ db, stop, app, cookie, staffId: employee } = await signedInApp({ now: T0, origin: ORIGIN }));
 });
 
 afterAll(async () => {
@@ -141,7 +131,7 @@ describe("staff list", () => {
   it("lists staff names without credentials, for the employee picker", async () => {
     const res = await withSession(request(app).get("/api/staff"));
     expect(res.status).toBe(200);
-    expect(res.body.staff).toEqual([{ id: employee, displayName: "Ana" }]);
+    expect(res.body.staff).toEqual([{ id: employee, displayName: "Ana", active: true }]);
     expect(JSON.stringify(res.body)).not.toContain("passwordHash");
   });
 });

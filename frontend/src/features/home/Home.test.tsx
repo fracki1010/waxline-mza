@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setCompanyId } from "../../shared/currentCompany";
 import { createQueryClient } from "../../shared/queryClient";
 import { Home } from "./Home";
 
@@ -12,10 +13,19 @@ vi.mock("idb-keyval", () => ({
   set: async (key: string, value: unknown) => {
     memory.set(key, value);
   },
+  update: async (key: string, updater: (old: unknown) => unknown) => {
+    memory.set(key, updater(memory.get(key)));
+  },
 }));
 
 const { outbox } = await import("../../shared/outbox");
-const base = { method: "POST" as const, path: "/api/customers", label: "Cliente" };
+const company = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const base = {
+  companyId: company.id,
+  method: "POST" as const,
+  path: "/api/customers",
+  label: "Cliente",
+};
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -44,7 +54,8 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string) => {
-      if (path === "/api/auth/me") return json({ id: "u1", displayName: "Franco" });
+      if (path === "/api/auth/me")
+        return json({ user: { id: "u1", displayName: "Franco" }, company });
       if (path.startsWith("/api/appointments?")) {
         return json({
           appointments: [
@@ -60,6 +71,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setCompanyId(null);
   vi.unstubAllGlobals();
 });
 
@@ -83,6 +95,11 @@ describe("Home", () => {
       </QueryClientProvider>,
     );
     expect(tile()).not.toHaveClass("queue-waiting", "queue-refused");
+
+    // Another company's change on the same device is never counted.
+    await act(async () => {
+      await outbox.enqueue({ ...base, companyId: "c2", clientId: "z", body: {} });
+    });
 
     await act(async () => {
       await outbox.enqueue({ ...base, clientId: "a", body: {} });

@@ -5,13 +5,13 @@ import { Collection, ObjectId, type Db } from "mongodb";
 import type { Express } from "express";
 import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/middleware/errors.js";
-import { ensureIndexes } from "../src/indexes.js";
+import { ensureControlIndexes, ensureIndexes } from "../src/indexes.js";
 import { createStaffModel } from "../src/models/staff.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../src/services/hash.js";
 import { createLockout } from "../src/services/lockout.js";
 import { normalizePassword } from "../src/services/password-input.js";
 import { createSessions } from "../src/services/sessions.js";
-import { startTestDb } from "./helpers.js";
+import { registerCompany, startTestDb } from "./helpers.js";
 
 // Real hashing everywhere, but verifyPassword is a spy so tests can count calls and hold them open.
 vi.mock("../src/services/hash.js", async (importOriginal) => {
@@ -28,6 +28,7 @@ const MIN = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 const ORIGIN = "https://app.example";
+const CODE = "lav-01";
 const PASSWORD = "correct horse battery";
 const SECRET = "SECRET-LEAK-MARKER $argon2id$v=19";
 const SESSION_RE =
@@ -35,6 +36,8 @@ const SESSION_RE =
 const CLEARED = "__session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0";
 
 let db: Db;
+let control: Db;
+let companyId: string;
 let stop: () => Promise<void>;
 let current: Date;
 let nowCalls: number;
@@ -43,18 +46,20 @@ let mariaId: string;
 let mariaHash: string;
 let nfcHash: string;
 
-const sessions = () => createSessions(db);
+const sessions = () => createSessions(control);
+const attemptKey = (username: string) => JSON.stringify([CODE, username]);
 const at = (ms: number) => new Date(T0.getTime() + ms);
 const setCookies = (res: Response): string[] =>
   (res.headers["set-cookie"] as unknown as string[]) ?? [];
 const idFrom = (res: Response) => SESSION_RE.exec(setCookies(res)[0] ?? "")?.[1];
-const newSession = async (when = T0) => (await sessions().create(mariaId, when)).id;
+const newSession = async (when = T0) =>
+  (await sessions().create({ companyId, staffId: mariaId, authVersion: 0 }, when)).id;
 const me = (cookie?: string) => {
   const r = request(app).get("/api/auth/me");
   return cookie === undefined ? r : r.set("Cookie", cookie);
 };
 const signIn = (username: unknown, password: unknown, a: Express = app) =>
-  request(a).post("/api/auth/sign-in").send({ username, password });
+  request(a).post("/api/auth/sign-in").send({ companyCode: CODE, username, password });
 
 function expectError(res: Response, status: number, code: string) {
   expect(res.status).toBe(status);
@@ -67,7 +72,7 @@ function expectError(res: Response, status: number, code: string) {
 
 function makeApp(overrides: Partial<Parameters<typeof createApp>[0]> = {}): Express {
   return createApp({
-    db,
+    control,
     now: () => {
       nowCalls++;
       return current;
@@ -93,8 +98,9 @@ function makeApp(overrides: Partial<Parameters<typeof createApp>[0]> = {}): Expr
 }
 
 beforeAll(async () => {
-  ({ db, stop } = await startTestDb());
+  ({ db, control, stop } = await startTestDb());
   await ensureIndexes(db);
+  companyId = (await registerCompany(control, db, { code: CODE, name: "Lavadero Uno" })).id;
   mariaHash = await hashPassword(normalizePassword(PASSWORD)!);
   nfcHash = await hashPassword(normalizePassword("paéss-wörd-long")!);
 });
@@ -102,8 +108,9 @@ afterAll(async () => {
   await stop();
 });
 beforeEach(async () => {
-  for (const name of ["staff", "sessions", "signInAttempts"]) {
-    await db.collection(name).deleteMany({});
+  await db.collection("staff").deleteMany({});
+  for (const name of ["staffSessions", "staffAttempts"]) {
+    await control.collection(name).deleteMany({});
   }
   mariaId = (
     await createStaffModel(db).createStaff(
@@ -134,17 +141,23 @@ describe("sign-in (AC1)", () => {
   it("returns the member's name and sets the exact session cookie", async () => {
     const res = await signIn("maria", PASSWORD);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ user: { id: mariaId, displayName: "Maria Gomez" } });
+    expect(res.body).toEqual({
+      user: { id: mariaId, displayName: "Maria Gomez" },
+      company: { id: companyId, name: "Lavadero Uno", code: CODE },
+    });
     expect(setCookies(res)).toHaveLength(1);
     expect(setCookies(res)[0]).toMatch(SESSION_RE);
     expect(JSON.stringify(res.body)).not.toMatch(/argon2|passwordHash/);
     expect(res.headers["cache-control"]).toBe("no-store");
-    expect(await db.collection("sessions").countDocuments()).toBe(1);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(1);
     // the cookie it handed out works
     const id = idFrom(res)!;
     const who = await me(`__session=${id}`);
     expect(who.status).toBe(200);
-    expect(who.body).toEqual({ user: { id: mariaId, displayName: "Maria Gomez" } });
+    expect(who.body).toEqual({
+      user: { id: mariaId, displayName: "Maria Gomez" },
+      company: { id: companyId, name: "Lavadero Uno", code: CODE },
+    });
   });
 
   it("trims and case-folds the username", async () => {
@@ -187,7 +200,7 @@ describe("wrong password and unknown user (AC2, AC3)", () => {
     expect(verifySpy).toHaveBeenCalledTimes(1);
     expect(verifySpy.mock.calls[0]?.[1]).toBe(mariaHash);
     expect(wrong.headers["cache-control"]).toBe("no-store");
-    expect(await db.collection("sessions").countDocuments()).toBe(0);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(0);
   });
 
   it("AC3: an unknown username gets the same status, message and body shape, and pays one dummy verification", async () => {
@@ -201,17 +214,23 @@ describe("wrong password and unknown user (AC2, AC3)", () => {
     expect(setCookies(unknown)).toHaveLength(0);
     expect(verifySpy).toHaveBeenCalledTimes(2);
     expect(verifySpy.mock.calls[0]?.[1]).toBe(DUMMY_HASH);
-    expect(await db.collection("sessions").countDocuments()).toBe(0);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(0);
   });
 
   it("counts an unknown name's attempt too", async () => {
     await signIn("ghost", "x");
-    expect(await db.collection("signInAttempts").countDocuments({ _id: "ghost" as never })).toBe(1);
+    expect(
+      await control
+        .collection("staffAttempts")
+        .countDocuments({ _id: attemptKey("ghost") as never }),
+    ).toBe(1);
   });
 
   it("counts each failed attempt exactly once", async () => {
     await signIn("maria", "wrong");
-    const doc = await db.collection("signInAttempts").findOne({ _id: "maria" as never });
+    const doc = await control
+      .collection("staffAttempts")
+      .findOne({ _id: attemptKey("maria") as never });
     expect(doc?.count).toBe(1);
   });
 });
@@ -222,20 +241,26 @@ describe("input validation", () => {
     ["no body", undefined],
     ["array body", []],
     ["empty object", {}],
-    ["missing password", { username: "maria" }],
-    ["missing username", { password: "x" }],
-    ["numeric username", { username: 5, password: "x" }],
-    ["array username", { username: ["maria"], password: "x" }],
-    ["operator username", { username: { $ne: null }, password: "x" }],
-    ["operator password", { username: "maria", password: { $ne: null } }],
-    ["numeric password", { username: "maria", password: 5 }],
-    ["empty username", { username: "", password: "x" }],
-    ["blank username", { username: "   ", password: "x" }],
-    ["65 char username", { username: long, password: "x" }],
-    ["1025 char password", { username: "maria", password: "a".repeat(1025) }],
-    ["lone surrogate password", { username: "maria", password: "ab\ud800" }],
-    ["empty password", { username: "maria", password: "" }],
-    ["lone surrogate username", { username: "ab\udc00", password: "x" }],
+    ["missing password", { companyCode: CODE, username: "maria" }],
+    ["missing username", { companyCode: CODE, password: "x" }],
+    ["numeric username", { companyCode: CODE, username: 5, password: "x" }],
+    ["array username", { companyCode: CODE, username: ["maria"], password: "x" }],
+    ["operator username", { companyCode: CODE, username: { $ne: null }, password: "x" }],
+    ["operator password", { companyCode: CODE, username: "maria", password: { $ne: null } }],
+    ["numeric password", { companyCode: CODE, username: "maria", password: 5 }],
+    ["empty username", { companyCode: CODE, username: "", password: "x" }],
+    ["blank username", { companyCode: CODE, username: "   ", password: "x" }],
+    ["65 char username", { companyCode: CODE, username: long, password: "x" }],
+    ["1025 char password", { companyCode: CODE, username: "maria", password: "a".repeat(1025) }],
+    ["lone surrogate password", { companyCode: CODE, username: "maria", password: "ab\ud800" }],
+    ["empty password", { companyCode: CODE, username: "maria", password: "" }],
+    ["lone surrogate username", { companyCode: CODE, username: "ab\udc00", password: "x" }],
+    ["missing company code", { username: "maria", password: "x" }],
+    ["blank company code", { companyCode: "   ", username: "maria", password: "x" }],
+    ["empty company code", { companyCode: "", username: "maria", password: "x" }],
+    ["numeric company code", { companyCode: 5, username: "maria", password: "x" }],
+    ["operator company code", { companyCode: { $ne: null }, username: "maria", password: "x" }],
+    ["array company code", { companyCode: [CODE], username: "maria", password: "x" }],
   ];
 
   it.each(bad)("rejects %s with 400 before touching the database", async (_name, body) => {
@@ -280,8 +305,16 @@ describe("generic error handling", () => {
   });
 
   it("answers a body over 10 kB with 413 and accepts one just under", async () => {
-    const over = JSON.stringify({ username: "maria", password: "a".repeat(10_300) });
-    const under = JSON.stringify({ username: "maria", password: "a".repeat(10_000) });
+    const over = JSON.stringify({
+      companyCode: CODE,
+      username: "maria",
+      password: "a".repeat(10_300),
+    });
+    const under = JSON.stringify({
+      companyCode: CODE,
+      username: "maria",
+      password: "a".repeat(10_000),
+    });
     const json = (body: string) =>
       request(app).post("/api/auth/sign-in").set("Content-Type", "application/json").send(body);
     expectError(await json(over), 413, "PAYLOAD_TOO_LARGE");
@@ -312,7 +345,7 @@ describe("generic error handling", () => {
   it("answers a failing database with a generic 500", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = new Proxy({}, { get: () => () => Promise.reject(new Error(SECRET)) });
-    const brokenApp = makeApp({ db: { collection: () => broken } as never });
+    const brokenApp = makeApp({ control: { collection: () => broken } as never });
     const res = await signIn("maria", PASSWORD, brokenApp);
     expectError(res, 500, "INTERNAL_ERROR");
     expect(res.text).not.toMatch(/SECRET|argon2/);
@@ -354,13 +387,20 @@ describe("requireStaff (AC4)", () => {
     const res = await me(`__session=${id}`);
     expectError(res, 401, "UNAUTHENTICATED");
     expect(setCookies(res)).toEqual([CLEARED]);
-    expect(await db.collection("sessions").countDocuments()).toBe(1);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(1);
   });
 
   it("refuses a session whose staff id is not a valid object id", async () => {
-    const id = (await sessions().create("not-an-object-id", T0)).id;
+    const id = (
+      await sessions().create({ companyId, staffId: "not-an-object-id", authVersion: 0 }, T0)
+    ).id;
     expectError(await me(`__session=${id}`), 401, "UNAUTHENTICATED");
-    const other = (await sessions().create(new ObjectId().toHexString(), T0)).id;
+    const other = (
+      await sessions().create(
+        { companyId, staffId: new ObjectId().toHexString(), authVersion: 0 },
+        T0,
+      )
+    ).id;
     expectError(await me(`__session=${other}`), 401, "UNAUTHENTICATED");
   });
 
@@ -417,7 +457,7 @@ describe("session lifetime and cookie refresh (AC5, AC8)", () => {
     const res = await me(`__session=${b}`);
     expectError(res, 401, "UNAUTHENTICATED");
     expect(setCookies(res)).toEqual([CLEARED]);
-    expect(await db.collection("sessions").countDocuments()).toBe(2);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(2);
   });
 
   it("slides: use at day 13 keeps the session alive at day 26", async () => {
@@ -465,7 +505,7 @@ describe("sign-out (AC6)", () => {
     expect(out.headers["cache-control"]).toBe("no-store");
     expectError(await me(`__session=${phone}`), 401, "UNAUTHENTICATED");
     expect((await me(`__session=${laptop}`)).status).toBe(200);
-    expect(await db.collection("sessions").countDocuments()).toBe(1);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(1);
   });
 
   it("is idempotent and works without a cookie", async () => {
@@ -492,7 +532,7 @@ describe("lockout (AC7)", () => {
     expect(setCookies(locked)).toHaveLength(0);
     expect(locked.headers["cache-control"]).toBe("no-store");
     expect(verifySpy).toHaveBeenCalledTimes(5);
-    expect(await db.collection("sessions").countDocuments()).toBe(0);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(0);
 
     current = at(15 * MIN - 1);
     expectError(await signIn("maria", PASSWORD), 429, "LOCKED");
@@ -584,7 +624,7 @@ describe("origin check", () => {
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Origin", "https://evil.example")
-      .send({ username: "maria", password: PASSWORD });
+      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
     expectError(res, 403, "FORBIDDEN_ORIGIN");
     expect(verifySpy).not.toHaveBeenCalled();
     const out = await request(app)
@@ -614,6 +654,43 @@ describe("origin check", () => {
   });
 });
 
+describe("a disabled account", () => {
+  it("is refused exactly like a wrong password, with no session", async () => {
+    await createStaffModel(db).disable(mariaId, T0);
+    try {
+      const refused = await signIn("maria", PASSWORD);
+      expectError(refused, 401, "INVALID_CREDENTIALS");
+      expect(refused.headers["set-cookie"]).toBeUndefined();
+      expect(refused.body).toEqual((await signIn("ghost", PASSWORD)).body);
+      expect(verifySpy).toHaveBeenCalledTimes(2);
+    } finally {
+      await createStaffModel(db).enable(mariaId);
+    }
+  });
+
+  it("stays in the staff list by name, marked as not active until enabled again", async () => {
+    const staff = createStaffModel(db);
+    const { id: brunoId } = await staff.createStaff(
+      { username: "bruno", displayName: "Bruno Paz", passwordHash: mariaHash },
+      T0,
+    );
+    const cookie = `__session=${await newSession()}`;
+    const list = async () => (await request(app).get("/api/staff").set("Cookie", cookie)).body;
+    const expected = (brunoActive: boolean) => ({
+      staff: [
+        { id: brunoId, displayName: "Bruno Paz", active: brunoActive },
+        { id: mariaId, displayName: "Maria Gomez", active: true },
+      ],
+    });
+
+    expect(await list()).toEqual(expected(true));
+    await staff.disable(brunoId, T0);
+    expect(await list()).toEqual(expected(false));
+    await staff.enable(brunoId);
+    expect(await list()).toEqual(expected(true));
+  });
+});
+
 describe("in-flight verification cap", () => {
   it("answers the fifth concurrent sign-in with 429 and frees the slots afterwards", async () => {
     let release!: () => void;
@@ -630,7 +707,11 @@ describe("in-flight verification cap", () => {
 
     // the cap is checked before the lock now, and a refused request reserves nothing
     expectError(await signIn("ghost", "x"), 429, "TOO_MANY_REQUESTS");
-    expect(await db.collection("signInAttempts").countDocuments({ _id: "ghost" as never })).toBe(0);
+    expect(
+      await control
+        .collection("staffAttempts")
+        .countDocuments({ _id: attemptKey("ghost") as never }),
+    ).toBe(0);
 
     release();
     const all = await Promise.all(pending);
@@ -643,8 +724,8 @@ describe("in-flight verification cap", () => {
   });
 
   it("releases the slot of a locked-out request", async () => {
-    const lockout = createLockout(db);
-    for (let i = 0; i < 6; i++) await lockout.reserve("ghost", T0);
+    const lockout = createLockout(control);
+    for (let i = 0; i < 6; i++) await lockout.reserve(attemptKey("ghost"), T0);
     for (let i = 0; i < 6; i++) expectError(await signIn("ghost", "x"), 429, "LOCKED");
     expect((await signIn("maria", PASSWORD)).status).toBe(200);
   });
@@ -680,20 +761,33 @@ describe("in-flight verification cap", () => {
       expectError(await signIn("maria", PASSWORD), 500, "INTERNAL_ERROR");
     }
     verifySpy.mockImplementation(actualVerify);
-    await createLockout(db).clear("maria");
+    await createLockout(control).clear(attemptKey("maria"));
     expect((await signIn("maria", PASSWORD)).status).toBe(200);
   });
 });
 
 describe("ensureIndexes", () => {
-  it("creates the staff, session and lockout indexes, and is idempotent", async () => {
+  it("creates the company staff index and no session or lockout index, idempotently", async () => {
     const { db: fresh, stop: stopFresh } = await startTestDb();
     try {
       await ensureIndexes(fresh);
       await ensureIndexes(fresh);
       const staff = await fresh.collection("staff").indexes();
       expect(staff.some((i) => i.key.username === 1 && i.unique === true)).toBe(true);
-      for (const name of ["sessions", "signInAttempts"]) {
+      const names = (await fresh.listCollections().toArray()).map((c) => c.name);
+      expect(names).not.toContain("staffSessions");
+      expect(names).not.toContain("staffAttempts");
+    } finally {
+      await stopFresh();
+    }
+  });
+
+  it("creates the session and lockout indexes in the control database, idempotently", async () => {
+    const { control: fresh, stop: stopFresh } = await startTestDb();
+    try {
+      await ensureControlIndexes(fresh);
+      await ensureControlIndexes(fresh);
+      for (const name of ["staffSessions", "staffAttempts", "adminSessions", "adminAttempts"]) {
         const idx = await fresh.collection(name).indexes();
         expect(idx.some((i) => i.key.expireAt === 1 && i.expireAfterSeconds === 0)).toBe(true);
       }
@@ -801,15 +895,15 @@ describe("sign-in on a shared device", () => {
       { username: "ines", displayName: "Ines", passwordHash: nfcHash },
       T0,
     );
-    const old = (await sessions().create(staffA.id, T0)).id;
+    const old = (await sessions().create({ companyId, staffId: staffA.id, authVersion: 0 }, T0)).id;
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ username: "maria", password: PASSWORD });
+      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
     expect(res.status).toBe(200);
     expectError(await me(`__session=${old}`), 401, "UNAUTHENTICATED");
     expect((await me(`__session=${idFrom(res)}`)).status).toBe(200);
-    expect(await db.collection("sessions").countDocuments()).toBe(1);
+    expect(await control.collection("staffSessions").countDocuments()).toBe(1);
   });
 
   it("keeps the carried session when the sign-in fails or is refused", async () => {
@@ -817,12 +911,12 @@ describe("sign-in on a shared device", () => {
     const bad = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ username: "maria", password: "wrong" });
+      .send({ companyCode: CODE, username: "maria", password: "wrong" });
     expectError(bad, 401, "INVALID_CREDENTIALS");
     const invalid = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ username: "maria" });
+      .send({ companyCode: CODE, username: "maria" });
     expectError(invalid, 400, "VALIDATION_ERROR");
     expect((await me(`__session=${old}`)).status).toBe(200);
   });
@@ -832,7 +926,7 @@ describe("sign-in on a shared device", () => {
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", "__session=junk")
-      .send({ username: "maria", password: PASSWORD });
+      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
     expect(res.status).toBe(200);
     expect(deletes.mock.calls.filter((c) => JSON.stringify(c[0]).includes("junk"))).toHaveLength(0);
   });

@@ -1,11 +1,40 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createQueryClient } from "../../shared/queryClient";
-import { DayView } from "./DayView";
-import { todayLocal } from "./slots";
+const memory = new Map<string, unknown>();
+
+vi.mock("idb-keyval", () => ({
+  createStore: () => ({}),
+  get: async (key: string) => memory.get(key),
+  set: async (key: string, value: unknown) => {
+    memory.set(key, value);
+  },
+  update: async (key: string, updater: (old: unknown) => unknown) => {
+    memory.set(key, updater(memory.get(key)));
+  },
+}));
+
+const { setCompanyId } = await import("../../shared/currentCompany");
+const { outbox } = await import("../../shared/outbox");
+const { createQueryClient } = await import("../../shared/queryClient");
+const { DayView } = await import("./DayView");
+const { todayLocal } = await import("./slots");
 
 const today = todayLocal();
+const queuedFor = (companyId: string, customerName: string) => ({
+  clientId: `q-${companyId}`,
+  companyId,
+  method: "POST" as const,
+  path: "/api/appointments",
+  label: "Cita",
+  body: {
+    customerName,
+    plate: "ZZ999ZZ",
+    model: "Fiat",
+    start: new Date(`${today}T12:00`).toISOString(),
+    end: new Date(`${today}T13:00`).toISOString(),
+  },
+});
 const appointment = {
   id: "a1",
   customerName: "Juan Pérez",
@@ -19,6 +48,8 @@ const appointment = {
   end: new Date(`${today}T11:00`).toISOString(),
   status: "active",
 };
+
+let staffList: { id: string; displayName: string; active?: boolean }[];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -37,11 +68,14 @@ function renderDayView() {
 }
 
 beforeEach(() => {
+  memory.clear();
+  setCompanyId("c1");
+  staffList = [{ id: "e1", displayName: "Ana", active: true }];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string, init?: RequestInit) => {
       if (path.startsWith("/api/appointments?")) return json({ appointments: [appointment] });
-      if (path === "/api/staff") return json({ staff: [{ id: "e1", displayName: "Ana" }] });
+      if (path === "/api/staff") return json({ staff: staffList });
       if (path === "/api/services") {
         return json({ services: [{ id: "s1", name: "Lavado completo", active: true }] });
       }
@@ -54,6 +88,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setCompanyId(null);
   vi.unstubAllGlobals();
 });
 
@@ -63,6 +98,15 @@ describe("DayView", () => {
     const item = await screen.findByText("Lavado completo", { exact: false });
     expect(item.closest("li")).toHaveTextContent("Ana");
     expect(item.closest("li")).toHaveTextContent("AB123CD");
+  });
+
+  it("shows the queued appointments of the signed-in company and none of another", async () => {
+    await outbox.enqueue(queuedFor("c1", "María Propia"));
+    await outbox.enqueue(queuedFor("c2", "Otro Ajeno"));
+    renderDayView();
+    expect(await screen.findByText(/María Propia/)).toBeInTheDocument();
+    await screen.findByText("Lavado completo", { exact: false });
+    expect(screen.queryByText(/Otro Ajeno/)).not.toBeInTheDocument();
   });
 
   it("shows the overlap refusal in Spanish when saving a clashing appointment", async () => {
@@ -91,6 +135,54 @@ describe("DayView", () => {
         "Ese empleado ya tiene una cita en ese horario.",
       ),
     );
+  });
+
+  describe("with a disabled person", () => {
+    beforeEach(() => {
+      staffList = [
+        { id: "e1", displayName: "Ana", active: false },
+        { id: "e2", displayName: "Bruno", active: true },
+        { id: "e3", displayName: "Carla", active: false },
+      ];
+    });
+
+    const offered = async (name: string) => {
+      const form = screen.getByRole("form", { name });
+      await within(form).findByRole("option", { name: "Bruno" });
+      const select = within(form).getByLabelText<HTMLSelectElement>("Empleado");
+      return { select, names: [...select.options].map((option) => option.text) };
+    };
+
+    it("offers only active people for a new appointment", async () => {
+      renderDayView();
+      fireEvent.click(await screen.findByRole("button", { name: "Nueva cita" }));
+      expect((await offered("Nueva cita")).names).toEqual(["—", "Bruno"]);
+    });
+
+    it("keeps their name on the old appointment, in the agenda and in the order", async () => {
+      renderDayView();
+      const row = (await screen.findByText(/Lavado completo · Ana · Juan Pérez/)).closest("li");
+      fireEvent.click(within(row!).getByRole("button", { name: /Ver orden/ }));
+      expect(screen.getByText("Ana")).toBeInTheDocument();
+    });
+
+    it("keeps them chosen when editing that appointment, and offers no other disabled person", async () => {
+      renderDayView();
+      fireEvent.click(await screen.findByRole("button", { name: /Editar.*Juan Pérez/ }));
+      const { select, names } = await offered("Editar");
+      expect(names).toEqual(["—", "Ana", "Bruno"]);
+      expect(select).toHaveValue("e1");
+      // Changing away and back stays possible until the form is saved.
+      fireEvent.change(select, { target: { value: "e2" } });
+      expect((await offered("Editar")).names).toEqual(["—", "Ana", "Bruno"]);
+    });
+  });
+
+  it("offers a person whose list entry does not say whether they are active", async () => {
+    staffList = [{ id: "e1", displayName: "Ana" }];
+    renderDayView();
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva cita" }));
+    expect(await screen.findByRole("option", { name: "Ana" })).toBeInTheDocument();
   });
 
   describe("cancelling an appointment", () => {

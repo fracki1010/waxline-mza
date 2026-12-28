@@ -38,14 +38,14 @@ export function createVehicleTypesRouter(): Router {
   const router = Router();
 
   router.get("/", async (_req, res) => {
-    const { vehicleTypes } = res.app.locals.services;
+    const { vehicleTypes } = res.locals.services;
     await vehicleTypes.ensureDefault(res.locals.staff.id, res.locals.now);
     const docs = await vehicleTypes.list();
     res.json({ vehicleTypes: docs.map(toJson) });
   });
 
   router.post("/", async (req, res) => {
-    const { vehicleTypes } = req.app.locals.services;
+    const { vehicleTypes } = res.locals.services;
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const name = parseText(raw.name, MAX_NAME);
     if (name === null) {
@@ -62,7 +62,7 @@ export function createVehicleTypesRouter(): Router {
   });
 
   router.patch("/:id", async (req, res) => {
-    const { vehicleTypes } = req.app.locals.services;
+    const { vehicleTypes } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Vehicle type not found.");
       return;

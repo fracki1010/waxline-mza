@@ -1,11 +1,20 @@
-import { apiFetch, NetworkError, SessionLostError } from "./api";
+import {
+  apiFetch,
+  CompanyMismatchError,
+  CompanySuspendedError,
+  NetworkError,
+  SessionLostError,
+} from "./api";
+import { getCompanyId, subscribeCompany } from "./currentCompany";
 import { refusalOf } from "./apiRefusal";
 import { outbox, type OutboxEntry } from "./outbox";
 import { finishSignOut, isSignOutPending } from "./pendingSignOut";
 import { markSynced } from "./syncStatus";
 
-export type FlushResult = "done" | "offline" | "session-lost";
-type EntryResult = "sent" | "refused" | "offline" | "session-lost";
+// "blocked": nothing more can be sent now and retrying will not help (no company, company changed).
+// "recheck": the same, and the session must be read again (company mismatch or suspension).
+export type FlushResult = "done" | "offline" | "session-lost" | "blocked" | "recheck";
+type EntryResult = Exclude<FlushResult, "done"> | "sent" | "refused";
 
 export const BACKOFF_BASE_MS = 2_000;
 export const BACKOFF_CAP_MS = 60_000;
@@ -15,6 +24,8 @@ export const POLL_MS = 60_000;
 export function backoffDelay(attempt: number): number {
   return Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
 }
+
+const running = new Map<string, Promise<FlushResult>>();
 
 // Whoever signed out must not have work sent with their old session: the queue waits for a sign-in.
 async function endOldSession(): Promise<FlushResult> {
@@ -26,22 +37,26 @@ async function endOldSession(): Promise<FlushResult> {
   }
 }
 
-let running: Promise<FlushResult> | null = null;
-
-// Overlapping triggers (online event, focus, timer) share one run, so each entry is sent once.
+// Overlapping triggers (online event, focus, timer) share one run per company, so each entry is sent once.
 export function flushOutbox(): Promise<FlushResult> {
-  running ??= run().finally(() => {
-    running = null;
-  });
-  return running;
+  const companyId = getCompanyId();
+  if (companyId === null) return Promise.resolve("blocked");
+  let current = running.get(companyId);
+  if (!current) {
+    current = run(companyId).finally(() => running.delete(companyId));
+    running.set(companyId, current);
+  }
+  return current;
 }
 
-async function run(): Promise<FlushResult> {
-  for (const entry of await outbox.list()) {
+async function run(companyId: string): Promise<FlushResult> {
+  for (const entry of await outbox.list(companyId)) {
     if (entry.status !== "pending") continue;
     if (isSignOutPending()) return "session-lost";
+    // Whoever signed in meanwhile must not trigger sending for the previous company.
+    if (getCompanyId() !== companyId) return "blocked";
     const result = await sendOne(entry);
-    if (result === "offline" || result === "session-lost") return result;
+    if (result !== "sent" && result !== "refused") return result;
   }
   return "done";
 }
@@ -52,8 +67,12 @@ async function sendOne(entry: OutboxEntry): Promise<EntryResult> {
     res = await apiFetch(entry.path, {
       method: entry.method,
       body: JSON.stringify(entry.body),
+      headers: { "X-Company-Id": entry.companyId },
     });
   } catch (error) {
+    if (error instanceof CompanyMismatchError || error instanceof CompanySuspendedError) {
+      return "recheck";
+    }
     if (error instanceof SessionLostError) return "session-lost";
     if (error instanceof NetworkError) return "offline";
     throw error;
@@ -71,7 +90,10 @@ async function sendOne(entry: OutboxEntry): Promise<EntryResult> {
 
 // Retries with backoff while the network is down, and resyncs on reconnect, focus and a slow timer.
 // Returns the cleanup function.
-export function startSyncWorker(onSynced: () => void = () => {}): () => void {
+export function startSyncWorker(
+  onSynced: () => void = () => {},
+  onRecheck: () => void = () => {},
+): () => void {
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -82,6 +104,10 @@ export function startSyncWorker(onSynced: () => void = () => {}): () => void {
       attempt = 0;
       markSynced();
       onSynced();
+      return;
+    }
+    if (result === "recheck") {
+      onRecheck();
       return;
     }
     if (result === "offline") {
@@ -97,6 +123,7 @@ export function startSyncWorker(onSynced: () => void = () => {}): () => void {
     if (document.visibilityState === "visible") void sync();
   };
 
+  const unsubscribeCompany = subscribeCompany(onReconnect);
   window.addEventListener("online", onReconnect);
   document.addEventListener("visibilitychange", onVisible);
   const poll = setInterval(() => void sync(), POLL_MS);
@@ -105,6 +132,7 @@ export function startSyncWorker(onSynced: () => void = () => {}): () => void {
   return () => {
     clearTimeout(timer);
     clearInterval(poll);
+    unsubscribeCompany();
     window.removeEventListener("online", onReconnect);
     document.removeEventListener("visibilitychange", onVisible);
   };

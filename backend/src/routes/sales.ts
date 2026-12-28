@@ -70,7 +70,7 @@ export function createSalesRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { sales } = req.app.locals.services;
+    const { sales } = res.locals.services;
     const from = typeof req.query.from === "string" ? new Date(req.query.from) : null;
     const to = typeof req.query.to === "string" ? new Date(req.query.to) : null;
     if (!from || !to || Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) {
@@ -82,7 +82,7 @@ export function createSalesRouter(): Router {
   });
 
   router.post("/", async (req, res) => {
-    const services = req.app.locals.services;
+    const services = res.locals.services;
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const customerId = parseId(raw.customerId);
     const vehicleId = parseId(raw.vehicleId);
@@ -262,7 +262,7 @@ export function createSalesRouter(): Router {
   });
 
   router.post("/:id/cancel", async (req: Request, res) => {
-    const services = req.app.locals.services;
+    const services = res.locals.services;
     const id = parseId(req.params.id);
     if (id === null) {
       sendError(res, 404, "NOT_FOUND", "Sale not found.");

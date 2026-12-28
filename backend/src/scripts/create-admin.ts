@@ -1,9 +1,8 @@
 import type { Db } from "mongodb";
-import { DuplicateUsernameError, createStaffModel, ensureStaffIndexes } from "../models/staff.js";
+import { createAdminModel, ensureAdminIndexes } from "../models/admin.js";
+import { DuplicateUsernameError } from "../models/staff.js";
 import { hashPassword } from "../services/hash.js";
-import { normalizePassword } from "../services/password-input.js";
-
-export const MIN_PASSWORD_LENGTH = 10;
+import { MIN_PASSWORD_LENGTH, normalizeNewPassword } from "../services/password-input.js";
 
 export class InvalidPasswordError extends Error {
   constructor() {
@@ -12,19 +11,18 @@ export class InvalidPasswordError extends Error {
   }
 }
 
-export async function createFirstStaff(input: {
-  db: Db;
+export async function createAdmin(input: {
+  control: Db;
   username: string;
   displayName: string;
   password: string;
   now: Date;
 }): Promise<{ id: string }> {
-  // Normalise first and measure after, so the stored hash matches what sign-in will compute.
-  const password = normalizePassword(input.password);
-  if (password === null || password.length < MIN_PASSWORD_LENGTH) throw new InvalidPasswordError();
-  await ensureStaffIndexes(input.db);
+  const password = normalizeNewPassword(input.password);
+  if (password === null) throw new InvalidPasswordError();
+  await ensureAdminIndexes(input.control);
   const passwordHash = await hashPassword(password);
-  return createStaffModel(input.db).createStaff(
+  return createAdminModel(input.control).create(
     { username: input.username, displayName: input.displayName, passwordHash },
     input.now,
   );
@@ -47,5 +45,5 @@ export function describeFailure(error: unknown): string {
   ) {
     return error.message;
   }
-  return "Could not create the account";
+  return "Could not confirm the account was created. It is safe to run it again";
 }

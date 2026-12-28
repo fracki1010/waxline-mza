@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NetworkError, SessionLostError, apiFetch } from "./api";
+import {
+  CompanyMismatchError,
+  CompanySuspendedError,
+  NetworkError,
+  SessionLostError,
+  apiFetch,
+} from "./api";
+import { setCompanyId } from "./currentCompany";
 import { messages } from "./messages";
 
 const mockFetch = (impl: () => Promise<Response>) => {
@@ -8,6 +15,7 @@ const mockFetch = (impl: () => Promise<Response>) => {
   return f;
 };
 afterEach(() => {
+  setCompanyId(null);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -76,6 +84,67 @@ describe("apiFetch", () => {
     }
   });
 
+  describe("company ownership", () => {
+    const headerOf = (f: ReturnType<typeof mockFetch>) =>
+      new Headers(f.mock.calls[0]![1]!.headers).get("X-Company-Id");
+    const refusal = (status: number, code: string) =>
+      new Response(JSON.stringify({ error: { code, message: "x" } }), { status });
+
+    it("names the company on staff requests", async () => {
+      setCompanyId("c1");
+      const f = mockFetch(async () => new Response("ok"));
+      await apiFetch("/api/customers");
+      expect(headerOf(f)).toBe("c1");
+    });
+
+    it("sends no company header on /api/auth/ paths, so /me still works after a mismatch", async () => {
+      setCompanyId("c1");
+      const f = mockFetch(async () => new Response("ok"));
+      await apiFetch("/api/auth/me");
+      expect(headerOf(f)).toBeNull();
+    });
+
+    it("sends no company header while no company is known", async () => {
+      const f = mockFetch(async () => new Response("ok"));
+      await apiFetch("/api/customers");
+      expect(headerOf(f)).toBeNull();
+    });
+
+    it("keeps a company header the caller already set", async () => {
+      setCompanyId("c1");
+      const f = mockFetch(async () => new Response("ok"));
+      await apiFetch("/api/customers", { headers: { "X-Company-Id": "c9" } });
+      expect(headerOf(f)).toBe("c9");
+    });
+
+    it("throws CompanyMismatchError on a 409 COMPANY_MISMATCH", async () => {
+      mockFetch(async () => refusal(409, "COMPANY_MISMATCH"));
+      await expect(apiFetch("/api/x")).rejects.toBeInstanceOf(CompanyMismatchError);
+    });
+
+    it("passes every other 409 and 403 through with the body still readable", async () => {
+      for (const [status, code] of [
+        [409, "APPOINTMENT_OVERLAP"],
+        [403, "FORBIDDEN"],
+      ] as const) {
+        mockFetch(async () => refusal(status, code));
+        const res = await apiFetch("/api/x");
+        expect(res.status).toBe(status);
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe(code);
+      }
+    });
+
+    it("throws CompanySuspendedError on a 403 COMPANY_SUSPENDED", async () => {
+      mockFetch(async () => refusal(403, "COMPANY_SUSPENDED"));
+      await expect(apiFetch("/api/x")).rejects.toBeInstanceOf(CompanySuspendedError);
+    });
+
+    it("passes a 409 that is not JSON through", async () => {
+      mockFetch(async () => new Response("<html>", { status: 409 }));
+      expect((await apiFetch("/api/x")).status).toBe(409);
+    });
+  });
+
   describe("timeout", () => {
     let seen: AbortSignal | undefined;
     const hang = () =>
@@ -125,7 +194,7 @@ describe("messages", () => {
   });
 
   it("is Spanish for key ids", () => {
-    expect(messages.wrongCredentials).toBe("Usuario o contraseña incorrectos.");
+    expect(messages.wrongCredentials).toBe("Código de empresa, usuario o contraseña incorrectos.");
     expect(messages.signInButton).toBe("Ingresar");
     expect(messages.signOutButton).toBe("Salir");
     expect(messages.offline).toBe(

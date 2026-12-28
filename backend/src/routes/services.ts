@@ -1,4 +1,4 @@
-import { Router, type Request } from "express";
+import { Router, type Response } from "express";
 import { Decimal128, ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
 import {
@@ -23,8 +23,8 @@ function isDecimal3(value: number): boolean {
   return Number.isFinite(value) && Number(value.toFixed(3)) === value;
 }
 
-function contextFor(req: Request): Promise<RecipeContext> {
-  return loadRecipeContext(req.app.locals.services);
+function contextFor(res: Response): Promise<RecipeContext> {
+  return loadRecipeContext(res.locals.services);
 }
 
 function toJson(doc: ServiceDoc, ctx: RecipeContext) {
@@ -70,11 +70,11 @@ function parseDuration(value: unknown): number | null {
 // One recipe line: an active product plus either a direct amount or vehicle counts over active types.
 async function parseLine(
   item: unknown,
-  req: Request,
+  res: Response,
   by: string,
   now: Date,
 ): Promise<RecipeLine | null> {
-  const { products, vehicleTypes } = req.app.locals.services;
+  const { products, vehicleTypes } = res.locals.services;
   const raw = (item ?? {}) as Record<string, unknown>;
   if (typeof raw.productId !== "string" || !HEX24.test(raw.productId)) return null;
   const product = await products.findById(new ObjectId(raw.productId));
@@ -114,14 +114,14 @@ export function createServicesRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { serviceCatalog } = req.app.locals.services;
-    const ctx = await contextFor(req);
+    const { serviceCatalog } = res.locals.services;
+    const ctx = await contextFor(res);
     const docs = await serviceCatalog.list();
     res.json({ services: docs.map((doc) => toJson(doc, ctx)) });
   });
 
   router.post("/", async (req, res) => {
-    const { serviceCatalog } = req.app.locals.services;
+    const { serviceCatalog } = res.locals.services;
     const raw = (req.body ?? {}) as {
       name?: unknown;
       price?: unknown;
@@ -159,11 +159,11 @@ export function createServicesRouter(): Router {
       res.locals.staff.id,
       res.locals.now,
     );
-    res.status(201).json(toJson(doc, await contextFor(req)));
+    res.status(201).json(toJson(doc, await contextFor(res)));
   });
 
   router.patch("/:id", async (req, res) => {
-    const { serviceCatalog } = req.app.locals.services;
+    const { serviceCatalog } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Service not found.");
       return;
@@ -234,12 +234,12 @@ export function createServicesRouter(): Router {
       sendError(res, 404, "NOT_FOUND", "Service not found.");
       return;
     }
-    res.json(toJson(doc, await contextFor(req)));
+    res.json(toJson(doc, await contextFor(res)));
   });
 
   // The recipe is sent whole; each line is validated before anything is saved.
   router.put("/:id/recipe", async (req, res) => {
-    const { serviceCatalog } = req.app.locals.services;
+    const { serviceCatalog } = res.locals.services;
     if (!HEX24.test(req.params.id)) {
       sendError(res, 404, "NOT_FOUND", "Service not found.");
       return;
@@ -252,7 +252,7 @@ export function createServicesRouter(): Router {
     const lines: RecipeLine[] = [];
     const seen = new Set<string>();
     for (const item of raw.lines as unknown[]) {
-      const line = await parseLine(item, req, res.locals.staff.id, res.locals.now);
+      const line = await parseLine(item, res, res.locals.staff.id, res.locals.now);
       if (line === null) {
         sendError(
           res,
@@ -280,7 +280,7 @@ export function createServicesRouter(): Router {
       sendError(res, 404, "NOT_FOUND", "Service not found.");
       return;
     }
-    res.json(toJson(doc, await contextFor(req)));
+    res.json(toJson(doc, await contextFor(res)));
   });
 
   return router;

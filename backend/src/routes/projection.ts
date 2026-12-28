@@ -12,7 +12,7 @@ export function createProjectionRouter(): Router {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const services = req.app.locals.services;
+    const services = res.locals.services;
     const now = res.locals.now;
     const defaultType = await services.vehicleTypes.resolve(undefined, res.locals.staff.id, now);
     if (defaultType === null) {
