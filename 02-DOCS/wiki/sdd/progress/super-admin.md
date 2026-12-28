@@ -315,6 +315,11 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - status: complete. Record: [review](../reviews/super-admin.md). Four fresh reviewers, no blocker, five should-fix (F1 to F5), all fixed and reviewed on 2026-12-28 (round 2). Not committed, not deployed.
 - after the fixes: backend 701/701, frontend 469/469, e2e 23/23. F5 is older than this change and is still in production.
 
+## Commit (2026-12-28)
+
+- T001 to T028 and the review fixes are in `08289a7` on `main`, on the owner's yes. Earlier entries that say "not committed" describe their own day. Not deployed.
+- do not deploy from `main` before the move (T030): an urgent production fix starts from `a5e30c8`.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
