@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-12-29 — Worklog of the production move, the single sign-in and the drawers
+
+- Source: [2026-12-29 worklog](../raw/worklog/2026-12-29-production-move-single-sign-in-and-drawers.md).
+- Added [drawers redesign](ftd/drawers-redesign.md) and its row in the [index](index.md).
+
 ## 2026-12-20 — Worklog of product, service and customer tests and deploy
 
 - Source: [2026-12-20 worklog](../raw/worklog/2026-12-20-product-service-tests-and-deploy.md).

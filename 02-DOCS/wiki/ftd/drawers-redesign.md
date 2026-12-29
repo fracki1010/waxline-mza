@@ -32,13 +32,16 @@ Out: creating a customer from the sale, the screens behind the drawers, the supe
 - [x] The other six drawers
 - [x] Seen at 320, 375 and 1280 px; axe clean
 - [x] Full gate
-- [ ] `rsc risk` and the review it asks for
+- [x] `rsc risk` and the review it asks for
 - [ ] The owner sees it
 
 ## Evidence
-- Frontend 504/504 unit tests (95.42% lines), 30/30 end-to-end, lint, types and build clean, audit 0. Backend unchanged, 742/742.
+- Frontend 506/506 unit tests (95.60% lines), 30/30 end-to-end, lint, types and build clean, audit 0. Backend unchanged, 742/742.
 - Axe finds nothing, and leaves nothing undecided, on the drawers at the three widths.
 - Found by looking at the screens: the global `ul` gap broke the rows; the search showed two focus rings; a white field hid the dividers.
+- `rsc risk` against HEAD: tier 1, one fresh reviewer, no blocker. Fixed with tests seen failing first: retyping "10" as "20" passed through "0" and dropped the row; an invalid quantity in the list that is not on screen did not take the focus. The fixes were tested, not reviewed again.
+
+Not checked: a real phone.
 
 ## Next
 The owner looks at the captures and decides on the commit and the release.
