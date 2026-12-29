@@ -139,7 +139,7 @@ Automated tests, at least one per acceptance criterion, using two companies load
 - 2026-12-22 · How does the app know a person's company at sign-in? → A company code typed with the username and password → owner answer: "Código de empresa". Unique usernames were recommended and not chosen: they would keep the sign-in screen unchanged but stop two companies from using the same username.
 - 2026-12-28 · Should staff type a company code? → No, the app must know the company from the user → owner: "no quiero que pida codigo de empresa, quiero que al loguearme sepa de que empresa es el usuario". It replaces the 2026-12-22 answer.
 - 2026-12-28 · Can usernames repeat between companies? → No → owner answer: "Sí, usuario único".
-- 2026-12-29 · One sign-in or two? → One: a super admin account goes straight to the companies and every other account to its company → owner: "un solo ingreso donde admin@waxlinemza.com entra directo a las empresas y el resto de las cuentas a su empresa". They were told that this username stops working for the car wash.
+- 2026-12-29 · One sign-in or two? → One: a super admin account goes straight to the companies and every other account to its company → owner: "un solo ingreso donde [la cuenta de super admin] entra directo a las empresas y el resto de las cuentas a su empresa". They were told that this username stops working for the car wash.
 
 ## Revisions
 - 2026-12-29 — One sign-in for everybody (AC19, AC20, AC21), asked for by the owner after signing in twice on the wrong form in production.

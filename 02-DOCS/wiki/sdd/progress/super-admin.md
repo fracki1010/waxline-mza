@@ -354,6 +354,13 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - not checked: the screens behind the sign-in in production.
 - known limit: the super admin password cannot be changed from the app, and it is now the same as that staff account's.
 
+## T035 — 2026-12-29 (one sign-in)
+
+- status: complete in code; release recorded below once done.
+- red and green: AC11, AC16, AC19, AC20 and AC21 tests seen failing first (backend 4 and 17, front end 4 and 9), then green. The two fixes of round 1 also started from failing tests.
+- risk: tier 2 (auth). Panel of three; round 1: 6 unique findings, no blocker, 3 fixed (L55 form flash, L56 saved signed-out copy, L57 weak test), 3 accepted (L58, L59, L60). Round 2 on the fixes: 2 nits, accepted: with a saved signed-out copy the form shows until the server answers, and only the super admin case of that path has a test.
+- controls: tests, build, security and traceability passed; see the [verification](../verifications/super-admin-2026-12-29-r2.md).
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
