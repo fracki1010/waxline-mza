@@ -4,7 +4,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { App } from "./App";
 import { messages } from "./shared/messages";
 import { CACHE_BUSTER, CACHE_MAX_AGE, persister, requestDurableStorage } from "./shared/persist";
-import { createQueryClient, recheckSession } from "./shared/queryClient";
+import { SESSION_KEY, createQueryClient, recheckSession } from "./shared/queryClient";
 import { LoadError, Loading } from "./shared/StartScreens";
 import { startSyncWorker } from "./shared/syncWorker";
 
@@ -32,6 +32,12 @@ export function start(pathname: string, container: HTMLElement): Root {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{ persister, maxAge: CACHE_MAX_AGE, buster: CACHE_BUSTER }}
+      // A saved "signed out" is not trusted: a super admin may have signed in here since.
+      onSuccess={() => {
+        if (queryClient.getQueryData(SESSION_KEY) === null) {
+          void queryClient.refetchQueries({ queryKey: SESSION_KEY });
+        }
+      }}
     >
       <App />
     </PersistQueryClientProvider>,

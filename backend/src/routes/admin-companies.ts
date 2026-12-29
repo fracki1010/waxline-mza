@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { sendError } from "../middleware/errors.js";
+import type { createAdminModel } from "../models/admin.js";
 import type { ActivityAction, createActivityModel } from "../models/activity.js";
 import { parseClientId } from "../models/client-id.js";
 import {
@@ -41,12 +42,13 @@ function parseCreation(body: unknown) {
 }
 
 export function createAdminCompaniesRouter(deps: {
+  admins: ReturnType<typeof createAdminModel>;
   companies: ReturnType<typeof createCompanyModel>;
   activity: ReturnType<typeof createActivityModel>;
   createCompany: ReturnType<typeof createCompanyCreation>;
   staffOf: (dbName: string) => ReturnType<typeof createStaffModel>;
 }): Router {
-  const { companies, activity, createCompany, staffOf } = deps;
+  const { admins, companies, activity, createCompany, staffOf } = deps;
   const router = Router();
 
   // Null when that company's database fails or takes too long, which must not hide the company or any other.
@@ -152,6 +154,11 @@ export function createAdminCompaniesRouter(deps: {
     const finished = await companies.findByRequestId(requestId);
     if (finished !== null) {
       res.json(toJson(finished));
+      return;
+    }
+    // One sign-in form: a username is either a super admin's or a staff member's.
+    if ((await admins.findByUsername(username)) !== null) {
+      sendError(res, 409, "USERNAME_TAKEN", USERNAME_TAKEN);
       return;
     }
     const passwordHash = await withHashSlot(() => hashPassword(password));

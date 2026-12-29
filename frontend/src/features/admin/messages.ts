@@ -2,10 +2,6 @@
 export const panelMessages = {
   documentTitle: "Super admin · Waxline",
   area: "Super admin",
-  signInTitle: "Ingresar al panel",
-  signInSubtitle: "Para administrar las empresas de Waxline.",
-  wrongCredentials: "Usuario o contraseña incorrectos.",
-  validationRequired: "Complete el usuario y la contraseña.",
   offline: "El panel necesita conexión. Revísela e intente de nuevo.",
   signOutFailed:
     "No se pudo cerrar la sesión: sigue abierta. Revise su conexión e intente de nuevo.",

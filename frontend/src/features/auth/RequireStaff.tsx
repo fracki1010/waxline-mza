@@ -1,9 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useRef, useState, type ReactNode } from "react";
-import { CompanySuspendedError, NetworkError } from "../../shared/api";
+import { CompanySuspendedError, NetworkError, PanelSessionError } from "../../shared/api";
 import { SESSION_KEY, suspendedClients } from "../../shared/queryClient";
 import { messages } from "../../shared/messages";
-import { LoadError, Loading } from "../../shared/StartScreens";
+import { LoadError, Loading, Redirect } from "../../shared/StartScreens";
 import { useRecheckOnRestore } from "../../shared/useRecheckOnRestore";
 import { SignIn } from "./SignIn";
 import { Suspended } from "./Suspended";
@@ -29,6 +29,7 @@ export function RequireStaff({ children }: { children: ReactNode }) {
   const { data, error, isPending, refetch } = useSession();
   const [retried, setRetried] = useState(false);
   useRecheckOnRestore(SESSION_KEY);
+  if (error instanceof PanelSessionError) return <Redirect path="/admin" />;
   // A cold start without data drops the error while it re-reads /me, so the remembered flag covers that gap.
   if (error instanceof CompanySuspendedError || (isPending && suspendedClients.has(client))) {
     return <SuspendedSession />;

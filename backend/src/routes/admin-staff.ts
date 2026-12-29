@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
 import { sendError } from "../middleware/errors.js";
+import type { createAdminModel } from "../models/admin.js";
 import type { ActivityAction, Outcome, createActivityModel } from "../models/activity.js";
 import type { Company, createCompanyModel } from "../models/company.js";
 import {
@@ -27,11 +28,12 @@ async function hashOrBusy(res: Response, password: string): Promise<string | nul
 
 // Mounted under `/companies/:id/staff`. `staffFor` gives only the accounts of a company.
 export function createAdminStaffRouter(deps: {
+  admins: ReturnType<typeof createAdminModel>;
   companies: ReturnType<typeof createCompanyModel>;
   activity: ReturnType<typeof createActivityModel>;
   staffFor: (dbName: string) => Promise<StaffModel>;
 }): Router {
-  const { companies, activity, staffFor } = deps;
+  const { admins, companies, activity, staffFor } = deps;
   const router = Router({ mergeParams: true });
 
   // The company of the address with its accounts, or null when there is none, already answered.
@@ -71,6 +73,11 @@ export function createAdminStaffRouter(deps: {
     const opened = await open(res, req.params);
     if (opened === null) return;
     const { displayName, username, password } = input;
+    // One sign-in form: a username is either a super admin's or a staff member's.
+    if ((await admins.findByUsername(username)) !== null) {
+      sendError(res, 409, "USERNAME_TAKEN", "That username is already in use.");
+      return;
+    }
     const passwordHash = await hashOrBusy(res, password);
     if (passwordHash === null) return;
     const id = await record<string | null>(

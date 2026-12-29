@@ -10,10 +10,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { StrictMode, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
-import { apiFetch } from "../../shared/api";
+import { PanelSessionError, apiFetch } from "../../shared/api";
 import { messages } from "../../shared/messages";
+import { goTo } from "../../shared/navigate";
 import { finishSignOut } from "../../shared/pendingSignOut";
+import { persister } from "../../shared/persist";
 import { SESSION_KEY, createQueryClient } from "../../shared/queryClient";
+
+vi.mock("../../shared/navigate", () => ({ goTo: vi.fn() }));
 
 type Handler = (req: { body: unknown }) => Response | Promise<Response>;
 let routes: Record<string, Handler>;
@@ -427,6 +431,86 @@ describe("sign-in", () => {
     submit("ana", "hunter2-secret");
     await screen.findByRole("alert");
     for (const s of spies) expect(JSON.stringify(s.mock.calls)).not.toContain("hunter2-secret");
+  });
+});
+
+// One sign-in for everybody: a super admin who signs in or opens the app here is sent to the panel.
+describe("a super admin session", () => {
+  const ADMIN = () => json(200, { admin: { id: "a1", displayName: "Dueña" } });
+  const SIGN_IN = "POST /api/auth/sign-in";
+
+  beforeEach(() => vi.mocked(goTo).mockClear());
+
+  it("opens the panel from /me, rendering nothing of the staff app and asking once", async () => {
+    routes["GET /api/auth/me"] = ADMIN;
+    mount(true);
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin"));
+    expect(screen.getByRole("status")).toHaveTextContent(messages.loading);
+    expect(screen.queryByLabelText(messages.usernameLabel)).toBeNull();
+    expect(screen.queryByText(messages.welcome("Ana"))).toBeNull();
+    expect(vi.mocked(goTo).mock.calls.every(([path]) => path === "/admin")).toBe(true);
+    await tick();
+    expect(count("GET /api/auth/me")).toBe(1);
+    expect(client.getQueryState(SESSION_KEY)?.error).toBeInstanceOf(PanelSessionError);
+  });
+
+  it("drops the staff data and the saved copy that were there", async () => {
+    await signedIn();
+    client.setQueryData(["private"], { secret: 1 });
+    const removed = vi.spyOn(persister, "removeClient");
+    routes["GET /api/auth/me"] = ADMIN;
+    await act(async () => void (await refetchMe()));
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin"));
+    expect(client.getQueryData(SESSION_KEY)).toBeNull();
+    expect(client.getQueryData(["private"])).toBeUndefined();
+    expect(removed).toHaveBeenCalled();
+    expect(screen.queryByText(messages.welcome("Ana"))).toBeNull();
+  });
+
+  it("never shows the sign-in form while the saved copy is being removed", async () => {
+    let removed = () => {};
+    vi.spyOn(persister, "removeClient").mockReturnValue(new Promise((r) => (removed = r)));
+    routes["GET /api/auth/me"] = ADMIN;
+    mount();
+    await waitFor(() => expect(persister.removeClient).toHaveBeenCalled());
+    await tick();
+    expect(screen.queryByLabelText(messages.usernameLabel)).toBeNull();
+    removed();
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin"));
+  });
+
+  it("shows the sign-in form again if the session ended before the panel was reached", async () => {
+    routes["GET /api/auth/me"] = ADMIN;
+    mount();
+    await waitFor(() => expect(goTo).toHaveBeenCalled());
+    routes["GET /api/auth/me"] = NO_SESSION;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await expectSignIn();
+  });
+
+  it("goes to the panel after signing in, keeping no staff state and no error", async () => {
+    await signedOut();
+    localStorage.clear();
+    client.setQueryData(["private"], { secret: 1 });
+    routes[SIGN_IN] = ADMIN;
+    const removed = vi.spyOn(persister, "removeClient");
+    submit("duena", "a good password");
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin"));
+    expect(removed).toHaveBeenCalled();
+    expect(goTo).toHaveBeenCalledTimes(1);
+    expect(localStorage.length).toBe(0);
+    expect(client.getQueryData(SESSION_KEY)).toBeNull();
+    expect(client.getQueryData(["private"])).toBeUndefined();
+    // Leaving the page: no error, and the form cannot send the password again.
+    expect(screen.queryByRole("alert")).toBeNull();
+    const button = screen.getByRole("button", { name: messages.signingIn });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button);
+    await tick();
+    expect(count(SIGN_IN)).toBe(1);
   });
 });
 

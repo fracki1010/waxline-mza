@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messages } from "../../shared/messages";
 import { panelMessages as t } from "./messages";
 import { PanelApp } from "./PanelApp";
+import { goTo } from "../../shared/navigate";
+
+vi.mock("../../shared/navigate", () => ({ goTo: vi.fn() }));
 
 type Handler = () => Response | Promise<Response>;
 let routes: Record<string, Handler>;
@@ -55,6 +58,7 @@ const open = async () => {
 };
 
 beforeEach(() => {
+  vi.mocked(goTo).mockClear();
   sent = [];
   routes = {
     "GET /api/admin/auth/me": () => json(200, { user: { id: "a1", displayName: "Dueña" } }),
@@ -139,7 +143,7 @@ describe("Companies", () => {
   it("goes to the sign-in when the session has ended", async () => {
     routes[LIST] = () => err(401, "UNAUTHENTICATED");
     render(<PanelApp />);
-    await heading(t.signInTitle);
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
   });
 });
 
@@ -328,6 +332,6 @@ describe("New company", () => {
     routes[CREATE] = () => err(401, "UNAUTHENTICATED");
     fill();
     submit();
-    await heading(t.signInTitle);
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
   });
 });

@@ -39,6 +39,7 @@ let app: Express;
 let current: Date;
 let adminId: string;
 let adminHash: string;
+let staffHash: string;
 
 const at = (ms: number) => new Date(T0.getTime() + ms);
 const setCookies = (res: Response): string[] =>
@@ -55,9 +56,9 @@ const get = (path: string, cookie?: string) => {
   return cookie === undefined ? r : r.set("Cookie", cookie);
 };
 const adminIn = (username: unknown = "duena", password: unknown = ADMIN_PASS, cookie?: string) =>
-  post("/api/admin/auth/sign-in", { username, password }, cookie);
-const staffIn = (cookie?: string) =>
-  post("/api/auth/sign-in", { username: "maria", password: STAFF_PASS }, cookie);
+  post("/api/auth/sign-in", { username, password }, cookie);
+const staffIn = (cookie?: string, password = STAFF_PASS) =>
+  post("/api/auth/sign-in", { username: "maria", password }, cookie);
 const adminMe = (cookie?: string) => get("/api/admin/auth/me", cookie);
 const staffMe = (cookie?: string) => get("/api/auth/me", cookie);
 
@@ -77,11 +78,12 @@ beforeAll(async () => {
       T0,
     )
   ).id;
+  staffHash = await hashPassword(normalizePassword(STAFF_PASS)!);
   await createStaffModel(db).createStaff(
     {
       username: "maria",
       displayName: "Maria",
-      passwordHash: await hashPassword(normalizePassword(STAFF_PASS)!),
+      passwordHash: staffHash,
     },
     T0,
   );
@@ -115,7 +117,7 @@ describe("super admin sign-in", () => {
   it("opens a session in its own collection and says who is signed in, nothing more", async () => {
     const res = await adminIn(" DUENA ", "owner horse battery");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ user: { id: adminId, displayName: "Dueña" } });
+    expect(res.body).toEqual({ admin: { id: adminId, displayName: "Dueña" } });
     expect(setCookies(res)).toEqual([expect.stringMatching(SESSION_RE)]);
     expect(await count("adminSessions")).toBe(1);
     expect(await count("staffSessions")).toBe(0);
@@ -129,8 +131,7 @@ describe("super admin sign-in", () => {
   it("answers the same to a wrong password and an unknown username, at the same cost", async () => {
     const wrong = await adminIn("duena", "not the password");
     const unknown = await adminIn("nobody", "not the password");
-    // A staff account is not a super admin account.
-    const staff = await adminIn("maria", STAFF_PASS);
+    const staff = await adminIn("maria", "not the password");
     for (const res of [wrong, unknown, staff]) {
       expectError(res, 401, "INVALID_CREDENTIALS");
       expect(res.body).toEqual(wrong.body);
@@ -139,14 +140,63 @@ describe("super admin sign-in", () => {
     expect(verifySpy.mock.calls.map(([, hash]) => hash)).toEqual([
       adminHash,
       DUMMY_HASH,
-      DUMMY_HASH,
+      staffHash,
     ]);
     expect(await count("adminSessions")).toBe(0);
   });
 
-  it("does not let a super admin in through the staff sign-in", async () => {
-    const res = await post("/api/auth/sign-in", { username: "duena", password: ADMIN_PASS });
-    expectError(res, 401, "INVALID_CREDENTIALS");
+  // AC19: one form, and the super admin wins a username that staff also have.
+  describe("a username that is also a staff account", () => {
+    const SAME_PASS = "same name horse battery";
+    let sameHash: string;
+    beforeAll(async () => {
+      sameHash = await hashPassword(normalizePassword(SAME_PASS)!);
+    });
+    beforeEach(async () => {
+      await createAdminModel(control).create(
+        { username: "maria", displayName: "Maria jefa", passwordHash: sameHash },
+        T0,
+      );
+    });
+    afterEach(async () => {
+      await control.collection("admins").deleteOne({ username: "maria" });
+    });
+
+    it("opens the super admin session with the super admin's password", async () => {
+      const res = await adminIn(" MARIA ", SAME_PASS);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ admin: { id: expect.any(String), displayName: "Maria jefa" } });
+      expect(await count("adminSessions")).toBe(1);
+      expect(await count("staffSessions")).toBe(0);
+      expect(verifySpy.mock.calls.map(([, hash]) => hash)).toEqual([sameHash]);
+    });
+
+    it("never falls back to the staff account, whose password is refused", async () => {
+      const res = await staffIn();
+      expectError(res, 401, "INVALID_CREDENTIALS");
+      expect(setCookies(res)).toEqual([]);
+      expect(verifySpy.mock.calls.map(([, hash]) => hash)).toEqual([sameHash]);
+      expect(await count("staffSessions")).toBe(0);
+      expect(await count("staffAttempts")).toBe(0);
+      expect(await count("adminAttempts")).toBe(1);
+    });
+
+    it("refuses the staff account even when the super admin is disabled", async () => {
+      await control
+        .collection("admins")
+        .updateOne({ username: "maria" }, { $set: { disabledAt: T0 } });
+      expectError(await staffIn(), 401, "INVALID_CREDENTIALS");
+      expectError(await adminIn("maria", SAME_PASS), 401, "INVALID_CREDENTIALS");
+      expect(await count("staffSessions")).toBe(0);
+      expect(await count("adminSessions")).toBe(0);
+    });
+
+    it("locks after 5 failures even for the right password, counting only as a super admin", async () => {
+      for (let i = 0; i < 5; i++) await adminIn("maria", "wrong");
+      expectError(await adminIn("maria", SAME_PASS), 429, "LOCKED");
+      expectError(await staffIn(), 429, "LOCKED");
+      expect(await count("staffAttempts")).toBe(0);
+    });
   });
 
   it("refuses a disabled account and one session opened before it was disabled", async () => {
@@ -166,7 +216,7 @@ describe("super admin sign-in", () => {
     ["password over 1024", { username: "duena", password: "a".repeat(1025) }],
     ["operator object", { username: { $ne: null }, password: ADMIN_PASS }],
   ])("refuses %s without counting or hashing", async (_name, body) => {
-    expectError(await post("/api/admin/auth/sign-in", body), 400, "VALIDATION_ERROR");
+    expectError(await post("/api/auth/sign-in", body), 400, "VALIDATION_ERROR");
     expect(verifySpy).not.toHaveBeenCalled();
     expect(await count("adminAttempts")).toBe(0);
   });
@@ -206,9 +256,14 @@ describe("super admin lockout (AC11)", () => {
   });
 
   it("counts apart from staff sign-ins", async () => {
-    for (let i = 0; i < 6; i++) await adminIn("maria", "wrong");
-    expect((await staffIn()).status).toBe(200);
+    for (let i = 0; i < 6; i++) await adminIn("duena", "wrong");
     expect(await count("staffAttempts")).toBe(0);
+    expect(await count("adminAttempts")).toBe(1);
+    for (let i = 0; i < 5; i++) await staffIn(undefined, "wrong");
+    expect(await count("adminAttempts")).toBe(1);
+    expectError(await adminIn(), 429, "LOCKED");
+    await control.collection("adminAttempts").deleteMany({});
+    expect((await adminIn()).status).toBe(200);
   });
 
   it("shares the limit of 4 simultaneous hashes with staff sign-ins", async () => {
@@ -282,6 +337,32 @@ describe("super admin session", () => {
     expect((await adminMe(second)).status).toBe(200);
   });
 
+  it("is also what the staff app's /me answers, renewing the cookie like the gate", async () => {
+    const cookie = cookieOf(await adminIn());
+    const me = await staffMe(cookie);
+    expect(me.status).toBe(200);
+    expect(me.body).toEqual({ admin: { id: adminId, displayName: "Dueña" } });
+    expect(setCookies(me)).toEqual([]);
+    current = at(HOUR + 1);
+    expect(cookieOf(await staffMe(cookie))).toBe(cookie);
+  });
+
+  it("is refused by /me once the account is disabled, as at the panel", async () => {
+    const cookie = cookieOf(await adminIn());
+    await control.collection("admins").updateOne({}, { $set: { disabledAt: T0 } });
+    expectError(await staffMe(cookie), 401, "UNAUTHENTICATED");
+    expectError(await adminMe(cookie), 401, "UNAUTHENTICATED");
+  });
+
+  it("leaves the staff answer of /me as it was", async () => {
+    const res = await staffMe(cookieOf(await staffIn()));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      user: { id: expect.any(String), displayName: "Maria" },
+      company: { id: expect.any(String), name: expect.any(String) },
+    });
+  });
+
   it("answers 404 to an unknown panel address and keeps the session", async () => {
     const cookie = cookieOf(await adminIn());
     const res = await get("/api/admin/nothing-here", cookie);
@@ -322,7 +403,7 @@ describe("one browser, one identity (AC2, AC3, AC4)", () => {
   // The staff app and the panel can both be open: one asking must not sign the other out.
   it("refuses each identity on the other's routes without ending its session", async () => {
     const admin = cookieOf(await adminIn());
-    for (const path of ["/api/auth/me", "/api/secret", "/api/customers"]) {
+    for (const path of ["/api/secret", "/api/customers"]) {
       const res = await get(path, admin);
       expectError(res, 401, "UNAUTHENTICATED");
       expect(setCookies(res)).toEqual([]);

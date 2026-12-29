@@ -405,6 +405,46 @@ describe("refusals", () => {
     expect((await signIn("ana", PASSWORD)).status).toBe(401);
   });
 
+  // AC21: a super admin's username is never a staff username, however it is typed.
+  it.each([
+    ["enabled", false, " JEFE "],
+    ["disabled", true, " Jefe"],
+  ])("refuses the username of a %s super admin, creating nothing", async (_n, disabled, typed) => {
+    // The signed-in account cannot be the disabled one: its own session would end.
+    const admins = control.collection("admins");
+    await createAdminModel(control).create(
+      { username: "jefe", displayName: "Jefe", passwordHash: "x" },
+      T0,
+    );
+    if (disabled) await admins.updateOne({ username: "jefe" }, { $set: { disabledAt: T0 } });
+    try {
+      const res = await create(body(staffWith({ username: typed })));
+      expect(res.status).toBe(409);
+      expect(res.body.error).toEqual({
+        code: "USERNAME_TAKEN",
+        message: "That username is already in use.",
+      });
+      expect(await companies()).toEqual([]);
+      expect(await activity()).toEqual([]);
+    } finally {
+      await admins.deleteOne({ username: "jefe" });
+    }
+  });
+
+  it("still answers a finished creation again, even if its username became a super admin's", async () => {
+    expect((await create()).status).toBe(201);
+    await control
+      .collection("admins")
+      .updateOne({ username: "duena" }, { $set: { username: "ana" } });
+    try {
+      expect((await create()).status).toBe(200);
+    } finally {
+      await control
+        .collection("admins")
+        .updateOne({ username: "ana" }, { $set: { username: "duena" } });
+    }
+  });
+
   it.each([
     ["no request id", { requestId: undefined }],
     ["a malformed request id", { requestId: "1" }],

@@ -555,13 +555,12 @@ describe("isolation between two companies", () => {
     expect(auth?.match("/other")).toBe(false);
     expect(panel?.match("/admin")).not.toBe(false);
     expect(panel?.match("/other")).toBe(false);
-    // Inside the panel only sign-in, sign-out and `/me` (which carries the gate itself) come before
+    // Inside the panel only sign-out and `/me` (which carries the gate itself) come before
     // its gate, a plain middleware that is neither a route nor a router.
     const [panelAuth, panelGate] = panel?.handle.stack ?? [];
     expect(panelAuth?.match("/auth")).not.toBe(false);
     expect(panelAuth?.match("/other")).toBe(false);
     expect(panelAuth?.handle.stack?.map((layer) => layer.route?.path)).toEqual([
-      "/sign-in",
       "/sign-out",
       "/me",
     ]);

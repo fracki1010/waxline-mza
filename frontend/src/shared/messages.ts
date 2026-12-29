@@ -2,7 +2,7 @@
 export const messages = {
   appName: "Waxline",
   signInTitle: "Ingresar a Waxline",
-  signInSubtitle: "Usá tu usuario del taller.",
+  signInSubtitle: "Usá tu usuario y tu contraseña.",
   showPassword: "Mostrar contraseña",
   hidePassword: "Ocultar contraseña",
   usernameLabel: "Usuario",

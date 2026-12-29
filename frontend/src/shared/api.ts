@@ -21,6 +21,14 @@ export class CompanySuspendedError extends Error {
   }
 }
 
+// The session here belongs to a super admin: the staff app is not theirs to show.
+export class PanelSessionError extends Error {
+  constructor() {
+    super("panel session");
+    this.name = "PanelSessionError";
+  }
+}
+
 export class NetworkError extends Error {
   constructor() {
     super("network unreachable");

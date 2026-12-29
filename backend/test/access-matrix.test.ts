@@ -49,8 +49,10 @@ const ACCOUNT = ["active", "displayName", "id", "username"];
 const under = (prefix: string, fields: string[]) => fields.map((field) => `${prefix}${field}`);
 const newStaff = (username: string) => ({ displayName: "Nueva", username, password: PASSWORD });
 
-const PANEL_PUBLIC = ["POST /admin/auth/sign-in", "POST /admin/auth/sign-out"];
+const PANEL_PUBLIC = ["POST /admin/auth/sign-out"];
 const STAFF_PUBLIC = ["GET /health", "POST /auth/sign-in", "POST /auth/sign-out"];
+// Answers a visitor with 401 and a super admin with who they are, so the app can send them to the panel.
+const STAFF_OR_ADMIN = "GET /auth/me";
 
 // In this order: the last ones need what the first ones leave.
 const PANEL: Record<string, PanelCase> = {
@@ -262,7 +264,9 @@ describe("access matrix", () => {
     ["a visitor", () => null],
     ["the super admin (AC3)", () => adminCookie],
   ])("refuses %s on every route of a company", async (_who, cookie) => {
-    const gated = routes.filter((r) => !isPanel(r) && !STAFF_PUBLIC.includes(r));
+    const gated = routes.filter(
+      (r) => !isPanel(r) && !STAFF_PUBLIC.includes(r) && r !== STAFF_OR_ADMIN,
+    );
     expect(gated).toContain("GET /customers");
     expect(gated).toContain("GET /sales/:id");
     // Any id will do: the gate answers before the route looks at it.
@@ -271,6 +275,22 @@ describe("access matrix", () => {
       expect(res.headers["set-cookie"], route).toBeUndefined();
     }
     expect((await call("GET /admin/auth/me", adminCookie)).status).toBe(200);
+  });
+
+  it("answers a super admin at the staff /me with who they are, and refuses a visitor", async () => {
+    expect(routes).toContain(STAFF_OR_ADMIN);
+    await expectRefused(STAFF_OR_ADMIN, null);
+    const res = await call(STAFF_OR_ADMIN, adminCookie);
+    expect(res.status).toBe(200);
+    expect(fieldsOf(res.body).sort()).toEqual(["admin.displayName", "admin.id"]);
+  });
+
+  // The panel has no sign-in of its own any more.
+  it("has no sign-in at the panel", async () => {
+    expect(routes).not.toContain("POST /admin/auth/sign-in");
+    const body = { username: "duena", password: PASSWORD };
+    expect((await call("POST /admin/auth/sign-in", null, body)).status).toBe(401);
+    expect((await call("POST /admin/auth/sign-in", adminCookie, body)).status).toBe(404);
   });
 
   it.each([

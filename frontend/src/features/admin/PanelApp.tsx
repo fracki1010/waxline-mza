@@ -8,7 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { NetworkError, SessionLostError } from "../../shared/api";
 import { messages } from "../../shared/messages";
-import { LoadError, Loading } from "../../shared/StartScreens";
+import { LoadError, Loading, Redirect } from "../../shared/StartScreens";
 import { useRecheckOnRestore } from "../../shared/useRecheckOnRestore";
 import { AreaBadge } from "./AreaBadge";
 import { Activity } from "./Activity";
@@ -17,7 +17,6 @@ import { Companies } from "./Companies";
 import { CompanyDetail } from "./CompanyDetail";
 import { NewCompany } from "./NewCompany";
 import { PanelAlert } from "./PanelAlert";
-import { PanelSignIn } from "./PanelSignIn";
 import { panelMessages } from "./messages";
 import { PANEL_SESSION, usePanelSession, usePanelSignOut } from "./session";
 
@@ -133,7 +132,8 @@ function PanelGate() {
       />
     );
   }
-  return data ? <PanelHome key={data.id} /> : <PanelSignIn />;
+  // The one sign-in is at "/", which sends staff on to their company.
+  return data ? <PanelHome key={data.id} /> : <Redirect path="/" />;
 }
 
 export function PanelApp() {

@@ -104,10 +104,19 @@ export function createApp(deps: AppDeps): Express {
   const createCompany = createCompanyCreation({ companies, activity, setUp: registry.setUp });
   admin.use(
     "/companies",
-    createAdminCompaniesRouter({ companies, activity, createCompany, staffOf: registry.staffOf }),
+    createAdminCompaniesRouter({
+      admins: access.admins,
+      companies,
+      activity,
+      createCompany,
+      staffOf: registry.staffOf,
+    }),
   );
   const staffFor = async (dbName: string) => (await registry.servicesFor(dbName)).staff;
-  admin.use("/companies/:id/staff", createAdminStaffRouter({ companies, activity, staffFor }));
+  admin.use(
+    "/companies/:id/staff",
+    createAdminStaffRouter({ admins: access.admins, companies, activity, staffFor }),
+  );
   admin.use("/activity", createAdminActivityRouter(activity));
   // Ends here: an unknown panel address must not fall through to the staff routes below.
   admin.use(notFound);

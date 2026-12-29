@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { messages } from "./messages";
+import { goTo } from "./navigate";
 import { useScreenFocus } from "./useScreenFocus";
 
 // A Retry puts the query back to pending, so this screen replaces the Retry button: focus moves
@@ -44,4 +46,11 @@ export function LoadError({ text, onRetry }: { text: string; onRetry: () => void
       </button>
     </main>
   );
+}
+
+// Loading until the browser leaves for `path`. Only ever one hop: the other side never sends back
+// without a session change, because both ask the server for the same answer.
+export function Redirect({ path }: { path: string }) {
+  useEffect(() => goTo(path), [path]);
+  return <Loading focus={false} />;
 }

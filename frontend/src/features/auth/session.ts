@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { saveLastCompanyId } from "../../shared/lastCompany";
-import { CompanySuspendedError, NetworkError, SessionLostError, apiFetch } from "../../shared/api";
+import {
+  CompanySuspendedError,
+  NetworkError,
+  PanelSessionError,
+  SessionLostError,
+  apiFetch,
+} from "../../shared/api";
+import { goTo } from "../../shared/navigate";
+import { persister } from "../../shared/persist";
 import { finishSignOut, isSignOutPending, signOut } from "../../shared/pendingSignOut";
 import { SignInError, signInRefusal } from "../../shared/signInError";
 import { SESSION_KEY, endSession, purgeData, suspendedClients } from "../../shared/queryClient";
@@ -11,8 +19,11 @@ export type Staff = {
   company: { id: string; name: string };
 };
 
-async function readStaff(res: Response): Promise<Staff> {
-  const body: unknown = await res.json().catch(() => null);
+// A super admin's answer carries `admin` instead of a user and a company.
+const isAdminAnswer = (body: unknown): boolean =>
+  typeof (body as { admin?: { id?: unknown } } | null)?.admin?.id === "string";
+
+function readStaff(body: unknown): Staff {
   const { user, company } = (body ?? {}) as {
     user?: Partial<Staff>;
     company?: Partial<Staff["company"]>;
@@ -40,7 +51,8 @@ export function useSession() {
     // Always revalidate on focus/reconnect: a stale tab must learn about a sign-out elsewhere.
     staleTime: 0,
     refetchOnMount: false, // later observers (Home) must not trigger a second request
-    retry: (count, e) => !(e instanceof CompanySuspendedError) && count < 1,
+    retry: (count, e) =>
+      !(e instanceof CompanySuspendedError || e instanceof PanelSessionError) && count < 1,
     retryDelay: 500,
     queryFn: async () => {
       // The server may still hold the session that was signed out here: it must not come back.
@@ -51,7 +63,17 @@ export function useSession() {
       try {
         const res = await apiFetch("/api/auth/me");
         if (!res.ok) throw new Error(`me ${res.status}`);
-        return await readStaff(res);
+        const body: unknown = await res.json().catch(() => null);
+        if (isAdminAnswer(body)) {
+          // Not staff: nothing of an earlier staff session may stay, here or in the saved copy.
+          suspendedClients.delete(client);
+          // The copy goes first: a null session shows the sign-in form until the error arrives.
+          await persister.removeClient();
+          purgeData(client);
+          client.setQueryData(SESSION_KEY, null);
+          throw new PanelSessionError();
+        }
+        return readStaff(body);
       } catch (e) {
         if (e instanceof SessionLostError) {
           purgeData(client);
@@ -70,7 +92,7 @@ export function useSession() {
 
 export function useSignIn() {
   const client = useQueryClient();
-  return useMutation<Staff, SignInError, { username: string; password: string }>({
+  return useMutation<Staff | null, SignInError, { username: string; password: string }>({
     mutationFn: async (credentials) => {
       let res: Response;
       try {
@@ -92,7 +114,9 @@ export function useSignIn() {
       }
       if (res.ok) {
         try {
-          return await readStaff(res);
+          const body: unknown = await res.json().catch(() => null);
+          // null: a super admin, who belongs in the panel.
+          return isAdminAnswer(body) ? null : readStaff(body);
         } catch {
           throw new SignInError("genericError");
         }
@@ -100,6 +124,12 @@ export function useSignIn() {
       throw await signInRefusal(res);
     },
     onSuccess: async (staff) => {
+      if (staff === null) {
+        await endSession(client);
+        goTo("/admin");
+        // Pending until the browser has left, so the form shows no error and cannot send again.
+        return new Promise<never>(() => {});
+      }
       saveLastCompanyId(staff.company.id);
       await client.cancelQueries({ queryKey: SESSION_KEY });
       purgeData(client);

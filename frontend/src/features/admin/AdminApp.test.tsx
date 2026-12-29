@@ -1,12 +1,17 @@
-import { focusManager, onlineManager } from "@tanstack/react-query";
+import { dehydrate, focusManager, onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messages } from "../../shared/messages";
+import { goTo } from "../../shared/navigate";
 import { SIGN_OUT_KEY } from "../../shared/pendingSignOut";
+import { CACHE_BUSTER, persister } from "../../shared/persist";
+import { SESSION_KEY, createQueryClient } from "../../shared/queryClient";
 import { start } from "../../start";
 import { panelMessages } from "./messages";
+
+vi.mock("../../shared/navigate", () => ({ goTo: vi.fn() }));
 
 type Handler = (req: { body: unknown; headers: Headers }) => Response | Promise<Response>;
 let routes: Record<string, Handler>;
@@ -20,7 +25,6 @@ const json = (status: number, body?: unknown) =>
 const err = (status: number, code: string) => json(status, { error: { code, message: "x" } });
 const ADMIN = { user: { id: "a1", displayName: "Dueña" } };
 const ME = "GET /api/admin/auth/me";
-const SIGN_IN = "POST /api/admin/auth/sign-in";
 const SIGN_OUT = "POST /api/admin/auth/sign-out";
 const signedIn = () => json(200, ADMIN);
 const signedOut = () => err(401, "UNAUTHENTICATED");
@@ -31,15 +35,9 @@ const SLOW = { timeout: 3000 }; // /me retries once after 500 ms
 const count = (key: string) => calls.filter((c) => c === key).length;
 
 const open = (path: string) => act(async () => void (root = start(path, container)));
-const panelForm = () => screen.findByRole("heading", { name: panelMessages.signInTitle }, SLOW);
+// The panel has no form: without a session it hands over to the one sign-in at "/".
+const toSignIn = () => waitFor(() => expect(goTo).toHaveBeenCalledWith("/"), SLOW);
 const panelHome = () => screen.findByRole("heading", { name: panelMessages.companiesTitle }, SLOW);
-const username = () => screen.getByLabelText<HTMLInputElement>(messages.usernameLabel);
-const password = () => screen.getByLabelText<HTMLInputElement>(messages.passwordLabel);
-const submit = () => fireEvent.submit(username().form!);
-const fill = () => {
-  fireEvent.change(username(), { target: { value: "duena" } });
-  fireEvent.change(password(), { target: { value: "a good password" } });
-};
 const expectAccessible = async () => {
   expect(document.querySelectorAll("main")).toHaveLength(1);
   expect(document.querySelectorAll("h1")).toHaveLength(1);
@@ -53,6 +51,7 @@ beforeEach(() => {
   document.title = "";
   routes = { "GET /api/admin/companies": () => json(200, { companies: [] }) };
   calls = [];
+  vi.mocked(goTo).mockClear();
   root = undefined;
   container = document.body.appendChild(document.createElement("div"));
   openDb.mockReset().mockImplementation(() => {
@@ -87,13 +86,30 @@ describe("which app an address opens", () => {
     expect(calls.filter((c) => c.includes("/api/admin"))).toEqual([]);
   });
 
+  it("opens the panel even when the saved copy says signed out", async () => {
+    const saved = createQueryClient();
+    saved.setQueryData(SESSION_KEY, null);
+    vi.spyOn(persister, "restoreClient").mockResolvedValue({
+      timestamp: Date.now(),
+      buster: CACHE_BUSTER,
+      clientState: dehydrate(saved),
+    });
+    routes["GET /api/auth/me"] = () => json(200, { admin: ADMIN.user });
+    await open("/");
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/admin"), SLOW);
+  });
+
   it.each(["/admin", "/admin/", "/admin/empresas"])("%s is the panel", async (path) => {
     // The staff app would send this pending sign-out as soon as it starts.
     localStorage.setItem(SIGN_OUT_KEY, "1");
     routes[ME] = signedOut;
     await open(path);
-    await panelForm();
+    await toSignIn();
     expect(document.title).toBe(panelMessages.documentTitle);
+    // Loading while the browser leaves, never a form of its own.
+    expect(screen.getByRole("status").textContent).toBe(messages.loading);
+    expect(screen.queryByLabelText(messages.usernameLabel)).toBeNull();
+    expect(vi.mocked(goTo).mock.calls.every(([path]) => path === "/")).toBe(true);
     // Neither the staff session nor the offline queue of this device is touched.
     expect(calls).toEqual([ME]);
   });
@@ -118,95 +134,18 @@ describe("which app an address opens", () => {
   });
 });
 
-it("keeps nothing on the device from sign-in to sign-out", async () => {
+it("keeps nothing on the device from opening to sign-out, and leaves for the one sign-in", async () => {
   const store = vi.spyOn(Storage.prototype, "setItem");
-  routes[ME] = signedOut;
-  routes[SIGN_IN] = signedIn;
+  routes[ME] = signedIn;
   routes[SIGN_OUT] = () => json(204);
   await open("/admin");
-  await panelForm();
-  fill();
-  submit();
   await panelHome();
+  expect(goTo).not.toHaveBeenCalled();
+  await expectAccessible();
   fireEvent.click(screen.getByRole("button", { name: messages.signOutButton }));
-  await panelForm();
-  expect(password().value).toBe("");
+  await toSignIn();
   expect(openDb).not.toHaveBeenCalled();
   expect(store).not.toHaveBeenCalled();
-});
-
-describe("signing in", () => {
-  beforeEach(async () => {
-    routes[ME] = signedOut;
-    await open("/admin");
-    await panelForm();
-  });
-
-  it("sends only the username and password, once for a double tap", async () => {
-    const seen: unknown[] = [];
-    routes[SIGN_IN] = ({ body, headers }) => {
-      seen.push(body, headers.get("X-Company-Id"));
-      return signedIn();
-    };
-    expect(screen.queryByLabelText(/c[oó]digo/i)).toBeNull();
-    fill();
-    submit();
-    submit();
-    const home = await panelHome();
-    expect(document.activeElement).toBe(home);
-    expect(seen).toEqual([{ username: "duena", password: "a good password" }, null]);
-    await expectAccessible();
-  });
-
-  it.each([
-    ["wrong", () => err(401, "INVALID_CREDENTIALS"), panelMessages.wrongCredentials, ""],
-    ["locked", () => err(429, "LOCKED"), messages.locked, ""],
-    ["busy", () => err(429, "TOO_MANY_REQUESTS"), messages.serverBusy, "a good password"],
-    ["missing", () => err(400, "VALIDATION_ERROR"), panelMessages.validationRequired, null],
-    ["offline", down, panelMessages.offline, "a good password"],
-    ["failure", () => json(500), messages.genericError, "a good password"],
-    ["odd answer", () => json(200, {}), messages.genericError, "a good password"],
-  ])("explains %s", async (name, handler, text, kept) => {
-    routes[SIGN_IN] = handler;
-    fill();
-    submit();
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain(text);
-    expect(username().value).toBe("duena");
-    if (kept !== null) expect(password().value).toBe(kept);
-    // Wrong credentials lead back to the password, anything else to the message.
-    expect(document.activeElement).toBe(name === "wrong" ? password() : alert);
-    // One attempt is one request: a silent retry would use up the attempts before the lockout.
-    expect(count(SIGN_IN)).toBe(1);
-    await expectAccessible();
-    // The form still works.
-    routes[SIGN_IN] = signedIn;
-    fill();
-    submit();
-    await panelHome();
-  });
-
-  it.each([
-    ["username", { target: { value: " " } }, { target: { value: "a good password" } }, username],
-    ["password", { target: { value: "duena" } }, { target: { value: "" } }, password],
-  ])("points at the empty %s", async (_name, user, pass, empty) => {
-    routes[SIGN_IN] = () => err(400, "VALIDATION_ERROR");
-    fireEvent.change(username(), user);
-    fireEvent.change(password(), pass);
-    submit();
-    const alert = await screen.findByRole("alert");
-    expect(document.activeElement).toBe(empty());
-    const marked = [username(), password()].filter((i) => i.getAttribute("aria-invalid"));
-    expect(marked).toEqual([empty()]);
-    expect(empty().getAttribute("aria-describedby")).toBe(alert.id);
-  });
-
-  it("shows and hides the password", () => {
-    fireEvent.click(screen.getByRole("button", { name: messages.showPassword }));
-    expect(password().type).toBe("text");
-    fireEvent.click(screen.getByRole("button", { name: messages.hidePassword }));
-    expect(password().type).toBe("password");
-  });
 });
 
 describe("without connection", () => {
@@ -215,6 +154,7 @@ describe("without connection", () => {
     routes[ME] = down;
     await open("/admin");
     expect((await screen.findByRole("alert", {}, SLOW)).textContent).toBe(panelMessages.offline);
+    expect(goTo).not.toHaveBeenCalled();
     await expectAccessible();
     routes[ME] = signedIn;
     fireEvent.click(screen.getByRole("button", { name: messages.retryButton }));
@@ -225,6 +165,7 @@ describe("without connection", () => {
     routes[ME] = () => json(500);
     await open("/admin");
     expect((await screen.findByRole("alert", {}, SLOW)).textContent).toBe(messages.genericError);
+    expect(goTo).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -238,9 +179,10 @@ describe("without connection", () => {
     fireEvent.click(screen.getByRole("button", { name: messages.signOutButton }));
     expect((await screen.findByRole("alert")).textContent).toContain(panelMessages.signOutFailed);
     await expectAccessible();
+    expect(goTo).not.toHaveBeenCalled();
     routes[SIGN_OUT] = () => json(204);
     fireEvent.click(screen.getByRole("button", { name: messages.signOutButton }));
-    await panelForm();
+    await toSignIn();
     expect(count(SIGN_OUT)).toBe(2);
   });
 });
@@ -255,13 +197,19 @@ describe("a session that ended elsewhere", () => {
 
   it("closes the panel when the tab is used again", async () => {
     act(() => focusManager.setFocused(true));
-    await panelForm();
+    await toSignIn();
+  });
+
+  it("closes the panel when a request finds the session ended", async () => {
+    routes["GET /api/admin/activity"] = signedOut;
+    fireEvent.click(screen.getByRole("button", { name: panelMessages.activityTitle }));
+    await toSignIn();
   });
 
   it("closes a panel brought back by the browser's Back button", async () => {
     const event = Object.assign(new Event("pageshow"), { persisted: true });
     act(() => void window.dispatchEvent(event));
     await waitFor(() => expect(count(ME)).toBe(2));
-    await panelForm();
+    await toSignIn();
   });
 });

@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messages } from "../../shared/messages";
 import { panelMessages as t } from "./messages";
 import { PanelApp } from "./PanelApp";
+import { goTo } from "../../shared/navigate";
+
+vi.mock("../../shared/navigate", () => ({ goTo: vi.fn() }));
 
 type Handler = () => Response | Promise<Response>;
 type Account = { id: string; displayName: string; username: string; active: boolean };
@@ -69,6 +72,7 @@ const loaded = async () => {
 };
 
 beforeEach(() => {
+  vi.mocked(goTo).mockClear();
   // jsdom has no modal dialogs. Like a browser, closing gives the focus back.
   let opener: Element | null = null;
   HTMLDialogElement.prototype.showModal = function () {
@@ -429,7 +433,7 @@ describe("Changes without a clear answer", () => {
     await loaded();
     click(t.suspend);
     fireEvent.click(inDialog("Suspender Lavadero Centro"));
-    await screen.findByRole("heading", { level: 1, name: t.signInTitle });
+    await waitFor(() => expect(goTo).toHaveBeenCalledWith("/"));
     expect(dialog()).toBeNull();
   });
 });

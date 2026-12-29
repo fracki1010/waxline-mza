@@ -226,6 +226,36 @@ describe("adding an account", () => {
     expect(await activity()).toEqual([]);
   });
 
+  // AC21: a super admin's username is never a staff username, however it is typed.
+  it.each([
+    ["enabled", false, " JEFE "],
+    ["disabled", true, " Jefe"],
+  ])("refuses the username of a %s super admin, creating nothing", async (_n, disabled, typed) => {
+    // The signed-in account cannot be the disabled one: its own session would end.
+    const admins = control.collection("admins");
+    await createAdminModel(control).create(
+      { username: "jefe", displayName: "Jefe", passwordHash: "x" },
+      T0,
+    );
+    if (disabled) await admins.updateOne({ username: "jefe" }, { $set: { disabledAt: T0 } });
+    try {
+      const before = await people(north);
+      const res = await post(`${northId}/staff`, newcomer({ username: typed }));
+      expect(res.status).toBe(409);
+      expect(res.body.error).toEqual({
+        code: "USERNAME_TAKEN",
+        message: "That username is already in use.",
+      });
+      expect(await people(north)).toEqual(before);
+      expect(await activity()).toEqual([]);
+      expect(
+        (await control.collection("companies").findOne({ nameKey: "norte" }))?.usernames,
+      ).toEqual(["ana"]);
+    } finally {
+      await admins.deleteOne({ username: "jefe" });
+    }
+  });
+
   // A registered database may never have served a request of this release.
   it("keeps usernames unique even where the index did not exist yet", async () => {
     await south.dropDatabase();

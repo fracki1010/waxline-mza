@@ -104,13 +104,15 @@ const heading = (page: Page, name: string) =>
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("main").getByRole("button", { name, exact: true });
 
+// The one sign-in, which has no company to pick: the super admin lands on the companies.
 async function openPanel(page: Page) {
-  await page.goto("/admin");
-  await heading(page, "Ingresar al panel");
+  await page.goto("/");
+  await heading(page, "Ingresar a Waxline");
   await type(page, "Usuario", E2E.adminUsername);
   await type(page, "Contraseña", E2E.password);
   await page.keyboard.press("Enter");
   await heading(page, "Empresas");
+  await expect(page).toHaveURL(/\/admin$/);
 }
 
 async function createCompany(page: Page, name: string, username: string, person = "Marina Sosa") {
@@ -177,12 +179,41 @@ test("a company created in the panel starts empty, and suspending it ends its ac
   await expect(entries.last()).toContainText(`Creó la empresa con la cuenta ${username}`);
 });
 
+test("the super admin signs in once, at the one form, and signing out returns to it", async ({
+  page,
+}) => {
+  await openPanel(page);
+  // Opening the app again with the session alive goes straight to the companies.
+  await page.goto("/");
+  await heading(page, "Empresas");
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole("button", { name: "Salir", exact: true }).click();
+  await heading(page, "Ingresar a Waxline");
+  await expect(page).toHaveURL(/\/$/);
+  // Signed out, the panel address shows the same form and does not bounce back and forth.
+  await page.goto("/admin");
+  await heading(page, "Ingresar a Waxline");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Empresas" })).toHaveCount(0);
+});
+
+test("staff who open the panel address land in their company", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  await page.goto("/admin");
+  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: "Empresas" })).toHaveCount(0);
+});
+
 test("the five panel screens are accessible at phone width and by keyboard", async ({ page }) => {
   // Without spaces to break at, so whatever does not wrap them gets wider than the phone.
   const name = `Accesible${run}${"x".repeat(60)}`;
   const person = `Marina${"x".repeat(60)}`;
+  // The panel address has no form of its own: it ends at the one sign-in.
   await page.goto("/admin");
-  await heading(page, "Ingresar al panel");
+  await heading(page, "Ingresar a Waxline");
+  await expect(page).toHaveURL(/\/$/);
   await checkScreen(page, "sign-in");
   await openPanel(page);
 
