@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import logo from "./logo.svg";
 import { messages } from "./messages";
 import { goTo } from "./navigate";
 import { useScreenFocus } from "./useScreenFocus";
@@ -10,14 +11,7 @@ export function Loading({ focus }: { focus: boolean }) {
   return (
     <main className="loading-screen">
       <div className="screen-enter flex flex-col items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-sm">
-          <span
-            className="font-headline-md text-headline-md font-bold text-on-primary"
-            aria-hidden="true"
-          >
-            W
-          </span>
-        </div>
+        <img src={logo} alt="" className="h-20 w-20" />
         <h1 ref={heading} tabIndex={-1} className="mb-0 text-center outline-none">
           {messages.appName}
         </h1>

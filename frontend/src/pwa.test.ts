@@ -173,6 +173,16 @@ describe("service worker", () => {
   });
 });
 
+describe("page icons", () => {
+  // Hosting answers a missing file with the page and a 200, so a wrong name would go unnoticed.
+  it("exist in public/", () => {
+    const html = readFileSync(pub("../index.html"), "utf8");
+    const icons = [...html.matchAll(/rel="(?:icon|apple-touch-icon)" href="\/([^"]+)"/g)];
+    expect(icons).toHaveLength(3);
+    for (const [, file] of icons) expect(existsSync(pub(file!)), file).toBe(true);
+  });
+});
+
 describe("manifest", () => {
   const m = JSON.parse(readFileSync(pub("manifest.webmanifest"), "utf8"));
   it("has the required fields", () => {

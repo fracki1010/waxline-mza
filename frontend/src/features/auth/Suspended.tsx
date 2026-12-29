@@ -1,3 +1,4 @@
+import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 
@@ -8,14 +9,7 @@ export function Suspended({ onSignOut, busy = false }: { onSignOut: () => void; 
       <section className="mx-auto w-full max-w-sm">
         <div className="screen-enter box-border w-full rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
           <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary shadow-sm">
-              <span
-                className="select-none font-headline-md text-headline-md font-bold text-on-primary"
-                aria-hidden="true"
-              >
-                W
-              </span>
-            </div>
+            <img src={logo} alt="" className="h-14 w-14 shrink-0" />
             <span className="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">
               {messages.appName}
             </span>
