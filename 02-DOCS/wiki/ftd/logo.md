@@ -7,7 +7,7 @@ timestamp: 2026-12-29T21:15:00Z
 topic: ftd
 author: Franco
 branch: main
-status: in-progress
+status: done
 ---
 # Waxline logo
 
@@ -32,5 +32,8 @@ Out: the round W in the header of the signed-in app and of the super admin panel
 - [x] Review, 2026-12-29: `rsc risk` says tier 2, because two of the entry screens live in the `auth` folder (only the image changed there). Three fresh reviewers (correctness, security, tests), no findings
 - [x] The owner saw it and approved the drawing ("Sí, queda así")
 
+## Release
+2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.
+
 ## Next
-The owner decides on the commit and the release. A phone that already has the app installed may keep the old icon until it is added again.
+The owner checks the icon on a real phone. One that already has the app installed may keep the old icon until it is added again.
