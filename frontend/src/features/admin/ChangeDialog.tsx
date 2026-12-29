@@ -145,7 +145,7 @@ export function ChangeDialog({
         dialog.current.showModal();
         titleRef.current?.focus();
       }}
-      className="m-0 mt-auto box-border max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-surface-container-lowest px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-on-surface [overflow-wrap:anywhere] backdrop:bg-black/40 md:m-auto md:max-w-[28.75rem] md:rounded-2xl md:p-6"
+      className="sheet m-0 mt-auto box-border max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border-0 bg-surface-container-lowest px-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-on-surface [overflow-wrap:anywhere] backdrop:bg-black/40 md:m-auto md:max-w-[28.75rem] md:rounded-2xl md:p-6"
     >
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <h2

@@ -17,6 +17,7 @@ vi.mock("idb-keyval", () => ({
 const { setCompanyId } = await import("../../shared/currentCompany");
 const { outbox } = await import("../../shared/outbox");
 const { createQueryClient } = await import("../../shared/queryClient");
+import { messages } from "../../shared/messages";
 const { DayView } = await import("./DayView");
 const { todayLocal } = await import("./slots");
 
@@ -156,7 +157,7 @@ describe("DayView", () => {
     it("offers only active people for a new appointment", async () => {
       renderDayView();
       fireEvent.click(await screen.findByRole("button", { name: "Nueva cita" }));
-      expect((await offered("Nueva cita")).names).toEqual(["—", "Bruno"]);
+      expect((await offered("Nueva cita")).names).toEqual([messages.chooseOption, "Bruno"]);
     });
 
     it("keeps their name on the old appointment, in the agenda and in the order", async () => {
@@ -170,11 +171,11 @@ describe("DayView", () => {
       renderDayView();
       fireEvent.click(await screen.findByRole("button", { name: /Editar.*Juan Pérez/ }));
       const { select, names } = await offered("Editar");
-      expect(names).toEqual(["—", "Ana", "Bruno"]);
+      expect(names).toEqual([messages.chooseOption, "Ana", "Bruno"]);
       expect(select).toHaveValue("e1");
       // Changing away and back stays possible until the form is saved.
       fireEvent.change(select, { target: { value: "e2" } });
-      expect((await offered("Editar")).names).toEqual(["—", "Ana", "Bruno"]);
+      expect((await offered("Editar")).names).toEqual([messages.chooseOption, "Ana", "Bruno"]);
     });
   });
 

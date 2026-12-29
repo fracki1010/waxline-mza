@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
+import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -23,6 +25,9 @@ const REFUSALS: Record<string, string> = {
 function refusalMessage(err: unknown): string {
   return (err instanceof ApiRefusal && REFUSALS[err.code]) || messages.genericError;
 }
+
+// The API takes up to 3 decimals; a subtraction of floats can leave more.
+const thousandths = (n: number) => Math.round(n * 1000) / 1000;
 
 const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
 
@@ -117,104 +122,91 @@ function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Pro
   );
 }
 
-function StockSheet({ product, onClose }: { product: Product; onClose: () => void }) {
+const STEP =
+  "flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-outline bg-surface-container-lowest p-0 text-on-surface";
+
+function StockForm({ product, onDone }: { product: Product; onDone: () => void }) {
   const adjust = useAdjustStock();
-  const [value, setValue] = useState(Number(product.quantity));
+  const current = Number(product.quantity);
+  const [value, setValue] = useState(String(current));
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const step = (by: number) => setValue((v) => String(Math.max(0, thousandths(Number(v) + by))));
 
-  function save() {
-    const delta = value - Number(product.quantity);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const delta = thousandths(Number(value) - current);
     if (delta === 0) {
-      onClose();
+      onDone();
       return;
     }
     adjust.mutate(
       { id: product.id, delta, reason: reason.trim() },
-      { onSuccess: onClose, onError: (err) => setError(refusalMessage(err)) },
+      { onSuccess: onDone, onError: (err) => setError(refusalMessage(err)) },
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-on-surface/40 backdrop-blur-[1px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${messages.adjustStockTitle}: ${product.name}`}
-        className="w-full max-w-[375px] space-y-4 rounded-t-2xl bg-surface-container-lowest p-5 shadow-xl"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-label-sm text-label-sm uppercase tracking-wider text-primary">
-              {messages.adjustStockTitle}
-            </p>
-            <h3 className="mt-0.5 font-headline-sm text-headline-sm text-on-surface">
-              {product.name}
-            </h3>
-          </div>
-          <button
-            type="button"
-            aria-label={messages.closeLabel}
-            className="flex h-10 w-10 items-center justify-center rounded-full p-0 text-on-surface-variant hover:bg-surface-container"
-            onClick={onClose}
-          >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-              close
-            </span>
-          </button>
-        </div>
-        <div className="flex items-center justify-between rounded-xl bg-surface-container-low p-3">
+    <form className="form" onSubmit={submit}>
+      <div className="grid gap-1.5">
+        <label htmlFor="new-stock" className={FIELD}>
+          {messages.newStockLabel(product.unit)}
+        </label>
+        <div className="flex gap-space-sm">
           <button
             type="button"
             aria-label={messages.decreaseStock}
-            className="flex h-12 w-12 items-center justify-center rounded-xl border border-outline-variant p-0 bg-surface-container-lowest text-on-surface transition-all active:scale-95"
-            onClick={() => setValue((v) => Math.max(0, v - 1))}
+            className={STEP}
+            onClick={() => step(-1)}
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               remove
             </span>
           </button>
-          <div className="text-center">
-            <span className="font-headline-md text-headline-md text-on-surface">
-              {formatQuantity(value)}
-            </span>
-            <span className="ml-1 font-body-sm text-body-sm text-on-surface-variant">
-              {product.unit}
-            </span>
-          </div>
+          <input
+            id="new-stock"
+            className={`${INPUT} min-w-0 text-center font-semibold tabular-nums`}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.001"
+            required
+            aria-describedby="current-stock"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
           <button
             type="button"
             aria-label={messages.increaseStock}
-            className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary p-0 text-on-primary transition-all active:scale-95"
-            onClick={() => setValue((v) => v + 1)}
+            className={STEP}
+            onClick={() => step(1)}
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               add
             </span>
           </button>
         </div>
-        <label className="flex flex-col gap-space-xs font-label-md text-label-md text-on-surface-variant">
-          {messages.stockReasonLabel}
-          <input
-            type="text"
-            maxLength={200}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder={messages.stockReasonPlaceholder}
-            className="h-12 rounded-xl border border-outline-variant bg-surface-container-lowest px-3.5 font-body-lg text-body-lg text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-          />
-        </label>
-        {error !== null && <p role="alert">{error}</p>}
-        <button
-          type="button"
-          disabled={adjust.isPending}
-          className="h-12 w-full rounded-xl bg-primary font-label-lg text-label-lg text-on-primary transition-all hover:bg-primary-container active:scale-95"
-          onClick={save}
-        >
+        <p id="current-stock" className="m-0 font-body-sm text-body-sm text-on-surface-variant">
+          {messages.currentStock(`${formatQuantity(product.quantity)} ${product.unit}`)}
+        </p>
+      </div>
+      <label className={FIELD}>
+        {messages.stockReasonLabel}
+        <input
+          type="text"
+          maxLength={200}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder={messages.stockReasonPlaceholder}
+          className={INPUT}
+        />
+      </label>
+      <DrawerFoot error={error}>
+        <button type="submit" disabled={adjust.isPending}>
           {messages.saveStockChanges}
         </button>
-      </div>
-    </div>
+      </DrawerFoot>
+    </form>
   );
 }
 
@@ -329,9 +321,15 @@ export function ProductList() {
           <ProductRow key={product.id} product={product} onAdjust={setAdjusting} />
         ))}
       </ul>
-      {adjusting !== null && (
-        <StockSheet key={adjusting.id} product={adjusting} onClose={() => setAdjusting(null)} />
-      )}
+      <Drawer
+        open={adjusting !== null}
+        title={`${messages.adjustStockTitle}: ${adjusting?.name}`}
+        onClose={() => setAdjusting(null)}
+      >
+        {adjusting !== null && (
+          <StockForm key={adjusting.id} product={adjusting} onDone={() => setAdjusting(null)} />
+        )}
+      </Drawer>
       <Fab label={messages.newProductButton} onClick={() => setCreating(true)} />
     </section>
   );

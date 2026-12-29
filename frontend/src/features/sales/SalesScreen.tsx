@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState, type FormEvent, type Ref } from "react";
-import { Drawer } from "../../shared/Drawer";
+import { flushSync } from "react-dom";
+import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages, paymentChannelNames } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
@@ -191,6 +193,10 @@ function PaymentChoice({
   );
 }
 
+const GROUP = "mb-space-sm p-0 font-title-md text-title-md font-semibold text-on-surface";
+const TEXT_ACTION =
+  "inline-flex min-h-[44px] items-center gap-1 rounded-lg border-0 bg-transparent px-3 font-label-lg text-label-lg font-semibold text-primary";
+
 function SaleForm({ onDone }: { onDone: () => void }) {
   const customers = useCustomers("");
   const services = useServices();
@@ -242,7 +248,8 @@ function SaleForm({ onDone }: { onDone: () => void }) {
       return;
     }
     if (method === "" || (method === "transfer" && channel === "")) {
-      setError(method === "" ? messages.pickPayment : messages.pickPaymentChannel);
+      // Drawn first: the message takes room, and the focus has to scroll the group clear of it.
+      flushSync(() => setError(method === "" ? messages.pickPayment : messages.pickPaymentChannel));
       // The first group still missing gets the focus, so the fix is one key away.
       (method === "" ? methodRef : channelRef).current?.focus();
       return;
@@ -259,12 +266,12 @@ function SaleForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form className="form" onSubmit={submit} aria-label={messages.newSale}>
-      <fieldset>
-        <legend>{messages.saleCustomerLabel}</legend>
-        <label>
+    <form className="flex flex-col gap-space-lg" onSubmit={submit} aria-label={messages.newSale}>
+      <div className="grid gap-gutter">
+        <label className={FIELD}>
           {messages.saleCustomerLabel}
           <select
+            className={INPUT}
             aria-label={messages.saleCustomerLabel}
             value={customerId}
             onChange={(e) => {
@@ -273,7 +280,7 @@ function SaleForm({ onDone }: { onDone: () => void }) {
             }}
             required
           >
-            <option value="">—</option>
+            <option value="">{messages.chooseOption}</option>
             {customers.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -282,15 +289,16 @@ function SaleForm({ onDone }: { onDone: () => void }) {
           </select>
         </label>
         {customer && (
-          <label>
+          <label className={FIELD}>
             {messages.saleVehicleLabel}
             <select
+              className={INPUT}
               aria-label={messages.saleVehicleLabel}
               value={vehicleId}
               onChange={(e) => setVehicleId(e.target.value)}
               required
             >
-              <option value="">—</option>
+              <option value="">{messages.chooseOption}</option>
               {customer.vehicles.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.plate} · {v.model}
@@ -299,14 +307,15 @@ function SaleForm({ onDone }: { onDone: () => void }) {
             </select>
           </label>
         )}
-      </fieldset>
+      </div>
       <fieldset>
-        <legend>{messages.saleTotal}</legend>
+        <legend className={GROUP}>{messages.saleItemsLabel}</legend>
         {lines.map((line, index) => (
           <div key={index} className="sale-line">
-            <label>
+            <label className={FIELD}>
               {messages.lineKindLabel}
               <select
+                className={INPUT}
                 aria-label={messages.lineKindLabel}
                 value={line.kind}
                 onChange={(e) =>
@@ -317,25 +326,10 @@ function SaleForm({ onDone }: { onDone: () => void }) {
                 <option value="product">{messages.kindProduct}</option>
               </select>
             </label>
-            <label>
-              {messages.lineItemLabel}
-              <select
-                aria-label={messages.lineItemLabel}
-                value={line.refId}
-                onChange={(e) => updateLine(index, { refId: e.target.value })}
-                required
-              >
-                <option value="">—</option>
-                {items(line.kind).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {money(item.price)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
+            <label className={FIELD}>
               {messages.saleQuantityLabel}
               <input
+                className={INPUT}
                 type="number"
                 inputMode="numeric"
                 min="1"
@@ -344,9 +338,27 @@ function SaleForm({ onDone }: { onDone: () => void }) {
                 onChange={(e) => updateLine(index, { quantity: e.target.value })}
               />
             </label>
+            <label className={FIELD}>
+              {messages.lineItemLabel}
+              <select
+                className={INPUT}
+                aria-label={messages.lineItemLabel}
+                value={line.refId}
+                onChange={(e) => updateLine(index, { refId: e.target.value })}
+                required
+              >
+                <option value="">{messages.chooseOption}</option>
+                {items(line.kind).map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {money(item.price)}
+                  </option>
+                ))}
+              </select>
+            </label>
             {lines.length > 1 && (
               <button
                 type="button"
+                className={`${TEXT_ACTION} justify-self-end`}
                 onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
               >
                 {messages.removeLine}
@@ -356,43 +368,49 @@ function SaleForm({ onDone }: { onDone: () => void }) {
         ))}
         <button
           type="button"
+          className={`${TEXT_ACTION} -ml-3 justify-self-start`}
           onClick={() =>
             setLines((current) => [...current, { kind: "service", refId: "", quantity: "1" }])
           }
         >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            add
+          </span>
           {messages.addLine}
         </button>
       </fieldset>
       <fieldset role="radiogroup" aria-required="true">
-        <legend>{messages.paymentLabel}</legend>
-        <PaymentChoice
-          name="payment-method"
-          value="cash"
-          checked={method === "cash"}
-          onChange={() => {
-            setMethod("cash");
-            setChannel("");
-            setError(null);
-          }}
-          inputRef={methodRef}
-          icon="cash"
-          label={messages.paymentCash}
-        />
-        <PaymentChoice
-          name="payment-method"
-          value="transfer"
-          checked={method === "transfer"}
-          onChange={() => {
-            setMethod("transfer");
-            setError(null);
-          }}
-          icon="transfer"
-          label={messages.paymentTransfer}
-        />
+        <legend className={GROUP}>{messages.paymentLabel}</legend>
+        <div className="grid gap-space-sm min-[360px]:grid-cols-2">
+          <PaymentChoice
+            name="payment-method"
+            value="cash"
+            checked={method === "cash"}
+            onChange={() => {
+              setMethod("cash");
+              setChannel("");
+              setError(null);
+            }}
+            inputRef={methodRef}
+            icon="cash"
+            label={messages.paymentCash}
+          />
+          <PaymentChoice
+            name="payment-method"
+            value="transfer"
+            checked={method === "transfer"}
+            onChange={() => {
+              setMethod("transfer");
+              setError(null);
+            }}
+            icon="transfer"
+            label={messages.paymentTransfer}
+          />
+        </div>
       </fieldset>
       {method === "transfer" && (
         <fieldset role="radiogroup" aria-required="true">
-          <legend>{messages.paymentChannelLabel}</legend>
+          <legend className={GROUP}>{messages.paymentChannelLabel}</legend>
           <div className="grid grid-cols-3 gap-space-xs">
             {PAYMENT_CHANNELS.map((id, index) => (
               <PaymentChoice
@@ -413,18 +431,19 @@ function SaleForm({ onDone }: { onDone: () => void }) {
           </div>
         </fieldset>
       )}
-      <p>
-        {messages.saleTotal}: <strong>{money(total)}</strong>
-      </p>
-      {error !== null && <p role="alert">{error}</p>}
-      <div className="form-actions">
+      <DrawerFoot
+        error={error}
+        total={
+          <p className="drawer-total m-0">
+            {messages.saleTotal}
+            <strong>{money(total)}</strong>
+          </p>
+        }
+      >
         <button type="submit" disabled={record.isPending}>
           {messages.recordSale}
         </button>
-        <button type="button" onClick={onDone}>
-          {messages.cancelForm}
-        </button>
-      </div>
+      </DrawerFoot>
     </form>
   );
 }

@@ -2,7 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { Drawer } from "../../shared/Drawer";
+import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { FIELD, INPUT } from "../../shared/formClasses";
 import {
   useSetServiceActive,
@@ -52,12 +52,11 @@ function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => 
           required
         />
       </label>
-      {update.isError && <p role="alert">{messages.genericError}</p>}
-      <div className="form-actions">
+      <DrawerFoot error={update.isError ? messages.genericError : null}>
         <button type="submit" disabled={update.isPending}>
           {messages.saveService}
         </button>
-      </div>
+      </DrawerFoot>
     </form>
   );
 }

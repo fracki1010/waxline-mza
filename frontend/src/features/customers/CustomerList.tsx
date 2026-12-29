@@ -1,7 +1,8 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { refusalMessage } from "../../shared/apiRefusal";
-import { Drawer } from "../../shared/Drawer";
+import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
+import { FIELD, INPUT } from "../../shared/formClasses";
 import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -29,20 +30,25 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="form" onSubmit={submit} aria-label={messages.addCustomer}>
-      <label>
+      <label className={FIELD}>
         {messages.customerNameLabel}
-        <input value={name} onChange={(e) => setName(e.target.value)} required />
+        <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required />
       </label>
-      <label>
+      <label className={FIELD}>
         {messages.customerPhoneLabel}
-        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+        <input
+          className={INPUT}
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          required
+        />
       </label>
-      {error !== null && <p role="alert">{error}</p>}
-      <div className="form-actions">
+      <DrawerFoot error={error}>
         <button type="submit" disabled={add.isPending}>
           {messages.addCustomer}
         </button>
-      </div>
+      </DrawerFoot>
     </form>
   );
 }

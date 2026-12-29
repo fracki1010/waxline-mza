@@ -73,16 +73,6 @@ const loaded = async () => {
 
 beforeEach(() => {
   vi.mocked(goTo).mockClear();
-  // jsdom has no modal dialogs. Like a browser, closing gives the focus back.
-  let opener: Element | null = null;
-  HTMLDialogElement.prototype.showModal = function () {
-    opener = document.activeElement;
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    (opener as HTMLElement | null)?.focus();
-  };
   sent = [];
   company = { name: "Lavadero Centro", status: "active", staff: [marina, julian, carla] };
   routes = {

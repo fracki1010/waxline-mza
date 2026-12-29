@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { Drawer } from "../../shared/Drawer";
+import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { FIELD, INPUT } from "../../shared/formClasses";
 import {
@@ -65,12 +65,11 @@ function NewServiceForm({ onDone }: { onDone: () => void }) {
           onChange={(e) => setPrice(e.target.value)}
         />
       </label>
-      {add.isError && <p role="alert">{messages.genericError}</p>}
-      <div className="form-actions">
+      <DrawerFoot error={add.isError ? messages.genericError : null}>
         <button type="submit" disabled={add.isPending}>
           {messages.addService}
         </button>
-      </div>
+      </DrawerFoot>
     </form>
   );
 }

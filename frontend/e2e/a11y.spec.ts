@@ -28,6 +28,10 @@ test("axe in a real browser on agenda, form and services", async ({ page }) => {
 
   await page.getByRole("button", { name: "Nueva cita" }).click();
   await expect(page.getByRole("form", { name: "Nueva cita" })).toBeVisible();
+  // Contrast is measured once the drawer has arrived.
+  await expect
+    .poll(() => page.getByRole("dialog").evaluate((d) => d.getAnimations().length))
+    .toBe(0);
   const form = await audit(page, "form");
 
   await page.getByRole("button", { name: "Cerrar", exact: true }).click();

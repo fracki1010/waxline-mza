@@ -67,10 +67,11 @@ describe("ProductList", () => {
     const row = (await screen.findByText("Cera")).closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
     const sheet = screen.getByRole("dialog");
-    for (const name of [messages.closeLabel, messages.decreaseStock, messages.increaseStock]) {
+    for (const name of [messages.decreaseStock, messages.increaseStock]) {
       expect(within(sheet).getByRole("button", { name })).toHaveClass("p-0");
     }
-    expect(within(sheet).getByText("3")).toBeInTheDocument();
+    expect(within(sheet).getByLabelText("Stock nuevo (lata)")).toHaveValue(3);
+    expect(within(sheet).getByText("Ahora hay 3 lata.")).toBeInTheDocument();
   });
 
   it("opens the new product screen from the floating button", async () => {
@@ -92,6 +93,21 @@ describe("ProductList", () => {
       expect(within(sheet).getByRole("alert")).toHaveTextContent(
         "No hay stock suficiente para esa venta.",
       ),
+    );
+  });
+
+  it("sends the exact difference for a stock that was typed", async () => {
+    renderList();
+    // 2.5 in stock: a plain float subtraction gives 0.30000000000000027.
+    const row = (await screen.findByText(/^Shampoo|^Silicona|^Desengrasante/)).closest(
+      "li",
+    ) as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
+    const sheet = screen.getByRole("dialog");
+    fireEvent.change(within(sheet).getByLabelText(/Stock nuevo/), { target: { value: "2.8" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(expect.objectContaining({ body: '{"delta":0.3,"reason":""}' })),
     );
   });
 

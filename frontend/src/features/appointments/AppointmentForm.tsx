@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { DrawerFoot } from "../../shared/Drawer";
 import { FIELD, INPUT } from "../../shared/formClasses";
 import { messages } from "../../shared/messages";
 import { ApiRefusal } from "../../shared/apiRefusal";
@@ -24,9 +25,8 @@ const ICON: Record<ServiceCategory, string> = {
   detailing: "auto_awesome",
 };
 
-const SECTION =
-  "flex flex-col gap-space-sm rounded-xl border-0 bg-surface-container-lowest p-space-md shadow-sm";
-const LEGEND = "flex items-center gap-2 font-title-md text-title-md text-on-surface";
+const SECTION = "flex flex-col gap-gutter";
+const LEGEND = "mb-space-sm font-title-md text-title-md font-semibold text-on-surface";
 
 interface Props {
   day: string;
@@ -142,7 +142,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
 
   return (
     <form
-      className="flex flex-col gap-space-md"
+      className="flex flex-col gap-space-lg"
       onSubmit={submit}
       aria-label={initial ? messages.editAppointment : messages.newAppointment}
     >
@@ -223,12 +223,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </section>
       )}
       <fieldset className={SECTION}>
-        <legend className={LEGEND}>
-          <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-            person
-          </span>
-          {messages.customerGroup}
-        </legend>
+        <legend className={LEGEND}>{messages.customerGroup}</legend>
         <label className={FIELD}>
           {messages.customerNameLabel}
           <input
@@ -250,12 +245,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </label>
       </fieldset>
       <fieldset className={SECTION}>
-        <legend className={LEGEND}>
-          <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-            directions_car
-          </span>
-          {messages.vehicleGroup}
-        </legend>
+        <legend className={LEGEND}>{messages.vehicleGroup}</legend>
         <label className={FIELD}>
           {messages.plateLabel}
           <input
@@ -276,20 +266,15 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </label>
         <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
       </fieldset>
-      <fieldset className={`${SECTION} p-0 shadow-none`}>
-        <legend className={`${LEGEND} px-0`}>
-          <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-            local_car_wash
-          </span>
-          {messages.serviceGroup}
-        </legend>
+      <fieldset className={SECTION}>
+        <legend className={LEGEND}>{messages.serviceGroup}</legend>
         <div className="flex flex-col gap-space-sm">
           {selectableServices.map((service) => {
             const selected = serviceId === service.id;
             return (
               <label
                 key={service.id}
-                className={`box-border flex w-full cursor-pointer items-center justify-between gap-space-sm rounded-xl p-space-md transition-all active:scale-[0.99] ${selected ? "bg-primary-fixed/40 shadow-md" : "bg-surface-container-lowest shadow-sm"}`}
+                className={`box-border flex w-full cursor-pointer items-center justify-between gap-space-sm rounded-xl border p-gutter transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.99] ${selected ? "border-primary bg-primary-fixed/40" : "border-outline-variant bg-surface-container-lowest"}`}
               >
                 <input
                   type="radio"
@@ -344,7 +329,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
             onChange={(e) => setEmployeeId(e.target.value)}
             required
           >
-            <option value="">—</option>
+            <option value="">{messages.chooseOption}</option>
             {selectableStaff.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.displayName}
@@ -354,12 +339,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </label>
       </fieldset>
       <fieldset className={SECTION}>
-        <legend className={LEGEND}>
-          <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-            schedule
-          </span>
-          {messages.slotLabel}
-        </legend>
+        <legend className={LEGEND}>{messages.slotLabel}</legend>
         <div className="grid grid-cols-4 gap-2">
           {FIXED_SLOT_STARTS.map((time) => (
             <label
@@ -417,50 +397,23 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           </div>
         )}
       </fieldset>
-      {error !== null && (
-        <p
-          role="alert"
-          className="rounded-xl bg-error-container px-3.5 py-3 font-body-sm text-body-sm text-on-error-container"
-        >
-          {error}
-        </p>
-      )}
-      <div className="flex items-center justify-between gap-space-md rounded-xl bg-surface-container-lowest p-space-md shadow-lg">
-        <div className="flex min-w-0 flex-col">
-          <span className="font-label-sm text-label-sm text-on-surface-variant">
-            {messages.saleTotal}
-          </span>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-headline-md text-headline-md text-on-surface">
-              {selectedService && typeof selectedService.price === "number"
-                ? money(selectedService.price)
-                : "—"}
-            </span>
-            {selectedService?.durationMinutes != null && (
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                · {messages.durationMinutes(String(selectedService.durationMinutes))}
-              </span>
-            )}
-          </div>
-        </div>
-        <button
-          type="submit"
-          disabled={save.isPending}
-          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 font-label-lg text-label-lg text-on-primary shadow-sm transition-all active:scale-95 disabled:opacity-75"
-        >
-          <span>{messages.saveAppointment}</span>
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            check
-          </span>
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={onDone}
-        className="min-h-[44px] border-0 bg-transparent px-space-sm font-label-lg text-label-lg text-primary"
+      <DrawerFoot
+        error={error}
+        total={
+          <p className="drawer-total m-0">
+            {selectedService?.durationMinutes != null
+              ? `${messages.saleTotal} · ${messages.durationMinutes(String(selectedService.durationMinutes))}`
+              : messages.saleTotal}
+            <strong>
+              {typeof selectedService?.price === "number" ? money(selectedService.price) : "—"}
+            </strong>
+          </p>
+        }
       >
-        {messages.cancelForm}
-      </button>
+        <button type="submit" disabled={save.isPending}>
+          {messages.saveAppointment}
+        </button>
+      </DrawerFoot>
     </form>
   );
 }
