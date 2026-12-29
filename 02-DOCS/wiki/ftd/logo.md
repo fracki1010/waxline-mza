@@ -22,7 +22,7 @@ In: the installed icon, the iPhone icon, the browser tab, and the three entry sc
 - The manifest and the browser bar take the navy of the logo, so the icon does not show as a square on the Android start screen.
 - For white paper: `02-DOCS/raw/logo/waxline-light.svg`.
 
-Out: the round W in the header of the signed-in app and of the super admin panel.
+Added the same day, at the owner's request ("Cambiar el de arriba"): the header of the signed-in app and of the super admin panel, where the full drawing at 40 px replaces the round W.
 
 ## Checklist
 - [x] Logo drawn and rendered at every size
@@ -31,6 +31,13 @@ Out: the round W in the header of the signed-in app and of the super admin panel
 - [x] Full gate, 2026-12-29: frontend 507/507, backend 742/742, end-to-end 30/30, lint, types and build clean, audit 0
 - [x] Review, 2026-12-29: `rsc risk` says tier 2, because two of the entry screens live in the `auth` folder (only the image changed there). Three fresh reviewers (correctness, security, tests), no findings
 - [x] The owner saw it and approved the drawing ("Sí, queda así")
+- [x] Header: seen at 320, 375 and 1280 px in the app and the panel, no overflow, axe clean
+- [ ] Header: review, the owner sees it, commit and release
+
+## Release
+2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.
 
 ## Next
-The owner decides on the commit and the release. A phone that already has the app installed may keep the old icon until it is added again.
+The owner looks at the header and decides on its commit and release.
+
+The owner checks the icon on a real phone. One that already has the app installed may keep the old icon until it is added again.
