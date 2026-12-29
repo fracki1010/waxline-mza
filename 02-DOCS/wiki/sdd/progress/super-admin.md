@@ -345,6 +345,14 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - walked with generated accounts: super admin sign-in, a username already in use refused (409), an account added, wrong password refused (401), staff sign-in without a code into the right company, its customer and sale read, the old sale without a payment, the super admin panel refused to staff, and no access after signing out.
 - not covered: the owner's own password. Password checking is the same as in the published version.
 
+## T030 — 2026-12-29 (move to production)
+
+- status: published on the owner's yes, after they confirmed that no device had pending changes. The owner's own sign-in and the super admin account are still pending.
+- shipped: `13d8238`. API revision `waxline-api-00014-ncf` at 100% (before: `waxline-api-00013-76g`). Hosting before: version `af2c7bd10563802c`, released 2026-12-23T16:53:42Z.
+- data: backup made right before; the first company "Waxline" registered on the existing database; counts equal before and after registering and after both deploys (2 sales, 1 customer, 2 staff, both found by the company).
+- checked: health 200 through Hosting, published bundle identical to the build, new `/admin` sign-in shown, protected routes answer 401, an unknown user is refused through the control database, no errors in the log of the new revision, service worker installed in a clean Chromium. The desktop app's own browser refuses to install it; a limit of that browser.
+- not checked: a real iPhone, and any screen behind the sign-in in production.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
