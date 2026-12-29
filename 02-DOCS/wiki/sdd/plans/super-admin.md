@@ -115,7 +115,8 @@ activity.list(before?) -> { entries, next } | null      (null: not a cursor this
 | --- | --- |
 | `POST /api/auth/sign-in` `{ companyCode, username, password }` | `{ user, company: { id, name, code } }` · 400 a field is empty · 401 generic · 403 suspended, only after a correct password · 429 |
 | `GET /api/auth/me` | same body as sign-in |
-| `POST /api/admin/auth/sign-in`, `POST /api/admin/auth/sign-out`, `GET /api/admin/auth/me` | same rules as staff, without a company |
+| `POST /api/admin/auth/sign-out`, `GET /api/admin/auth/me` | same rules as staff, without a company |
+| `POST /api/auth/sign-in`, `GET /api/auth/me` | staff: `{user, company}`; super admin: `{admin: {id, displayName}}` and nothing else (T035) |
 | `GET /api/admin/companies` | id, name, code, status, createdAt, staffCount (`null` when that company's database fails or takes over 3 seconds) |
 | `POST /api/admin/companies` `{ requestId, name, code, staff: { displayName, username, password } }` | 201 company · 200 on replay |
 | `GET /api/admin/companies/:id` | company and its staff: id, displayName, username, active; `staff` is `null` when that database fails or takes over 3 seconds, so the company can still be opened and suspended |
@@ -261,6 +262,7 @@ Test commands run inside `backend/` or `frontend/` according to the path (`test/
 | T033 |  | End-to-end tests, README and the move without a code | e2e all pass; no "company code" left outside the history in `02-DOCS` | T032 | AC12, AC18 | 1 |
 | T034 |  | Full gate, three independent reviews of T031 to T033, fixes | gate green in one run; no open blocker | T033 | all | 2 |
 | T029 |  | Rehearsal on a copy of production, taken and restored by the owner | counts equal before and after, and the owner signs in to the copy with their usual username and password; result saved without personal data | T034 | AC12 | 1 |
+| T035 |  | One sign-in for everybody: the staff route recognises a super admin, the panel's own form and route are removed, a super admin's username is reserved | tests for AC11, AC16, AC19, AC20 and AC21 seen failing and then green; full gate; three independent reviews | T030 | AC11, AC16, AC19, AC20, AC21 | 2 |
 | T030 |  | Production move | **The owner's explicit yes that day.** Counts equal, `/api/health` 200, the owner signs in as staff and as super admin | T029 | AC12 | 2 |
 
 ### Interfaces
