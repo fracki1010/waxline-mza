@@ -361,6 +361,12 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - risk: tier 2 (auth). Panel of three; round 1: 6 unique findings, no blocker, 3 fixed (L55 form flash, L56 saved signed-out copy, L57 weak test), 3 accepted (L58, L59, L60). Round 2 on the fixes: 2 nits, accepted: with a saved signed-out copy the form shows until the server answers, and only the super admin case of that path has a test.
 - controls: tests, build, security and traceability passed; see the [verification](../verifications/super-admin-2026-12-29-r2.md).
 
+## T035 — 2026-12-29 (release)
+
+- status: published on the owner's yes, from `46db55f` (code `2388303`). API revision `waxline-api-00015-8h8` at 100% (before: `waxline-api-00014-ncf`), then Hosting, bundle `index-DUkyYYDo.js`, identical to the build.
+- checked in production: health 200, protected routes 401, `/admin` without a session goes to the one form in a single hop and stays, record counts equal, no errors in the new revision's log.
+- pending: the owner's sign-in as super admin from their iPhone.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
