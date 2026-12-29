@@ -28,13 +28,19 @@ Decisions:
 Out: card payments, splitting a payment, editing the payment afterwards, and day totals by payment method. The owner confirmed on 2026-12-29 leaving out card, split payments and totals by method.
 
 ## Checklist
-- [ ] Server: payment stored, returned and validated; one sale can be read; another company's sale is not found
-- [ ] New-sale form asks for the payment, also for a product sale queued offline
-- [ ] Card shows the payment and opens the detail; cancelling exists only in the detail
-- [ ] Accessible by keyboard and at phone width, seen in a browser
-- [ ] Full gate, `rsc risk` and the review it asks for
+- [x] Server: payment stored, returned and validated; one sale can be read; another company's sale is not found
+- [x] New-sale form asks for the payment, also for a product sale queued offline
+- [x] Card shows the payment and opens the detail; cancelling exists only in the detail
+- [x] Accessible by keyboard and at phone width, seen in a browser
+- [x] Full gate, `rsc risk` and the review it asks for
 
 ## Evidence
+- Full gate in one run on 2026-12-29, after the last fix: backend 729/729 (93.43% lines), frontend 489/489 (94.98%), e2e 23/23, lint, types and build clean, audit 0 in both.
+- Seen failing first: 18 server tests and 12 screen tests by the agent that built it; the scroll, focus and server-failure tests by the orchestrator.
+- The e2e records a sale by Mercado Pago, opens the detail, cancels it there and checks that the stock is back. Axe finds nothing on the form, the list and the detail.
+- Screens looked at 390 px and, for the form, 320 px. The detail opened scrolled, with its title under the top bar: fixed in `useScreenFocus`, so every screen now opens at the top. No new screenshot of the detail after that fix; the e2e checks its scroll is 0.
+- `rsc risk`: tier 1, one fresh reviewer. No blocker. Fixed: the last opened card took the focus again after changing the day, and a server failure hid a sale the list already had. The fixes were tested, not reviewed again.
+- Accepted: no test proves that the heading is focused without scrolling, because jsdom has no layout.
 
 ## Next
-Build it once the sign-in change (T031 to T034) has passed its gate: both edit `frontend/src/shared/messages.ts`.
+Commit and push only when the owner says so. It reaches production with the move to companies.
