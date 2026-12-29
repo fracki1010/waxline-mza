@@ -33,7 +33,7 @@ Out: creating a customer from the sale, the screens behind the drawers, the supe
 - [x] Seen at 320, 375 and 1280 px; axe clean
 - [x] Full gate
 - [x] `rsc risk` and the review it asks for
-- [ ] The owner sees it
+- [x] The owner saw it and approved the release ("Sí, publicalo", 2026-12-29)
 
 ## Evidence
 - Frontend 506/506 unit tests (95.60% lines), 30/30 end-to-end, lint, types and build clean, audit 0. Backend unchanged, 742/742.
@@ -44,4 +44,4 @@ Out: creating a customer from the sale, the screens behind the drawers, the supe
 Not checked: a real phone.
 
 ## Next
-The owner looks at the captures and decides on the commit and the release.
+Release to Hosting, then the owner tries the drawers on a real phone.
