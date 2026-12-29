@@ -53,7 +53,7 @@ A signed-in super admin can:
 - see a company's staff accounts, add one, reset its password, and disable or re-enable it;
 - see the history of actions taken in the panel.
 
-Staff cannot open the panel or do any of this. A super admin cannot open a company's working screens. Staff sign in with their username and password, and the app knows which company they belong to.
+Staff cannot open the panel or do any of this. A super admin cannot open a company's working screens. Everybody signs in on the same screen with a username and a password. The app knows whether the account is a super admin, who goes straight to the companies, or staff, who go to their own company.
 
 Nobody can become super admin from the app; the first account is created outside it, as the first staff account is today.
 
@@ -62,7 +62,7 @@ The panel has five screens. This table is the proposed reference; the owner must
 
 | Screen | Shows | Main action |
 | --- | --- | --- |
-| Super admin sign-in | Username and password | Sign in |
+| Sign-in (shared with staff) | Username and password | Sign in |
 | Companies | Name, status, creation date, number of staff accounts | New company |
 | New company | Company name; first staff member's name, username and initial password | Create company |
 | Company detail | Name, status, creation date, staff accounts and their status | Add staff account |
@@ -116,6 +116,9 @@ Automated tests, at least one per acceptance criterion, using two companies load
 - **AC16** Given an unknown username, When it is submitted with any password, Then the response has the same status, message and shape as a wrong password for an existing account.
 - **AC17** Given 5 failed attempts for one username, When any other person, of the same or another company, signs in correctly, Then access is granted.
 - **AC18** Given staff of two companies, When each signs in with only username and password on the same device, Then each enters their own company, and no screen asks for or shows a company code.
+- **AC19** Given a super admin account, When its username and password are submitted on the one sign-in screen, Then the companies list opens and no company screen is shown, even if a staff account has the same username. When the app is opened again with that session alive, Then it opens the companies list.
+- **AC20** Given nobody signed in as super admin, When the panel address is opened, Then the app goes to the one sign-in screen, or to the person's company if staff are signed in. There is no other sign-in form or sign-in route.
+- **AC21** Given a super admin's username, When the panel is asked to create a staff account with it, Then it is refused as taken.
 
 ## Points to clarify
 - **suposición tomada** — up to about 50 companies in the first year. *Base:* the owner manages them personally. *Riesgo:* with two or three, separate installations would be cheaper; with hundreds, the list needs more than a name search.
@@ -124,7 +127,7 @@ Automated tests, at least one per acceptance criterion, using two companies load
 - **suposición tomada** — the current staff may have to sign in once more after the move. *Base:* today's sessions do not belong to a company. *Riesgo:* the move needs notice and a quiet hour, with no offline changes waiting on any phone.
 - **suposición tomada** — the super admin adds staff accounts and resets passwords. *Base:* the owner chose "administer the company", and staff have no account screens today. *Riesgo:* if companies should manage their own staff, roles inside a company come into scope.
 - **suposición tomada** — the super admin types the initial password and hands it over in person. *Base:* there is no email in the app. *Riesgo:* the super admin knows that password, and staff cannot change it themselves.
-- **suposición tomada** — the panel is a separate area of the same app, with its own sign-in. *Base:* one installation to maintain. *Riesgo:* a separate address would change how it is delivered, not what it does.
+- **suposición tomada** — the panel is a separate area of the same app; since 2026-12-29 it shares the sign-in. *Base:* one installation to maintain. *Riesgo:* a separate address would change how it is delivered, not what it does.
 - **suposición tomada** — there is a single super admin at first, though Activity records who acted. *Base:* the owner speaks of "las empresas que tengo". *Riesgo:* several super admins would need account screens.
 - **suposición tomada** — super admin sessions follow the same 14-day rule as staff. *Base:* consistency. *Riesgo:* this account controls every company, so a shorter session may be wiser.
 - **suposición tomada** — a new company starts empty except for the defaults the app needs to work. *Base:* services and prices differ per business. *Riesgo:* the owner may want a starter catalogue.
@@ -136,8 +139,10 @@ Automated tests, at least one per acceptance criterion, using two companies load
 - 2026-12-22 · How does the app know a person's company at sign-in? → A company code typed with the username and password → owner answer: "Código de empresa". Unique usernames were recommended and not chosen: they would keep the sign-in screen unchanged but stop two companies from using the same username.
 - 2026-12-28 · Should staff type a company code? → No, the app must know the company from the user → owner: "no quiero que pida codigo de empresa, quiero que al loguearme sepa de que empresa es el usuario". It replaces the 2026-12-22 answer.
 - 2026-12-28 · Can usernames repeat between companies? → No → owner answer: "Sí, usuario único".
+- 2026-12-29 · One sign-in or two? → One: a super admin account goes straight to the companies and every other account to its company → owner: "un solo ingreso donde [la cuenta de super admin] entra directo a las empresas y el resto de las cuentas a su empresa". They were told that this username stops working for the car wash.
 
 ## Revisions
+- 2026-12-29 — One sign-in for everybody (AC19, AC20, AC21), asked for by the owner after signing in twice on the wrong form in production.
 - 2026-12-28 — Sign-in without a company code, asked for by the owner after seeing it in the rehearsal. AC12, AC15, AC16, AC17 and AC18 changed; the numbers were kept. The text approved on 2026-12-22 is in git (`9ec5662`).
 
 ## Recorded objection

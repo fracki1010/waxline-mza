@@ -7,7 +7,7 @@ timestamp: 2026-12-29T10:45:00Z
 topic: ftd
 author: Franco
 branch: main
-status: in-progress
+status: done
 ---
 # Payment method and sale detail
 
@@ -35,7 +35,7 @@ Out: card payments, splitting a payment, editing the payment afterwards, and day
 - [x] Full gate, `rsc risk` and the review it asks for
 
 ## Evidence
-- Full gate in one run on 2026-12-29, after the last fix: backend 729/729 (93.43% lines), frontend 489/489 (94.98%), e2e 23/23, lint, types and build clean, audit 0 in both.
+- Full gate in one run on 2026-12-29, after the last fix: backend 729/729 (93.43% lines), frontend 490/490 (94.98%), e2e 23/23, lint, types and build clean, audit 0 in both.
 - Seen failing first: 18 server tests and 12 screen tests by the agent that built it; the scroll, focus and server-failure tests by the orchestrator.
 - The e2e records a sale by Mercado Pago, opens the detail, cancels it there and checks that the stock is back. Axe finds nothing on the form, the list and the detail.
 - Screens looked at 390 px and, for the form, 320 px. The detail opened scrolled, with its title under the top bar: fixed in `useScreenFocus`, so every screen now opens at the top. No new screenshot of the detail after that fix; the e2e checks its scroll is 0.
@@ -43,4 +43,4 @@ Out: card payments, splitting a payment, editing the payment afterwards, and day
 - Accepted: no test proves that the heading is focused without scrolling, because jsdom has no layout.
 
 ## Next
-Commit and push only when the owner says so. It reaches production with the move to companies.
+Nothing. Committed as `ff389f3` and published on 2026-12-29 with the move to companies.

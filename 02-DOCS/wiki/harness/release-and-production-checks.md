@@ -20,7 +20,7 @@ aliases: []
 
 Production is only published on the owner's explicit yes. Work lands on `main` first; the deploy is a separate step.
 
-> **On hold:** nothing may be deployed from `main` until [the move to companies](../../../deploy/move-to-companies.md) is done, on the owner's explicit yes that day.
+The [move to companies](../../../deploy/move-to-companies.md) was done on 2026-12-29, so `main` can be deployed again. If the API and the front end both change, deploy the API first.
 
 ## Publish
 

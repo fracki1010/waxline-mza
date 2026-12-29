@@ -164,3 +164,10 @@ Options    — usernames unique across all companies; or repeated usernames, ask
 Decision   — unique usernames. It replaces "Staff sign in with a company code" (2026-12-22).
 Why        — the owner answered "Sí, usuario único". The sign-in screen stays as in production, and only the super admin, who creates every account, ever sees that a username is taken.
 Accepted   — two companies cannot both have a "juan". The code in `08289a7` still uses the company code and has to change before the move.
+
+## 2026-12-29 — One sign-in for staff and super admin  (feature: super-admin, task: T035)
+Context    — in production the owner signed in twice on the staff form, looking for the panel. The two forms looked alike.
+Options    — a link between the two forms; or one form where the server recognises the account.
+Decision   — one form at "/", and the panel's own form and route are removed. A super admin's username is only theirs: it never falls back to a staff account with the same name, and no company can create one.
+Why        — the owner asked for "un solo ingreso". It replaces the assumption that the panel has its own sign-in (2026-12-22).
+Accepted   — a staff account that shares the name cannot sign in; `create-admin` and `register-company` do not warn about it. Whoever knows a super admin's username can keep it locked, as before.
