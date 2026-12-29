@@ -320,6 +320,15 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - T001 to T028 and the review fixes are in `08289a7` on `main`, on the owner's yes. Earlier entries that say "not committed" describe their own day. Not deployed.
 - do not deploy from `main` before the move (T030): an urgent production fix starts from `a5e30c8`.
 
+## T029 — 2026-12-28 (first run, not complete)
+
+- status: open. Run by the agent on the owner's word ("hacelo vos"), on code `08289a7`.
+- backup: 67,672 documents restored, 0 failed; most are the Atlas sample database. The production database is named `test`.
+- counts: equal in production, in the copy and after registering it as a company.
+- super admin: created, signed in, saw the company with its 2 staff accounts, refused on operational data, signed out.
+- not done: the owner's sign-in on the copy. The copy recorded none.
+- the owner then asked for sign-in without a company code, so the rehearsal has to be repeated with that change. The local copy was deleted; the backup file is still in the owner's home folder.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
