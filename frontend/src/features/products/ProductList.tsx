@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
-import { FIELD, INPUT } from "../../shared/formClasses";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -122,9 +121,6 @@ function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Pro
   );
 }
 
-const STEP =
-  "flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-outline bg-surface-container-lowest p-0 text-on-surface";
-
 function StockForm({ product, onDone }: { product: Product; onDone: () => void }) {
   const adjust = useAdjustStock();
   const current = Number(product.quantity);
@@ -148,59 +144,54 @@ function StockForm({ product, onDone }: { product: Product; onDone: () => void }
 
   return (
     <form className="form" onSubmit={submit}>
-      <div className="grid gap-1.5">
-        <label htmlFor="new-stock" className={FIELD}>
-          {messages.newStockLabel(product.unit)}
-        </label>
-        <div className="flex gap-space-sm">
-          <button
-            type="button"
-            aria-label={messages.decreaseStock}
-            className={STEP}
-            onClick={() => step(-1)}
-          >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+      <div className="grid gap-2">
+        <div className="sheet-amount">
+          <button type="button" aria-label={messages.decreaseStock} onClick={() => step(-1)}>
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               remove
             </span>
           </button>
-          <input
-            id="new-stock"
-            className={`${INPUT} min-w-0 text-center font-semibold tabular-nums`}
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.001"
-            required
-            aria-describedby="current-stock"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-          <button
-            type="button"
-            aria-label={messages.increaseStock}
-            className={STEP}
-            onClick={() => step(1)}
-          >
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+          <label>
+            <input
+              aria-label={messages.newStockLabel(product.unit)}
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.001"
+              required
+              aria-describedby="current-stock"
+              // As wide as its digits, so the unit stays next to them.
+              style={{ width: `${Math.max(1, value.length) + 0.1}ch` }}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+            <span aria-hidden="true">{product.unit}</span>
+          </label>
+          <button type="button" aria-label={messages.increaseStock} onClick={() => step(1)}>
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               add
             </span>
           </button>
         </div>
-        <p id="current-stock" className="m-0 font-body-sm text-body-sm text-on-surface-variant">
+        <p
+          id="current-stock"
+          className="m-0 px-1 font-body-md text-body-md text-on-surface-variant"
+        >
           {messages.currentStock(`${formatQuantity(product.quantity)} ${product.unit}`)}
         </p>
       </div>
-      <label className={FIELD}>
-        {messages.stockReasonLabel}
-        <input
-          type="text"
-          maxLength={200}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder={messages.stockReasonPlaceholder}
-          className={INPUT}
-        />
-      </label>
+      <div className="sheet-fields">
+        <label>
+          <span>{messages.stockReasonLabel}</span>
+          <input
+            type="text"
+            maxLength={200}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={messages.stockReasonPlaceholder}
+          />
+        </label>
+      </div>
       <DrawerFoot error={error}>
         <button type="submit" disabled={adjust.isPending}>
           {messages.saveStockChanges}
@@ -323,7 +314,8 @@ export function ProductList() {
       </ul>
       <Drawer
         open={adjusting !== null}
-        title={`${messages.adjustStockTitle}: ${adjusting?.name}`}
+        title={adjusting?.name ?? ""}
+        label={`${messages.adjustStockTitle}: ${adjusting?.name}`}
         onClose={() => setAdjusting(null)}
       >
         {adjusting !== null && (

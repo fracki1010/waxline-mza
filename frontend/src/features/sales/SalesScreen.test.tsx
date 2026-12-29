@@ -19,8 +19,16 @@ const customers = [
     phone: "1155550000",
     vehicles: [{ id: "v1", plate: "AB123CD", model: "Gol" }],
   },
+  { id: "c2", name: "Raúl Sosa", phone: "1155550001", vehicles: [] },
 ];
-const services = [{ id: "s1", name: "Lavado completo", active: true, price: 5000 }];
+const services = [
+  { id: "s1", name: "Lavado completo", active: true, price: 5000 },
+  { id: "s2", name: "Encerado", active: true, price: null },
+  { id: "s3", name: "Pulido", active: false, price: 9000 },
+];
+const products = [
+  { id: "p1", name: "Cera", unit: "lata", price: 1500, quantity: "4.000", active: true },
+];
 const sales = [
   {
     id: "sale1",
@@ -84,7 +92,7 @@ beforeEach(() => {
       if (path === "/api/sales/sale1") return json({ error: { code: "INTERNAL" } }, 500);
       if (path === "/api/customers") return json({ customers });
       if (path === "/api/services") return json({ services });
-      if (path === "/api/products") return json({ products: [] });
+      if (path === "/api/products") return json({ products });
       return json({ error: { code: "NOT_FOUND", message: "x" } }, 404);
     }),
   );
@@ -100,6 +108,14 @@ function renderScreen() {
       <SalesScreen />
     </QueryClientProvider>,
   );
+}
+
+// Picks the car by its plate and adds the service.
+async function fillSale() {
+  await screen.findByRole("button", { name: "Agregar: Lavado completo" });
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ab 123" } });
+  fireEvent.click(await screen.findByRole("button", { name: /AB123CD/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Agregar: Lavado completo" }));
 }
 
 describe("SalesScreen", () => {
@@ -182,14 +198,9 @@ describe("SalesScreen", () => {
     renderScreen();
     await screen.findAllByText(/Ana Pérez/);
     fireEvent.click(screen.getByRole("button", { name: "Nueva venta" }));
-    // Options load asynchronously; selecting before they exist leaves the select empty.
-    await screen.findByRole("option", { name: "Ana Pérez" });
-    await screen.findByRole("option", { name: /Lavado completo/ });
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "c1" } });
-    fireEvent.change(screen.getByLabelText("Vehículo"), { target: { value: "v1" } });
-    fireEvent.change(screen.getByLabelText("Elemento"), { target: { value: "s1" } });
+    await fillSale();
     fireEvent.click(screen.getByRole("radio", { name: "Efectivo" }));
-    fireEvent.click(screen.getByRole("button", { name: "Registrar venta" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Registrar venta/ }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "No hay stock suficiente para esa venta.",
@@ -209,23 +220,127 @@ describe("SalesScreen", () => {
     );
   });
 
+  describe("the car and what was sold", () => {
+    async function openForm() {
+      renderScreen();
+      await screen.findAllByText(/Ana Pérez/);
+      fireEvent.click(screen.getByRole("button", { name: "Nueva venta" }));
+      await screen.findByRole("button", { name: "Agregar: Lavado completo" });
+    }
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: /^Registrar venta/ }));
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+    it("shows the car that was picked and lets it be changed, keeping the focus", async () => {
+      await openForm();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ana" } });
+      press(/AB123CD/);
+      expect(screen.queryByRole("searchbox")).toBeNull();
+      const change = screen.getByRole("button", { name: "Cambiar" });
+      expect(change).toHaveFocus();
+      fireEvent.click(change);
+      expect(screen.getByRole("searchbox")).toHaveFocus();
+    });
+
+    it("shows a customer without vehicles but does not let it be picked", async () => {
+      await openForm();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "raul" } });
+      expect(screen.getByText("Raúl Sosa")).toBeVisible();
+      expect(screen.getByText("Sin vehículos cargados.")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Raúl Sosa/ })).toBeNull();
+    });
+
+    it("lists only what can be sold", async () => {
+      await openForm();
+      expect(screen.queryByText("Encerado")).toBeNull();
+      expect(screen.queryByText("Pulido")).toBeNull();
+    });
+
+    it("adds, types and removes a quantity, with the total in the button", async () => {
+      await openForm();
+      press("Agregar: Lavado completo");
+      press("Sumar uno: Lavado completo");
+      expect(screen.getByRole("button", { name: /^Registrar venta/ })).toHaveTextContent("$10.000");
+      const quantity = screen.getByLabelText("Cantidad: Lavado completo");
+      fireEvent.change(quantity, { target: { value: "" } });
+      fireEvent.change(quantity, { target: { value: "3" } });
+      expect(screen.getByRole("button", { name: /^Registrar venta/ })).toHaveTextContent("$15.000");
+      for (let i = 0; i < 3; i++) press("Quitar uno: Lavado completo");
+      expect(screen.queryByLabelText("Cantidad: Lavado completo")).toBeNull();
+      expect(screen.getByRole("button", { name: "Agregar: Lavado completo" })).toHaveFocus();
+    });
+
+    it("keeps the line while a zero is being typed over", async () => {
+      await openForm();
+      press("Agregar: Lavado completo");
+      const quantity = screen.getByLabelText("Cantidad: Lavado completo");
+      fireEvent.change(quantity, { target: { value: "0" } });
+      fireEvent.change(quantity, { target: { value: "20" } });
+      expect(quantity).toBeInTheDocument();
+      expect(quantity).toHaveValue(20);
+    });
+
+    it("goes back to an invalid quantity left in the other list", async () => {
+      await openForm();
+      await fillSale();
+      fireEvent.change(screen.getByLabelText("Cantidad: Lavado completo"), {
+        target: { value: "" },
+      });
+      fireEvent.click(screen.getByRole("radio", { name: "Productos" }));
+      submit();
+      expect(screen.getByRole("alert")).toBeVisible();
+      expect(screen.getByLabelText("Cantidad: Lavado completo")).toHaveFocus();
+      expect(calls.some((c) => c.method === "POST")).toBe(false);
+    });
+
+    it("keeps services and products together in one sale", async () => {
+      await openForm();
+      await fillSale();
+      fireEvent.click(screen.getByRole("radio", { name: "Productos" }));
+      press("Agregar: Cera");
+      expect(screen.getByRole("radio", { name: "Servicios (1)" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("radio", { name: "Efectivo" }));
+      submit();
+      await waitFor(() =>
+        expect(calls.find((c) => c.path === "/api/sales" && c.method === "POST")?.body).toEqual(
+          expect.objectContaining({
+            lines: [
+              { kind: "service", refId: "s1", quantity: 1 },
+              { kind: "product", refId: "p1", quantity: 1 },
+            ],
+          }),
+        ),
+      );
+    });
+
+    it("says what is missing and takes the focus there, one thing at a time", async () => {
+      await openForm();
+      submit();
+      expect(screen.getByRole("alert")).toHaveTextContent("Elegí el vehículo del cliente.");
+      expect(screen.getByRole("searchbox")).toHaveFocus();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ab123" } });
+      press(/AB123CD/);
+      submit();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Agregá al menos un servicio o producto.",
+      );
+      expect(screen.getByRole("radio", { name: "Servicios" })).toHaveFocus();
+      expect(calls.some((c) => c.method === "POST")).toBe(false);
+    });
+  });
+
   describe("the payment in the new-sale form", () => {
     async function openForm() {
       renderScreen();
       await screen.findAllByText(/Ana Pérez/);
       fireEvent.click(screen.getByRole("button", { name: "Nueva venta" }));
-      await screen.findByRole("option", { name: "Ana Pérez" });
-      await screen.findByRole("option", { name: /Lavado completo/ });
-      fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "c1" } });
-      fireEvent.change(screen.getByLabelText("Vehículo"), { target: { value: "v1" } });
-      fireEvent.change(screen.getByLabelText("Elemento"), { target: { value: "s1" } });
+      await fillSale();
     }
-    const submit = () => fireEvent.click(screen.getByRole("button", { name: "Registrar venta" }));
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: /^Registrar venta/ }));
     const posted = () => calls.filter((c) => c.path === "/api/sales" && c.method === "POST");
 
     it("asks for the quantity sold, not the stock", async () => {
       await openForm();
-      expect(screen.getByLabelText("Cantidad")).toHaveValue(1);
+      expect(screen.getByLabelText("Cantidad: Lavado completo")).toHaveValue(1);
     });
 
     it("asks how it was paid with nothing preselected", async () => {

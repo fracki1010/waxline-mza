@@ -1,7 +1,6 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { ApiRefusal, refusalMessage } from "../../shared/apiRefusal";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
-import { FIELD, INPUT } from "../../shared/formClasses";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -49,24 +48,16 @@ function VehicleForm({ customerId, onDone }: { customerId: string; onDone: () =>
 
   return (
     <form className="form" onSubmit={submit} aria-label={messages.addVehicle}>
-      <label className={FIELD}>
-        {messages.plateLabel}
-        <input
-          className={INPUT}
-          value={plate}
-          onChange={(e) => setPlate(e.target.value)}
-          required
-        />
-      </label>
-      <label className={FIELD}>
-        {messages.modelLabel}
-        <input
-          className={INPUT}
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          required
-        />
-      </label>
+      <div className="sheet-fields">
+        <label>
+          <span>{messages.plateLabel}</span>
+          <input value={plate} onChange={(e) => setPlate(e.target.value)} required />
+        </label>
+        <label>
+          <span>{messages.modelLabel}</span>
+          <input value={model} onChange={(e) => setModel(e.target.value)} required />
+        </label>
+      </div>
       <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
       <DrawerFoot error={error}>
         <button type="submit" disabled={add.isPending}>

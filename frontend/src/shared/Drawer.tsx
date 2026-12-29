@@ -10,11 +10,13 @@ const FLICK = 0.11; // px per ms: a quick flick closes it whatever the distance
 export function Drawer({
   open,
   title,
+  label = title,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  label?: string; // what the dialog is called when the title alone does not say what it does
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -25,9 +27,13 @@ export function Drawer({
     null,
   );
   // What was on screen stays there while the sheet slides away.
-  const [shown, setShown] = useState<{ title: string; children: ReactNode } | null>(null);
+  const [shown, setShown] = useState<{
+    title: string;
+    label: string;
+    children: ReactNode;
+  } | null>(null);
   if (open && (shown?.title !== title || shown.children !== children)) {
-    setShown({ title, children });
+    setShown({ title, label, children });
   }
 
   useLayoutEffect(() => {
@@ -75,7 +81,7 @@ export function Drawer({
   return (
     <dialog
       ref={dialog}
-      aria-label={shown?.title}
+      aria-label={shown?.label}
       className="drawer"
       onInput={() => (typed.current = true)}
       onClick={(event) => {
@@ -120,8 +126,18 @@ export function Drawer({
               {shown.title}
             </h2>
             <button type="button" className="drawer-close" onClick={onClose}>
-              <span className="material-symbols-outlined" aria-hidden="true">
-                close
+              <span aria-hidden="true">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
               </span>
               <span className="sr-only">{messages.closeDrawer}</span>
             </button>
@@ -133,17 +149,9 @@ export function Drawer({
   );
 }
 
-// Last part of the form in a drawer: stays in view while the fields scroll, so the action, the
-// total and the reason of a refusal never have to be looked for.
-export function DrawerFoot({
-  error,
-  total,
-  children,
-}: {
-  error?: string | null;
-  total?: ReactNode;
-  children: ReactNode;
-}) {
+// Last part of the form in a drawer: stays in view while the fields scroll, so the action and the
+// reason of a refusal never have to be looked for. An amount goes inside the button, in a <strong>.
+export function DrawerFoot({ error, children }: { error?: string | null; children: ReactNode }) {
   return (
     <div className="drawer-foot">
       {error && (
@@ -151,10 +159,7 @@ export function DrawerFoot({
           {error}
         </p>
       )}
-      <div className="drawer-actions">
-        {total}
-        {children}
-      </div>
+      {children}
     </div>
   );
 }

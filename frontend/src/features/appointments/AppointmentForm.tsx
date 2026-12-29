@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { DrawerFoot } from "../../shared/Drawer";
-import { FIELD, INPUT } from "../../shared/formClasses";
 import { messages } from "../../shared/messages";
 import { ApiRefusal } from "../../shared/apiRefusal";
-import { useServices, useStaff, type ServiceCategory } from "../services/services";
-import { categoryOf } from "../services/ServiceFields";
+import { useServices, useStaff } from "../services/services";
 import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
+import { CustomerSearch } from "../customers/CustomerSearch";
 import { useCustomers, type Customer, type Vehicle } from "../customers/customers";
 import { useSaveAppointment, type Appointment } from "./appointments";
 import { FIXED_SLOT_STARTS, addOneHour, instantOn, rangeProblem } from "./slots";
@@ -18,15 +17,6 @@ const REFUSAL_MESSAGES: Record<string, string> = {
 };
 
 const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
-
-// Each category has its own icon; the data holds no icon of its own (same mapping as the services list).
-const ICON: Record<ServiceCategory, string> = {
-  lavados: "local_car_wash",
-  detailing: "auto_awesome",
-};
-
-const SECTION = "flex flex-col gap-gutter";
-const LEGEND = "mb-space-sm font-title-md text-title-md font-semibold text-on-surface";
 
 interface Props {
   day: string;
@@ -142,210 +132,110 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
 
   return (
     <form
-      className="flex flex-col gap-space-lg"
+      className="form"
       onSubmit={submit}
       aria-label={initial ? messages.editAppointment : messages.newAppointment}
     >
       {initial === undefined && (
-        <section className={SECTION}>
-          <div className="flex items-center gap-space-sm">
-            <div className="relative min-w-0 flex-1">
+        <CustomerSearch
+          term={term}
+          onTerm={setTerm}
+          results={matches}
+          onPick={pickCustomer}
+          action={
+            <button type="button" className="sheet-text-button" onClick={startNew}>
+              {messages.newButton}
+            </button>
+          }
+        />
+      )}
+      <fieldset>
+        <legend className="sheet-legend">{messages.customerGroup}</legend>
+        <div className="sheet-fields">
+          <label>
+            <span>{messages.customerNameLabel}</span>
+            <input
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            <span>{messages.customerPhoneLabel}</span>
+            <input
+              type="tel"
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              required
+            />
+          </label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="sheet-legend">{messages.vehicleGroup}</legend>
+        <div className="sheet-fields">
+          <label>
+            <span>{messages.plateLabel}</span>
+            <input value={plate} onChange={(e) => setPlate(e.target.value)} required />
+          </label>
+          <label>
+            <span>{messages.modelLabel}</span>
+            <input value={model} onChange={(e) => setModel(e.target.value)} required />
+          </label>
+        </div>
+      </fieldset>
+      <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
+      <fieldset>
+        <legend className="sheet-legend">{messages.serviceGroup}</legend>
+        <div className="sheet-list">
+          {selectableServices.map((service) => (
+            <label key={service.id} className="sheet-row">
+              <input
+                type="radio"
+                name="service"
+                value={service.id}
+                checked={serviceId === service.id}
+                onChange={() => setServiceId(service.id)}
+                required
+                className="sr-only"
+              />
+              <span className="sheet-row-text">
+                <span>{service.name}</span>
+                <span>
+                  {typeof service.price === "number" && <strong>{money(service.price)}</strong>}
+                  {typeof service.price === "number" && service.durationMinutes != null && " · "}
+                  {service.durationMinutes != null &&
+                    messages.durationMinutes(String(service.durationMinutes))}
+                </span>
+              </span>
               <span
-                className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant"
+                className={`material-symbols-outlined text-[24px] ${serviceId === service.id ? "text-primary" : "text-outline"}`}
                 aria-hidden="true"
               >
-                search
+                {serviceId === service.id ? "check_circle" : "radio_button_unchecked"}
               </span>
-              <input
-                type="search"
-                aria-label={messages.customerSearchLabel}
-                placeholder={messages.customerSearchPlaceholder}
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                className={`${INPUT} pl-10`}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={startNew}
-              className="flex h-12 shrink-0 items-center gap-1.5 rounded-lg border-0 bg-primary-fixed px-4 font-label-lg text-label-lg text-on-primary-fixed transition-transform active:scale-95"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                add
-              </span>
-              <span>{messages.newButton}</span>
-            </button>
-          </div>
-          {term.trim() !== "" &&
-            (matches.data && matches.data.length > 0 ? (
-              <ul className="flex flex-col gap-2">
-                {matches.data.flatMap((customer) =>
-                  customer.vehicles.length > 0
-                    ? customer.vehicles.map((vehicle) => (
-                        <li key={vehicle.id}>
-                          <button
-                            type="button"
-                            onClick={() => pickCustomer(customer, vehicle)}
-                            className="flex w-full items-center justify-between gap-space-sm rounded-xl border-0 bg-surface-container-low p-space-sm text-left"
-                          >
-                            <span className="font-title-md text-title-md text-on-surface">
-                              {vehicle.plate} · {vehicle.model}
-                            </span>
-                            <span className="truncate font-body-sm text-body-sm text-on-surface-variant">
-                              {customer.name}
-                            </span>
-                          </button>
-                        </li>
-                      ))
-                    : [
-                        <li key={customer.id}>
-                          <button
-                            type="button"
-                            onClick={() => pickCustomer(customer)}
-                            className="flex w-full items-center justify-between gap-space-sm rounded-xl border-0 bg-surface-container-low p-space-sm text-left"
-                          >
-                            <span className="font-title-md text-title-md text-on-surface">
-                              {customer.name}
-                            </span>
-                            <span className="font-body-sm text-body-sm text-on-surface-variant">
-                              {customer.phone}
-                            </span>
-                          </button>
-                        </li>,
-                      ],
-                )}
-              </ul>
-            ) : (
-              <p className="font-body-sm text-body-sm text-on-surface-variant">
-                {messages.customersEmpty}
-              </p>
-            ))}
-        </section>
-      )}
-      <fieldset className={SECTION}>
-        <legend className={LEGEND}>{messages.customerGroup}</legend>
-        <label className={FIELD}>
-          {messages.customerNameLabel}
-          <input
-            className={INPUT}
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            required
-          />
-        </label>
-        <label className={FIELD}>
-          {messages.customerPhoneLabel}
-          <input
-            className={INPUT}
-            type="tel"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            required
-          />
-        </label>
-      </fieldset>
-      <fieldset className={SECTION}>
-        <legend className={LEGEND}>{messages.vehicleGroup}</legend>
-        <label className={FIELD}>
-          {messages.plateLabel}
-          <input
-            className={INPUT}
-            value={plate}
-            onChange={(e) => setPlate(e.target.value)}
-            required
-          />
-        </label>
-        <label className={FIELD}>
-          {messages.modelLabel}
-          <input
-            className={INPUT}
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            required
-          />
-        </label>
-        <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
-      </fieldset>
-      <fieldset className={SECTION}>
-        <legend className={LEGEND}>{messages.serviceGroup}</legend>
-        <div className="flex flex-col gap-space-sm">
-          {selectableServices.map((service) => {
-            const selected = serviceId === service.id;
-            return (
-              <label
-                key={service.id}
-                className={`box-border flex w-full cursor-pointer items-center justify-between gap-space-sm rounded-xl border p-gutter transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.99] ${selected ? "border-primary bg-primary-fixed/40" : "border-outline-variant bg-surface-container-lowest"}`}
-              >
-                <input
-                  type="radio"
-                  name="service"
-                  value={service.id}
-                  checked={selected}
-                  onChange={() => setServiceId(service.id)}
-                  required
-                  className="sr-only"
-                />
-                <div className="flex min-w-0 items-center gap-3">
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${selected ? "bg-primary text-on-primary" : "bg-surface-container-low text-on-surface-variant"}`}
-                  >
-                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                      {ICON[categoryOf(service)]}
-                    </span>
-                  </div>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate font-title-md text-title-md text-on-surface">
-                      {service.name}
-                    </span>
-                    {service.durationMinutes !== null && (
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        {messages.durationMinutes(String(service.durationMinutes))}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {typeof service.price === "number" && (
-                    <span className="font-title-md text-title-md text-on-surface">
-                      {money(service.price)}
-                    </span>
-                  )}
-                  <span
-                    className={`material-symbols-outlined text-[22px] ${selected ? "text-primary" : "text-outline-variant"}`}
-                    aria-hidden="true"
-                  >
-                    {selected ? "check_circle" : "radio_button_unchecked"}
-                  </span>
-                </div>
-              </label>
-            );
-          })}
+            </label>
+          ))}
         </div>
-        <label className={FIELD}>
-          {messages.employeeLabel}
-          <select
-            className={INPUT}
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-            required
-          >
-            <option value="">{messages.chooseOption}</option>
-            {selectableStaff.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.displayName}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="sheet-fields">
+          <label>
+            <span>{messages.employeeLabel}</span>
+            <select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required>
+              <option value="">{messages.chooseOption}</option>
+              {selectableStaff.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.displayName}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </fieldset>
-      <fieldset className={SECTION}>
-        <legend className={LEGEND}>{messages.slotLabel}</legend>
+      <fieldset>
+        <legend className="sheet-legend">{messages.slotLabel}</legend>
         <div className="grid grid-cols-4 gap-2">
           {FIXED_SLOT_STARTS.map((time) => (
-            <label
-              key={time}
-              className={`flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl font-label-lg text-label-lg transition-all active:scale-95 ${slot === time ? "bg-primary text-on-primary shadow-sm" : "bg-surface-container-low text-on-surface"}`}
-            >
+            <label key={time} className="sheet-tile sheet-tile-time">
               <input
                 type="radio"
                 name="slot"
@@ -357,9 +247,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
               <span>{time}</span>
             </label>
           ))}
-          <label
-            className={`col-span-4 flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl font-label-lg text-label-lg transition-all active:scale-95 ${slot === "" ? "bg-primary text-on-primary shadow-sm" : "bg-surface-container-low text-on-surface"}`}
-          >
+          <label className="sheet-tile sheet-tile-time col-span-4">
             <input
               type="radio"
               name="slot"
@@ -373,21 +261,19 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
         </div>
         {/* Fixed slots already set start and end; the time fields are only for a custom slot. */}
         {slot === "" && (
-          <div className="grid grid-cols-2 gap-2">
-            <label className={FIELD}>
-              {messages.startLabel}
+          <div className="sheet-fields sheet-fields-pair">
+            <label>
+              <span>{messages.startLabel}</span>
               <input
-                className={INPUT}
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
               />
             </label>
-            <label className={FIELD}>
-              {messages.endLabel}
+            <label>
+              <span>{messages.endLabel}</span>
               <input
-                className={INPUT}
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
@@ -397,21 +283,15 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
           </div>
         )}
       </fieldset>
-      <DrawerFoot
-        error={error}
-        total={
-          <p className="drawer-total m-0">
-            {selectedService?.durationMinutes != null
-              ? `${messages.saleTotal} · ${messages.durationMinutes(String(selectedService.durationMinutes))}`
-              : messages.saleTotal}
-            <strong>
-              {typeof selectedService?.price === "number" ? money(selectedService.price) : "—"}
-            </strong>
-          </p>
-        }
-      >
+      <DrawerFoot error={error}>
         <button type="submit" disabled={save.isPending}>
           {messages.saveAppointment}
+          {typeof selectedService?.price === "number" && (
+            <>
+              {" "}
+              <strong>{money(selectedService.price)}</strong>
+            </>
+          )}
         </button>
       </DrawerFoot>
     </form>

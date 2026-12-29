@@ -20,18 +20,13 @@ export function VehicleTypeSelect({
   const defaultId = active.find((t) => t.name === "auto")?.id ?? "";
   const selected = value || defaultId;
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
-      <legend className="mb-1.5 font-label-md text-label-md text-on-surface-variant">
-        {messages.vehicleTypeLabel}
-      </legend>
-      <div className="grid grid-cols-4 gap-2">
+    <fieldset>
+      <legend className="sheet-legend">{messages.vehicleTypeLabel}</legend>
+      <div className="grid grid-cols-3 gap-2">
         {active.map((type) => {
           const chosen = selected === type.id;
           return (
-            <label
-              key={type.id}
-              className={`flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 transition-all active:scale-95 ${chosen ? "bg-primary text-on-primary shadow-sm" : "bg-surface-container-low text-on-surface-variant"}`}
-            >
+            <label key={type.id} className="sheet-tile">
               <input
                 type="radio"
                 name="vehicleType"
@@ -40,12 +35,10 @@ export function VehicleTypeSelect({
                 onChange={() => onChange(type.id)}
                 className="sr-only"
               />
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
                 {ICON[type.name] ?? "directions_car"}
               </span>
-              <span className="w-full truncate text-center font-label-sm text-label-sm">
-                {type.name}
-              </span>
+              <span className="w-full truncate">{type.name}</span>
             </label>
           );
         })}

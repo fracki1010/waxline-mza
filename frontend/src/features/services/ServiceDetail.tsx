@@ -3,7 +3,6 @@ import { messages } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
-import { FIELD, INPUT } from "../../shared/formClasses";
 import {
   useSetServiceActive,
   useUpdateService,
@@ -33,25 +32,26 @@ function ServiceEditForm({ service, onDone }: { service: Service; onDone: () => 
 
   return (
     <form className="form" onSubmit={submit}>
-      <label className={FIELD}>
-        {messages.serviceNameLabel}
-        <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} required />
-      </label>
-      <CategoryField value={category} onChange={setCategory} />
-      <DurationField value={duration} onChange={setDuration} />
-      <label className={FIELD}>
-        {messages.priceLabel}
-        <input
-          className={INPUT}
-          type="number"
-          inputMode="numeric"
-          min="0"
-          step="1"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-          required
-        />
-      </label>
+      <div className="sheet-fields">
+        <label>
+          <span>{messages.serviceNameLabel}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} required />
+        </label>
+        <CategoryField value={category} onChange={setCategory} />
+        <DurationField value={duration} onChange={setDuration} />
+        <label>
+          <span>{messages.priceLabel}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            required
+          />
+        </label>
+      </div>
       <DrawerFoot error={update.isError ? messages.genericError : null}>
         <button type="submit" disabled={update.isPending}>
           {messages.saveService}

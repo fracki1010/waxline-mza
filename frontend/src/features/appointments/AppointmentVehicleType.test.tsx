@@ -91,7 +91,7 @@ describe("vehicle type on an appointment", () => {
     fireEvent.change(screen.getByLabelText("Modelo"), { target: { value: "Gol" } });
     fireEvent.click(screen.getByRole("radio", { name: /Lavado/ }));
     fireEvent.change(screen.getByLabelText("Empleado"), { target: { value: "e1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar cita" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Confirmar cita/ }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(calls).toContainEqual(

@@ -1,17 +1,18 @@
-import { useCallback, useRef, useState, type FormEvent, type Ref } from "react";
+import { useCallback, useRef, useState, type FormEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
-import { FIELD, INPUT } from "../../shared/formClasses";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages, paymentChannelNames } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
+import { Segments } from "../../shared/Segments";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useCustomers } from "../customers/customers";
+import { CustomerSearch, VehicleSummary, searchCustomers } from "../customers/CustomerSearch";
+import { useCustomers, type Customer, type Vehicle } from "../customers/customers";
 import { useProducts } from "../products/products";
 import { useServices } from "../services/services";
 import { todayLocal } from "../appointments/slots";
-import { PaymentIcon, PaymentMark, type PaymentIconId } from "./PaymentMark";
+import { PaymentIcon, PaymentMark } from "./PaymentMark";
 import { SaleDetail } from "./SaleDetail";
 import {
   PAYMENT_CHANNELS,
@@ -151,113 +152,97 @@ function SaleRow({
   );
 }
 
-const TILE =
-  "box-border flex min-h-[44px] items-center gap-space-sm rounded-xl border-2 border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs font-label-lg text-label-lg text-on-surface transition-colors peer-checked:border-primary peer-checked:bg-primary-fixed peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2";
-
 // A native radio, hidden but still the focus target; its tile shows the state.
-function PaymentChoice({
-  name,
-  value,
-  checked,
-  onChange,
-  inputRef,
-  icon,
-  label,
-  className = "",
-}: {
-  name: string;
-  value: string;
-  checked: boolean;
-  onChange: () => void;
-  inputRef?: Ref<HTMLInputElement>;
-  icon: PaymentIconId;
-  label: string;
-  className?: string;
-}) {
-  return (
-    <label className="cursor-pointer">
-      <input
-        ref={inputRef}
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        onChange={onChange}
-        className="peer sr-only"
-      />
-      <span className={`${TILE} ${className}`}>
-        <PaymentIcon id={icon} />
-        <span>{label}</span>
-      </span>
-    </label>
-  );
-}
-
-const GROUP = "mb-space-sm p-0 font-title-md text-title-md font-semibold text-on-surface";
-const TEXT_ACTION =
-  "inline-flex min-h-[44px] items-center gap-1 rounded-lg border-0 bg-transparent px-3 font-label-lg text-label-lg font-semibold text-primary";
-
 function SaleForm({ onDone }: { onDone: () => void }) {
   const customers = useCustomers("");
   const services = useServices();
   const products = useProducts();
   const record = useRecordSale();
-  const [customerId, setCustomerId] = useState("");
-  const [vehicleId, setVehicleId] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ kind: "service", refId: "", quantity: "1" }]);
+  const [term, setTerm] = useState("");
+  const [picked, setPicked] = useState<{ customer: Customer; vehicle: Vehicle } | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [kind, setKind] = useState<Line["kind"]>("service");
+  const [lines, setLines] = useState<Line[]>([]);
   const [method, setMethod] = useState<"" | "cash" | "transfer">("");
   const [channel, setChannel] = useState<"" | PaymentChannel>("");
   const [error, setError] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const kindRef = useRef<HTMLInputElement>(null);
   const methodRef = useRef<HTMLInputElement>(null);
   const channelRef = useRef<HTMLInputElement>(null);
 
-  const customer = customers.data?.find((c) => c.id === customerId);
-  const items = (kind: "service" | "product") =>
-    kind === "service"
-      ? (services.data ?? [])
-          .filter((s) => s.active && s.price !== null)
-          .map((s) => ({ id: s.id, name: s.name, price: s.price ?? 0 }))
-      : (products.data ?? [])
-          .filter((p) => p.active)
-          .map((p) => ({ id: p.id, name: p.name, price: p.price }));
-
-  const priceOf = (line: Line) => items(line.kind).find((i) => i.id === line.refId)?.price ?? 0;
+  const results = { ...customers, data: customers.data && searchCustomers(customers.data, term) };
+  const isLine = (line: Line, of: Line["kind"], id: string) =>
+    line.kind === of && line.refId === id;
+  const chosen = (of: Line["kind"], id: string) => lines.some((line) => isLine(line, of, id));
+  // Something already chosen stays in the list even if it stops being sold, so it can be taken out.
+  const items: Record<Line["kind"], Item[]> = {
+    service: (services.data ?? [])
+      .filter((s) => (s.active && s.price !== null) || chosen("service", s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        price: s.price ?? 0,
+        detail:
+          s.durationMinutes == null ? null : messages.durationMinutes(String(s.durationMinutes)),
+      })),
+    product: (products.data ?? [])
+      .filter((p) => p.active || chosen("product", p.id))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        detail: `${formatQuantity(p.quantity)} ${p.unit}`,
+      })),
+  };
+  const priceOf = (line: Line) => items[line.kind].find((i) => i.id === line.refId)?.price ?? 0;
   const total = lines.reduce((sum, line) => sum + priceOf(line) * (Number(line.quantity) || 0), 0);
+  const list = kind === "service" ? services : products;
 
-  function updateLine(index: number, patch: Partial<Line>) {
-    setLines((current) => current.map((line, i) => (i === index ? { ...line, ...patch } : line)));
+  // Whatever is being typed keeps the line, even empty or zero; only the minus button (null) takes it out.
+  function setQuantity(refId: string, quantity: string | null) {
+    setError(null);
+    setLines((current) => {
+      if (quantity === null) return current.filter((line) => !isLine(line, kind, refId));
+      if (!current.some((line) => isLine(line, kind, refId))) {
+        return [...current, { kind, refId, quantity }];
+      }
+      return current.map((line) => (isLine(line, kind, refId) ? { ...line, quantity } : line));
+    });
   }
 
-  function submit(event: FormEvent) {
+  // Drawn first: the message takes room, and the focus has to scroll what is missing clear of it.
+  function refuse(message: string, missing: RefObject<HTMLInputElement | null>) {
+    flushSync(() => setError(message));
+    missing.current?.focus();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!customerId) {
-      setError(messages.pickCustomer);
-      return;
-    }
+    if (!picked) return refuse(messages.pickCustomer, searchRef);
+    if (lines.length === 0) return refuse(messages.addOneLine, kindRef);
     const payload: SaleInput["lines"] = [];
     for (const line of lines) {
       const quantity = Number(line.quantity);
-      if (!line.refId || !Number.isInteger(quantity) || quantity < 1) {
-        setError(messages.validationError);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        const form = event.currentTarget;
+        flushSync(() => {
+          setKind(line.kind);
+          setError(messages.validationError);
+        });
+        form.querySelector<HTMLInputElement>(".sheet-stepper input:invalid")?.focus();
         return;
       }
       payload.push({ kind: line.kind, refId: line.refId, quantity });
     }
-    if (payload.length === 0) {
-      setError(messages.addOneLine);
-      return;
-    }
-    if (method === "" || (method === "transfer" && channel === "")) {
-      // Drawn first: the message takes room, and the focus has to scroll the group clear of it.
-      flushSync(() => setError(method === "" ? messages.pickPayment : messages.pickPaymentChannel));
-      // The first group still missing gets the focus, so the fix is one key away.
-      (method === "" ? methodRef : channelRef).current?.focus();
-      return;
+    if (method === "") return refuse(messages.pickPayment, methodRef);
+    if (method === "transfer" && channel === "") {
+      return refuse(messages.pickPaymentChannel, channelRef);
     }
     record.mutate(
       {
-        customerId,
-        vehicleId,
+        customerId: picked.customer.id,
+        vehicleId: picked.vehicle.id,
         lines: payload,
         payment: method === "cash" ? { method } : { method, channel: channel as PaymentChannel },
       },
@@ -265,185 +250,200 @@ function SaleForm({ onDone }: { onDone: () => void }) {
     );
   }
 
+  const kindLabel = (of: Line["kind"], label: string) => {
+    const count = lines.filter((line) => line.kind === of).length;
+    return count === 0 ? label : `${label} (${count})`;
+  };
+
   return (
-    <form className="flex flex-col gap-space-lg" onSubmit={submit} aria-label={messages.newSale}>
-      <div className="grid gap-gutter">
-        <label className={FIELD}>
-          {messages.saleCustomerLabel}
-          <select
-            className={INPUT}
-            aria-label={messages.saleCustomerLabel}
-            value={customerId}
-            onChange={(e) => {
-              setCustomerId(e.target.value);
-              setVehicleId("");
-            }}
-            required
-          >
-            <option value="">{messages.chooseOption}</option>
-            {customers.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {customer && (
-          <label className={FIELD}>
-            {messages.saleVehicleLabel}
-            <select
-              className={INPUT}
-              aria-label={messages.saleVehicleLabel}
-              value={vehicleId}
-              onChange={(e) => setVehicleId(e.target.value)}
-              required
+    <form className="form" onSubmit={submit} aria-label={messages.newSale}>
+      {picked ? (
+        <div className="sheet-list">
+          <div className="sheet-row">
+            <VehicleSummary customer={picked.customer} vehicle={picked.vehicle} />
+            <button
+              type="button"
+              className="sheet-text-button"
+              // The result that was pressed is gone: the focus goes to what replaced it.
+              autoFocus
+              onClick={() => {
+                setPicked(null);
+                setChanging(true);
+              }}
             >
-              <option value="">{messages.chooseOption}</option>
-              {customer.vehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.plate} · {v.model}
-                </option>
-              ))}
-            </select>
-          </label>
+              {messages.changeVehicle}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <CustomerSearch
+          term={term}
+          onTerm={setTerm}
+          results={results}
+          needsVehicle
+          inputRef={searchRef}
+          autoFocus={changing}
+          onPick={(customer, vehicle) => {
+            if (!vehicle) return;
+            setPicked({ customer, vehicle });
+            setTerm("");
+            setError(null);
+          }}
+        />
+      )}
+      <div className="grid gap-2.5">
+        <Segments
+          name="item-kind"
+          legend={messages.saleItemsLabel}
+          hideLegend
+          options={[
+            { value: "service", label: kindLabel("service", messages.servicesTitle) },
+            { value: "product", label: kindLabel("product", messages.productsTitle) },
+          ]}
+          value={kind}
+          onChange={setKind}
+          firstRef={kindRef}
+        />
+        {items[kind].length > 0 ? (
+          <ul className="sheet-list">
+            {items[kind].map((item) => (
+              <ItemRow
+                key={item.id}
+                item={item}
+                quantity={lines.find((line) => isLine(line, kind, item.id))?.quantity}
+                onChange={(quantity) => setQuantity(item.id, quantity)}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p role="status" className="m-0 px-1 font-body-md text-body-md text-on-surface-variant">
+            {list.isPending
+              ? messages.loading
+              : list.isError
+                ? messages.genericError
+                : kind === "service"
+                  ? messages.noPricedServices
+                  : messages.productsEmpty}
+          </p>
         )}
       </div>
-      <fieldset>
-        <legend className={GROUP}>{messages.saleItemsLabel}</legend>
-        {lines.map((line, index) => (
-          <div key={index} className="sale-line">
-            <label className={FIELD}>
-              {messages.lineKindLabel}
-              <select
-                className={INPUT}
-                aria-label={messages.lineKindLabel}
-                value={line.kind}
-                onChange={(e) =>
-                  updateLine(index, { kind: e.target.value as Line["kind"], refId: "" })
-                }
-              >
-                <option value="service">{messages.kindService}</option>
-                <option value="product">{messages.kindProduct}</option>
-              </select>
-            </label>
-            <label className={FIELD}>
-              {messages.saleQuantityLabel}
-              <input
-                className={INPUT}
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                value={line.quantity}
-                onChange={(e) => updateLine(index, { quantity: e.target.value })}
-              />
-            </label>
-            <label className={FIELD}>
-              {messages.lineItemLabel}
-              <select
-                className={INPUT}
-                aria-label={messages.lineItemLabel}
-                value={line.refId}
-                onChange={(e) => updateLine(index, { refId: e.target.value })}
-                required
-              >
-                <option value="">{messages.chooseOption}</option>
-                {items(line.kind).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} · {money(item.price)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {lines.length > 1 && (
-              <button
-                type="button"
-                className={`${TEXT_ACTION} justify-self-end`}
-                onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-              >
-                {messages.removeLine}
-              </button>
-            )}
-          </div>
-        ))}
-        <button
-          type="button"
-          className={`${TEXT_ACTION} -ml-3 justify-self-start`}
-          onClick={() =>
-            setLines((current) => [...current, { kind: "service", refId: "", quantity: "1" }])
-          }
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            add
-          </span>
-          {messages.addLine}
-        </button>
-      </fieldset>
-      <fieldset role="radiogroup" aria-required="true">
-        <legend className={GROUP}>{messages.paymentLabel}</legend>
-        <div className="grid gap-space-sm min-[360px]:grid-cols-2">
-          <PaymentChoice
-            name="payment-method"
-            value="cash"
-            checked={method === "cash"}
-            onChange={() => {
-              setMethod("cash");
-              setChannel("");
-              setError(null);
-            }}
-            inputRef={methodRef}
-            icon="cash"
-            label={messages.paymentCash}
-          />
-          <PaymentChoice
-            name="payment-method"
-            value="transfer"
-            checked={method === "transfer"}
-            onChange={() => {
-              setMethod("transfer");
-              setError(null);
-            }}
-            icon="transfer"
-            label={messages.paymentTransfer}
-          />
-        </div>
-      </fieldset>
+      <Segments
+        name="payment-method"
+        legend={messages.paymentLabel}
+        required
+        options={[
+          { value: "cash", label: messages.paymentCash, icon: "payments" },
+          { value: "transfer", label: messages.paymentTransfer, icon: "swap_horiz" },
+        ]}
+        value={method}
+        onChange={(value) => {
+          setMethod(value);
+          if (value === "cash") setChannel("");
+          setError(null);
+        }}
+        firstRef={methodRef}
+      />
       {method === "transfer" && (
         <fieldset role="radiogroup" aria-required="true">
-          <legend className={GROUP}>{messages.paymentChannelLabel}</legend>
-          <div className="grid grid-cols-3 gap-space-xs">
+          <legend className="sheet-legend">{messages.paymentChannelLabel}</legend>
+          <div className="grid grid-cols-3 gap-2">
             {PAYMENT_CHANNELS.map((id, index) => (
-              <PaymentChoice
-                key={id}
-                name="payment-channel"
-                value={id}
-                checked={channel === id}
-                onChange={() => {
-                  setChannel(id);
-                  setError(null);
-                }}
-                inputRef={index === 0 ? channelRef : undefined}
-                icon={id}
-                label={paymentChannelNames[id]}
-                className="h-full flex-col justify-center text-center"
-              />
+              <label key={id} className="sheet-tile min-h-[72px]">
+                <input
+                  ref={index === 0 ? channelRef : undefined}
+                  type="radio"
+                  name="payment-channel"
+                  value={id}
+                  checked={channel === id}
+                  onChange={() => {
+                    setChannel(id);
+                    setError(null);
+                  }}
+                  className="sr-only"
+                />
+                <PaymentIcon id={id} />
+                <span>{paymentChannelNames[id]}</span>
+              </label>
             ))}
           </div>
         </fieldset>
       )}
-      <DrawerFoot
-        error={error}
-        total={
-          <p className="drawer-total m-0">
-            {messages.saleTotal}
-            <strong>{money(total)}</strong>
-          </p>
-        }
-      >
+      <DrawerFoot error={error}>
         <button type="submit" disabled={record.isPending}>
-          {messages.recordSale}
+          {messages.recordSale} <strong>{money(total)}</strong>
         </button>
       </DrawerFoot>
     </form>
+  );
+}
+
+interface Item {
+  id: string;
+  name: string;
+  price: number;
+  detail: string | null;
+}
+
+// One service or product: a tap on the row adds it, and then its quantity is stepped or typed.
+function ItemRow({
+  item,
+  quantity,
+  onChange,
+}: {
+  item: Item;
+  quantity: string | undefined;
+  onChange: (quantity: string | null) => void;
+}) {
+  const add = useRef<HTMLButtonElement>(null);
+  const on = quantity !== undefined;
+  const count = Number(quantity) || 0;
+  return (
+    <li className="sheet-row" data-on={on}>
+      <span className="sheet-row-text">
+        <span>{item.name}</span>
+        <span>
+          <strong>{money(item.price)}</strong>
+          {item.detail && ` · ${item.detail}`}
+        </span>
+      </span>
+      <span className="sheet-stepper" data-on={on}>
+        {on && (
+          <>
+            <button
+              type="button"
+              aria-label={messages.oneLessItem(item.name)}
+              onClick={() => {
+                onChange(count <= 1 ? null : String(count - 1));
+                if (count <= 1) add.current?.focus(); // this button goes away with the line
+              }}
+            >
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                remove
+              </span>
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1"
+              required
+              aria-label={messages.itemQuantity(item.name)}
+              value={quantity}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </>
+        )}
+        <button
+          ref={add}
+          type="button"
+          aria-label={on ? messages.oneMoreItem(item.name) : messages.addItem(item.name)}
+          onClick={() => onChange(String(count + 1))}
+        >
+          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+            add
+          </span>
+        </button>
+      </span>
+    </li>
   );
 }

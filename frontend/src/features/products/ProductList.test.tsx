@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { messages } from "../../shared/messages";
 import { createQueryClient } from "../../shared/queryClient";
 import { ProductList } from "./ProductList";
 
@@ -62,14 +61,13 @@ describe("ProductList", () => {
     expect(inactive).toHaveTextContent("2,5 litro");
   });
 
-  it("keeps the stock sheet icon buttons from inheriting the global button padding", async () => {
+  it("names the stock sheet after the product and starts from what there is", async () => {
     renderList();
     const row = (await screen.findByText("Cera")).closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
     const sheet = screen.getByRole("dialog");
-    for (const name of [messages.decreaseStock, messages.increaseStock]) {
-      expect(within(sheet).getByRole("button", { name })).toHaveClass("p-0");
-    }
+    expect(sheet).toHaveAccessibleName("Ajustar stock: Cera");
+    expect(within(sheet).getByRole("heading", { name: "Cera" })).toBeInTheDocument();
     expect(within(sheet).getByLabelText("Stock nuevo (lata)")).toHaveValue(3);
     expect(within(sheet).getByText("Ahora hay 3 lata.")).toBeInTheDocument();
   });
@@ -88,7 +86,7 @@ describe("ProductList", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
     const sheet = screen.getByRole("dialog");
     fireEvent.click(within(sheet).getByRole("button", { name: "Sumar uno" }));
-    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar stock" }));
     await waitFor(() =>
       expect(within(sheet).getByRole("alert")).toHaveTextContent(
         "No hay stock suficiente para esa venta.",
@@ -105,7 +103,7 @@ describe("ProductList", () => {
     fireEvent.click(within(row).getByRole("button", { name: "Ajustar stock" }));
     const sheet = screen.getByRole("dialog");
     fireEvent.change(within(sheet).getByLabelText(/Stock nuevo/), { target: { value: "2.8" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar stock" }));
     await waitFor(() =>
       expect(calls).toContainEqual(expect.objectContaining({ body: '{"delta":0.3,"reason":""}' })),
     );
@@ -120,7 +118,7 @@ describe("ProductList", () => {
     fireEvent.change(within(sheet).getByLabelText("Motivo del cambio (opcional)"), {
       target: { value: " Compra al proveedor " },
     });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar cambios" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Guardar stock" }));
     await waitFor(() =>
       expect(calls).toContainEqual(
         expect.objectContaining({

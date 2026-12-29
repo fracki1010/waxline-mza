@@ -51,10 +51,10 @@ test("a tap outside closes it only while nothing was filled in", async ({ page }
   await page.touchscreen.tap(100, 20);
   await expect(drawer).toBeHidden();
   await page.getByRole("button", { name: "Nueva venta" }).click();
-  await drawer.getByLabel("Cantidad").fill("3");
+  await drawer.getByRole("searchbox").fill("AB1");
   await page.touchscreen.tap(100, 20);
   await page.waitForTimeout(500);
-  await expect(drawer.getByLabel("Cantidad")).toHaveValue("3");
+  await expect(drawer.getByRole("searchbox")).toHaveValue("AB1");
 });
 
 test("it can be dragged down by its header", async ({ page }) => {
@@ -82,14 +82,27 @@ test("what is missing is not hidden behind the error", async ({ page }) => {
   await customer.getByLabel("Teléfono").fill("261 555 0199");
   await customer.getByRole("button", { name: "Agregar cliente" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Ver cliente: Cliente de prueba" }).first().click();
+  await page.getByRole("button", { name: "Agregar vehículo", exact: true }).click();
+  const vehicle = page.getByRole("form", { name: "Agregar vehículo" });
+  await vehicle.getByLabel("Patente").fill("PRU199");
+  await vehicle.getByLabel("Modelo").fill("Gol");
+  await vehicle.getByRole("button", { name: "Agregar vehículo" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await page.getByRole("main").getByRole("button", { name: "Ventas" }).click();
   await page.getByRole("button", { name: "Nueva venta" }).click();
   const drawer = page.getByRole("dialog", { name: "Nueva venta" });
-  await drawer.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
-  await drawer.getByLabel("Cliente").selectOption({ label: "Cliente de prueba" });
-  await drawer.getByLabel("Tipo", { exact: true }).selectOption("product"); // the seed has no priced service
-  await drawer.getByLabel("Elemento").selectOption({ index: 1 });
+  await drawer.getByRole("searchbox").fill("pru199");
+  await drawer
+    .getByRole("button", { name: /PRU199/ })
+    .first()
+    .click();
+  await drawer.getByText("Productos", { exact: true }).click(); // the seed has no priced service
+  await drawer
+    .getByRole("button", { name: /^Agregar: / })
+    .first()
+    .click();
   await drawer.getByRole("button", { name: "Registrar venta" }).click();
   await expect(drawer.getByRole("alert")).toBeVisible();
   const foot = (await drawer.locator(".drawer-foot").boundingBox())!.y;

@@ -79,16 +79,15 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
   await openFromHome(page, "Ventas", "Ventas");
   await page.getByRole("button", { name: "Nueva venta" }).click();
   const form = page.getByRole("form", { name: "Nueva venta" });
-  await expect(form.getByRole("option", { name: customer })).toBeAttached();
-  await form.getByLabel("Cliente", { exact: true }).selectOption({ label: customer });
-  const vehicle = await form.getByRole("option", { name: /MZ123AB/ }).getAttribute("value");
-  await form.getByLabel("Vehículo").selectOption(vehicle ?? "");
-  await form.getByLabel("Tipo").selectOption("product");
-  const option = form.getByRole("option", { name: new RegExp(product) });
-  await expect(option).toBeAttached();
-  const item = await option.getAttribute("value");
-  await form.getByLabel("Elemento").selectOption(item ?? "");
-  await form.getByLabel("Cantidad", { exact: true }).fill("3");
+  await form.getByRole("searchbox").fill(customer);
+  await form.getByRole("button", { name: /MZ123AB/ }).click();
+  await form.getByText("Productos", { exact: true }).click();
+  // The whole row adds the product, not only its "+".
+  await form.getByText(product, { exact: true }).click({ force: true });
+  const quantity = form.getByLabel(`Cantidad: ${product}`);
+  await expect(quantity).toHaveValue("1");
+  await quantity.fill("3");
+  await expect(form.getByRole("button", { name: "Registrar venta" })).toContainText("$4.500");
 
   // The payment is required: without it the sale is not sent and the first group takes the focus.
   await form.getByRole("button", { name: "Registrar venta" }).click();
@@ -104,7 +103,8 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
   await form.getByRole("button", { name: "Registrar venta" }).click();
   await expect(page.getByRole("alert")).toContainText("No hay stock suficiente");
 
-  await form.getByLabel("Cantidad", { exact: true }).fill("2");
+  await form.getByRole("button", { name: `Quitar uno: ${product}` }).click();
+  await expect(quantity).toHaveValue("2");
   await form.getByRole("button", { name: "Registrar venta" }).click();
   await expect(page.getByRole("form", { name: "Nueva venta" })).toHaveCount(0);
   const sale = page.getByRole("listitem").filter({ hasText: customer });

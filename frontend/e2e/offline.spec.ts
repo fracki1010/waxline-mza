@@ -83,7 +83,7 @@ test("offline: last agenda stays readable and a stock change is refused before a
   await row.getByRole("button", { name: "Ajustar stock" }).click();
   const sheet = page.getByRole("dialog", { name: `Ajustar stock: ${product}` });
   await sheet.getByRole("button", { name: "Quitar uno" }).click();
-  await sheet.getByRole("button", { name: "Guardar cambios" }).click();
+  await sheet.getByRole("button", { name: "Guardar stock" }).click();
   await expect(sheet.getByRole("alert")).toContainText("Esta acción necesita conexión");
   await sheet.getByRole("button", { name: "Cerrar", exact: true }).click();
   expect(adjustments).toEqual([]);

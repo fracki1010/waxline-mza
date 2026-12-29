@@ -1,4 +1,3 @@
-import { FIELD, INPUT } from "../../shared/formClasses";
 import { messages } from "../../shared/messages";
 import type { Service, ServiceCategory, ServiceInput } from "./services";
 
@@ -36,13 +35,9 @@ export function CategoryField({
   onChange: (category: ServiceCategory) => void;
 }) {
   return (
-    <label className={FIELD}>
-      {messages.serviceCategoryLabel}
-      <select
-        className={INPUT}
-        value={value}
-        onChange={(e) => onChange(e.target.value as ServiceCategory)}
-      >
+    <label>
+      <span>{messages.serviceCategoryLabel}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as ServiceCategory)}>
         {CATEGORIES.map((category) => (
           <option key={category} value={category}>
             {categoryLabel(category)}
@@ -61,10 +56,9 @@ export function DurationField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className={FIELD}>
-      {messages.serviceDurationLabel}
+    <label>
+      <span>{messages.serviceDurationLabel}</span>
       <input
-        className={INPUT}
         type="number"
         min={1}
         max={1440}

@@ -17,6 +17,7 @@
   --md-sys-color-surface-container-low: #f2f4f6;
   --md-sys-color-surface-container: #eceef0;
   --md-sys-color-surface-container-high: #e6e8ea;
+  --md-sys-color-surface-container-highest: #e0e3e5;
   --md-sys-color-outline: #707881;
   --md-sys-color-outline-variant: #bfc7d2;
   --md-sys-color-primary-fixed: #cce5ff;
@@ -375,24 +376,6 @@ h1 {
   gap: 0.5rem;
   margin-bottom: 1.5rem;
 }
-.sale-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.5rem;
-  align-items: end;
-  margin-bottom: 0.75rem;
-}
-/* The item select gets the full row: long service names would otherwise widen the column past the screen. */
-.sale-line > label,
-.sale-line > button {
-  min-width: 0;
-}
-.sale-line > label:nth-child(3) {
-  grid-column: 1 / -1;
-}
-.sale-line > button {
-  grid-column: 1 / -1;
-}
 .vehicles {
   list-style: none;
   margin: 0.25rem 0 0.5rem;
@@ -541,8 +524,8 @@ body {
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 1.25rem 1.25rem 0 0;
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--md-sys-color-surface-container-low);
   color: var(--ink);
 }
 .drawer[open] {
@@ -559,7 +542,7 @@ html:has(dialog[open]) {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 1.25rem 0.75rem 0.5rem 1rem;
+  padding: 1.375rem 0.75rem 0.625rem 1.25rem;
   touch-action: none;
 }
 /* Grab handle: the header can be dragged down. */
@@ -578,13 +561,14 @@ html:has(dialog[open]) {
   min-width: 0;
   margin: 0;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  line-height: 1.75rem;
-  letter-spacing: -0.01em;
+  line-height: 1.875rem;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   outline: none;
 }
+/* A 44px target around a 36px disc. */
 .drawer-close {
   flex: none;
   display: grid;
@@ -594,6 +578,15 @@ html:has(dialog[open]) {
   border: 0;
   background: transparent;
   color: var(--muted);
+}
+.drawer-close > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container-highest);
+  transition: background-color 120ms ease-out;
 }
 .drawer-body {
   position: relative; /* holds the visually hidden radios, so focusing one scrolls this and not the sheet */
@@ -606,38 +599,398 @@ html:has(dialog[open]) {
 .drawer-foot {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   gap: 0.75rem;
-  margin: 0.25rem -1rem 0;
-  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--md-sys-color-surface-container-high);
-  background: var(--md-sys-color-surface-container-lowest);
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: 0 -0.75rem 0.75rem -0.375rem var(--md-sys-color-surface-container-low);
 }
-.drawer-actions {
+.drawer-foot > button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1rem;
-}
-.drawer-actions > button {
-  flex: 1 0 auto;
-  min-height: 48px;
+  min-height: 56px;
+  padding: 0 1.5rem;
+  font-size: 1rem;
   font-weight: 600;
 }
-.drawer-total {
-  flex: 1 1 0;
-  min-width: 0;
-  display: grid;
-  font-size: 0.75rem;
-  line-height: 1rem;
+/* With an amount: what the button does on the left, how much on the right. */
+.drawer-foot > button:has(strong) {
+  justify-content: space-between;
+}
+.drawer-foot strong {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* What goes inside a drawer: white groups on the cool sheet, without a border around each control. */
+.drawer .form {
+  gap: 1.375rem;
+}
+.sheet-legend {
+  margin: 0 0 0.625rem 0.25rem;
+  padding: 0;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--ink);
+}
+.sheet-fields,
+.sheet-list {
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 1.125rem;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.sheet-fields > * + * {
+  border-top: 1px solid var(--md-sys-color-surface-container-high);
+}
+.sheet-list > * + * {
+  box-shadow: inset 0 1px var(--md-sys-color-surface-container-high);
+}
+/* A label, and under it a control without a box of its own: the whole row is the field. */
+.sheet-fields > label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 4rem;
+  padding-top: 0.625rem;
+}
+.sheet-fields > label > span {
+  padding: 0 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   color: var(--muted);
 }
-.drawer-total strong {
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  font-size: 1.375rem;
-  line-height: 1.75rem;
+.sheet-fields > label > :is(input, select) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 1rem 0.625rem;
+  border: 0;
+  border-radius: 0 0 1.125rem 1.125rem;
+  background: transparent;
+  outline: none;
+}
+/* A label opens no list: the select covers the row, so a tap anywhere on it does. */
+.sheet-fields > label > select {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  padding: 1.625rem 2.75rem 0.25rem 1rem;
+  appearance: none;
+}
+.sheet-fields > label:has(:focus-visible) {
+  border-radius: 1.125rem;
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+.sheet-fields > label:has(> select) > span {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.sheet-fields > label:has(> select)::after {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  right: 1.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.sheet-fields ::placeholder,
+.sheet-search ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.sheet-fields-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sheet-fields-pair > * + * {
+  border-top: 0;
+  border-left: 1px solid var(--md-sys-color-surface-container-high);
+}
+.sheet-search {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 56px;
+  padding: 0 0.375rem 0 1rem;
+  border-radius: 1.125rem;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--muted);
+}
+.sheet-search:focus-within {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+.sheet-search > input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.sheet-search > input:focus-visible {
+  outline: none; /* the ring goes around the whole box */
+}
+.sheet-text-button {
+  flex: none;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sheet-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.125rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color 150ms ease-out;
+}
+/* A full-width row does not shrink when it is pressed. */
+button.sheet-row:active:not(:disabled) {
+  transform: none;
+  background: var(--md-sys-color-surface-container-low);
+}
+.sheet-row:focus-visible {
+  outline-offset: -3px;
+}
+.sheet-row[data-on="true"],
+.sheet-row:has(input[type="radio"]:checked) {
+  background: rgb(204 229 255 / 0.5);
+}
+.sheet-row:has(input[type="radio"]) {
+  padding-right: 1rem;
+  cursor: pointer;
+}
+.sheet-row-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.sheet-row-text > span:first-child {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  overflow-wrap: anywhere;
+}
+.sheet-row-text > span:last-child {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.sheet-row-text strong {
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+}
+.sheet-plate {
+  flex: none;
+  box-sizing: border-box;
+  max-width: 50%;
+  padding: 0.4375rem 0.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4375rem;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.sheet-stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-radius: 9999px;
+  color: var(--md-sys-color-primary);
+}
+.sheet-stepper > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+/* Not chosen yet: the whole row adds it. No press scale, which would shrink the area under the finger. */
+.sheet-stepper[data-on="false"] > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.sheet-stepper[data-on="false"] > button:active:not(:disabled) {
+  transform: none;
+}
+.sheet-stepper[data-on="true"] {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+.sheet-stepper > input {
+  width: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-stepper[data-on="true"] > :is(button, input):focus-visible {
+  outline: 2px solid var(--md-sys-color-on-primary);
+  outline-offset: -4px;
+}
+/* The buttons next to the number replace the browser's own arrows. */
+:is(.sheet-stepper, .sheet-amount) input {
+  appearance: textfield;
+}
+:is(.sheet-stepper, .sheet-amount) input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.sheet-segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 0.9375rem;
+  background: var(--md-sys-color-surface-container-highest);
+}
+.sheet-segments > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 0.6875rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.sheet-segments > label:has(input:checked) {
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgb(25 28 30 / 0.14);
+}
+/* One choice of many: wallets, times, vehicle types. */
+.sheet-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.375rem 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.sheet-tile:has(input:checked) {
+  background: #e4f1ff;
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
+  font-weight: 600;
+}
+.sheet-tile-time {
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+:is(.sheet-segments > label, .sheet-tile, .sheet-row):has(input[type="radio"]:focus-visible) {
+  outline: 3px solid var(--md-sys-color-focus);
+  outline-offset: 2px;
+}
+.sheet-row:has(input[type="radio"]:focus-visible) {
+  outline-offset: -3px;
+}
+.sheet-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 0.875rem;
+  border-radius: 1.125rem;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+.sheet-amount > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: #e4f1ff;
+  color: var(--md-sys-color-primary);
+}
+.sheet-amount > label {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--muted);
+}
+.sheet-amount input {
+  min-width: 0;
+  max-width: 100%;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 @media (min-width: 768px) {
   .drawer,
@@ -647,7 +1000,7 @@ html:has(dialog[open]) {
   }
   .drawer {
     margin: auto;
-    border-radius: 1.25rem;
+    border-radius: 1.75rem;
   }
   .drawer-head {
     touch-action: auto;
@@ -707,6 +1060,13 @@ button:active:not(:disabled) {
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled):not([aria-disabled="true"]) {
     background: var(--md-sys-color-surface-container-high);
+  }
+  /* The close disc and the steppers draw their own shape inside the button. */
+  :is(.drawer-close, .sheet-stepper > button):hover:not(:disabled):not([aria-disabled="true"]) {
+    background: transparent;
+  }
+  .drawer-close:hover > span:first-child {
+    background: var(--md-sys-color-outline-variant);
   }
   button[type="submit"]:not([aria-disabled="true"]):hover:not(:disabled),
   .day-new:hover {
