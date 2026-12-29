@@ -347,11 +347,12 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 
 ## T030 — 2026-12-29 (move to production)
 
-- status: published on the owner's yes, after they confirmed that no device had pending changes. The owner's own sign-in and the super admin account are still pending.
+- status: published on the owner's yes, after they confirmed that no device had pending changes. The owner signed in as staff from their iPhone that day, without a code. The first super admin account was created at their request from their staff account, copying the stored password hash through the app's own model, because they had no terminal at hand. Their sign-in at `/admin` is still to be seen.
 - shipped: `13d8238`. API revision `waxline-api-00014-ncf` at 100% (before: `waxline-api-00013-76g`). Hosting before: version `af2c7bd10563802c`, released 2026-12-23T16:53:42Z.
 - data: backup made right before; the first company "Waxline" registered on the existing database; counts equal before and after registering and after both deploys (2 sales, 1 customer, 2 staff, both found by the company).
 - checked: health 200 through Hosting, published bundle identical to the build, new `/admin` sign-in shown, protected routes answer 401, an unknown user is refused through the control database, no errors in the log of the new revision, service worker installed in a clean Chromium. The desktop app's own browser refuses to install it; a limit of that browser.
-- not checked: a real iPhone, and any screen behind the sign-in in production.
+- not checked: the screens behind the sign-in in production.
+- known limit: the super admin password cannot be changed from the app, and it is now the same as that staff account's.
 
 ## Decision queue
 
