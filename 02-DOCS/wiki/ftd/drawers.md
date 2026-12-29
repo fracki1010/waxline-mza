@@ -29,13 +29,22 @@ Decisions:
 Out: the screens behind the drawers, NewProduct (a full screen), the rules and the text of the super admin's dialog.
 
 ## Checklist
-- [ ] Shared sheet: motion, focus, drag, protected input; unit tests
-- [ ] The seven forms on the shared sheet with one field style
-- [ ] Entrance of the super admin's dialog
-- [ ] Seen at 320, 375 and 1280 px, by keyboard and with reduced motion; axe clean
-- [ ] Full gate, `rsc risk` and the review it asks for
+- [x] Shared sheet: motion, focus, drag, protected input; unit tests
+- [x] The seven forms on the shared sheet with one field style
+- [x] Entrance of the super admin's dialog
+- [x] Seen at 320, 375 and 1280 px, by keyboard and with reduced motion; axe clean
+- [x] Full gate, `rsc risk` and the review it asks for
 
 ## Evidence
+- Frontend after the last code change, 2026-12-29: 495/495 unit tests (94.88% lines), 30/30 end-to-end, lint, types and build clean, audit 0. The backend did not change and its suite was not run for this.
+- `e2e/drawer.spec.ts` checks in a real browser what jsdom cannot: title and action in view at 320 px, focus kept inside and given back, tap outside, drag, and the missing choice clear of the error. The last one was seen failing without its fix.
+- Motion measured frame by frame: about 400 ms in and 250 ms out on a phone, about 200 and 160 ms from 768 px, only a fade with reduced motion.
+- Axe finds nothing on the seven drawers, except one field it cannot measure because the foot covers it while scrolled.
+- Found by looking at the screens: focusing a hidden radio scrolled the whole sheet and hid its title; "Transferencia" left the edge at 320 px. Both fixed.
+- `rsc risk` against HEAD: tier 1, one fresh reviewer. No blocker. Fixed with tests: stepping the stock did not count as input, a drawer closed by the browser kept its old form, a second finger broke the drag, and the flick speed was an average. The fixes were tested, not reviewed again.
+- Stock can now be typed, not only stepped by one.
+
+Not checked: a real iPhone or Android phone, mainly the keyboard over the fixed foot. Before iOS 17.5 there is no entrance motion.
 
 ## Next
-Build it.
+The owner looks at it and decides about the commit and the release.
