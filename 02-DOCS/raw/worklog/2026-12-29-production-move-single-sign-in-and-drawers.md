@@ -10,7 +10,7 @@
 - The first pass was not enough: the sale is ugly and the close cross is not modern. A drawing was approved, to be built in the seven drawers without publishing yet. See `02-DOCS/wiki/ftd/drawers-redesign.md`.
 
 **Next**
-1. The owner looks at the redesign; commit and release only on an explicit yes.
+1. The redesign was approved and released (`e2a59c6`). The owner tries it on a real phone.
 2. The owner tries the super admin sign-in on the iPhone.
 
 **Open**
