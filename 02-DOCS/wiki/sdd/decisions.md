@@ -157,3 +157,10 @@ Context   — staff and super admin share the only cookie Hosting forwards, and 
 Options   — clear the cookie on any refusal, as before; keep it while it belongs to a live session of the other identity.
 Decision  — keep it. Only a successful sign-in ends the other identity's session.
 Why       — an open staff tab would otherwise sign the super admin out without anyone asking. Neither identity is ever accepted as the other.
+
+## 2026-12-28 — Staff sign in without a company code  (feature: super-admin)
+Context   — the owner saw the code field during the rehearsal and rejected it: the app has to know the company from the user.
+Options    — usernames unique across all companies; or repeated usernames, asking for the company when two match.
+Decision   — unique usernames. It replaces "Staff sign in with a company code" (2026-12-22).
+Why        — the owner answered "Sí, usuario único". The sign-in screen stays as in production, and only the super admin, who creates every account, ever sees that a username is taken.
+Accepted   — two companies cannot both have a "juan". The code in `08289a7` still uses the company code and has to change before the move.

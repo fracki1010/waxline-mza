@@ -20,8 +20,8 @@ status: approved
 - **Identities:** staff and super admin sessions live in separate collections. Neither is accepted in place of the other.
 - **Cookie:** `__session` is the only cookie. One browser holds one identity at a time; signing in as either ends the other's session.
 - **Sessions:** 14 days since last use, 1 h touch interval, for both identities.
-- **Lockout:** 5 failures in 15 minutes, per normalised company code and username for staff, per username for super admins.
-- **Company code:** trimmed, lower-cased, then `^[a-z0-9-]{3,20}$`. Immutable once created.
+- **Lockout:** 5 failures in 15 minutes, per normalised username, counted apart for staff and super admins.
+- **Usernames:** unique across all companies (see "T031 to T033" under Interfaces). There is no company code: any mention below is history.
 - **Company name:** 1 to 100 characters after trimming; unique ignoring case and repeated spaces.
 - **Passwords:** 10 to 1024 characters after the existing normalisation; argon2 through the existing `hashPassword`; never logged, returned or written to Activity.
 - **Database names:** at most 38 bytes (Atlas free and Flex limit). New companies use `waxline_c_<24 hex characters>`.
@@ -256,7 +256,11 @@ Test commands run inside `backend/` or `frontend/` according to the path (`test/
 | T026 |  | Panel end to end, with accessibility at phone width | `npx playwright test admin.spec.ts`: create, sign in as its staff, empty app, suspend, access ends; axe clean, 44 px targets, keyboard path and no sideways scroll on the five screens | T012, T023, T024, T025 | AC5, AC7, AC14 | 1 |
 | T027 | [P] | Document `CONTROL_DB_NAME`, both commands, the move and the way back; and add the key to the root `.env.example`; point the staff sign-in spec to this one where the code and account screens replace it | `npx vitest run test/deploy-config.test.ts` checks that every key read by `loadConfig` is in `.env.example`; the runbook lists the steps of plan §6 | T013, T014 | AC12 | 2 |
 | T028 |  | Closing check | lint, typecheck and tests green in both packages; all e2e green; each AC1 to AC18 linked to its evidence in `02-DOCS/wiki/sdd/verifications/super-admin.md` | T001–T027 | all | — |
-| T029 |  | Rehearsal on a copy of production, taken and restored by the owner | counts equal before and after, and the owner signs in to the copy with their usual credentials plus the code; result saved without personal data | T028 | AC12 | 1 |
+| T031 |  | Remove the company code from the API, the control database and `register-company`; usernames unique across companies | `npm --prefix backend test`: AC15 (taken in another company, disabled or suspended, and two at once), AC16, AC17, AC18; retry after a failed creation with the same username; registering an existing database lets its staff sign in | T028 | AC5, AC6, AC12, AC15 to AC18 | 2 |
+| T032 |  | Remove the company code from the sign-in screen and the panel; the saved cache is tied to the company id | `npm --prefix frontend test`: sign-in sends only username and password; a taken username is shown on its field in both forms; another company's cache is discarded | T031 | AC13, AC15, AC18 | 2 |
+| T033 |  | End-to-end tests, README and the move without a code | e2e all pass; no "company code" left outside the history in `02-DOCS` | T032 | AC12, AC18 | 1 |
+| T034 |  | Full gate, three independent reviews of T031 to T033, fixes | gate green in one run; no open blocker | T033 | all | 2 |
+| T029 |  | Rehearsal on a copy of production, taken and restored by the owner | counts equal before and after, and the owner signs in to the copy with their usual username and password; result saved without personal data | T034 | AC12 | 1 |
 | T030 |  | Production move | **The owner's explicit yes that day.** Counts equal, `/api/health` 200, the owner signs in as staff and as super admin | T029 | AC12 | 2 |
 
 ### Interfaces
@@ -276,6 +280,15 @@ Test commands run inside `backend/` or `frontend/` according to the path (`test/
 **T009** — Consumes: `company.id` from T008's session. Produces: `OutboxEntry.companyId: string`; `useOutbox()` returns only the signed-in company's entries.
 
 **T015 to T019** — Produce the `/api/admin` routes exactly as in the HTTP table of section 3. Creation receives only the staff model and the set-up step of a company, never its other services.
+
+**T031 to T033 (amendment of 2026-12-28)** — They replace everything in this plan that mentions a company code.
+- `companies.usernames: string[]` holds the normalised usernames of each company, with a unique multikey index `{ usernames: 1 }`. It is what makes a username unique across companies, and how sign-in finds the company. The accounts stay in each company's database.
+- `companies.findByUsername(username) -> Company | null`, never `provisioning`. `companies.reserveUsername(id, username) -> boolean` is one `$addToSet`; false when another company holds it. `reserveUsername` drops unfinished creations that hold the name, as `rename` does.
+- Creation inserts its record with the first username, so an abandoned creation is discarded by the same rule as names, and frees it.
+- Adding staff reserves first and creates the account after. If the second step fails the name stays with that company, which can retry.
+- `register-company -- "<name>"` copies the usernames that the database already has.
+- Removed: `code`, `normaliseCode`, `findByCode`, `CODE_TAKEN`. `POST /api/auth/sign-in { username, password }`; `company` is `{ id, name }`. Lockout key: the normalised username.
+- No data conversion: nothing with a company code was ever deployed.
 
 ## Review Workload Forecast
 
