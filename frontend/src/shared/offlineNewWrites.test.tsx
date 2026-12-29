@@ -91,8 +91,27 @@ describe("new writes are refused offline (AC12)", () => {
         customerId: "c1",
         vehicleId: "v1",
         lines: [{ kind: "service", refId: "s1", quantity: 1 }],
+        payment: { method: "cash" },
       }),
     );
+  });
+
+  it("still queues a product sale while offline, with its payment in the queued body", async () => {
+    const { result } = renderHook(() => useRecordSale(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        customerId: "c1",
+        vehicleId: "v1",
+        lines: [{ kind: "product", refId: "p1", quantity: 1 }],
+        payment: { method: "transfer", channel: "uala" },
+      });
+    });
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue.mock.calls[0]?.[0]).toMatchObject({
+      path: "/api/sales",
+      body: { payment: { method: "transfer", channel: "uala" } },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("still queues an appointment while offline", async () => {

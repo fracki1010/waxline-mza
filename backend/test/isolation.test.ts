@@ -464,6 +464,10 @@ const cases: Record<string, () => Promise<void>> = {
     expect(reused.body.id).not.toBe(B.ids.sale);
     expect(reused.body.lines[0].name).toBe(`${A.mark} service`);
   },
+  "GET /sales/:id": async () => {
+    await notFoundInA("get", `/sales/${B.ids.sale}`);
+    await listing(`/sales/${A.ids.sale}`, A.mark);
+  },
   "POST /sales/:id/cancel": async () => {
     await notFoundInA("post", `/sales/${B.ids.sale}/cancel`);
     const mine = await create(A, "/sales", saleBody(A));

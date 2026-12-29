@@ -264,6 +264,7 @@ describe("access matrix", () => {
   ])("refuses %s on every route of a company", async (_who, cookie) => {
     const gated = routes.filter((r) => !isPanel(r) && !STAFF_PUBLIC.includes(r));
     expect(gated).toContain("GET /customers");
+    expect(gated).toContain("GET /sales/:id");
     // Any id will do: the gate answers before the route looks at it.
     for (const route of gated) {
       const res = await expectRefused(route.replace(/:\w+/g, staffId), cookie());

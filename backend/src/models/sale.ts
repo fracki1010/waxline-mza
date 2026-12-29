@@ -21,6 +21,22 @@ export interface SaleLine {
   lineCost?: number | null; // whole pesos; null while a unit cost is unknown
 }
 
+export const PAYMENT_CHANNELS = [
+  "mercado-pago",
+  "naranja-x",
+  "uala",
+  "cuenta-dni",
+  "personal-pay",
+  "modo",
+  "brubank",
+  "bank",
+  "other",
+] as const;
+export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number];
+
+// How the sale was paid. Sales recorded before this existed have none.
+export type SalePayment = { method: "cash" } | { method: "transfer"; channel: PaymentChannel };
+
 export interface SaleDoc {
   _id: ObjectId;
   customerId: ObjectId;
@@ -31,6 +47,7 @@ export interface SaleDoc {
   total: number;
   cost?: number | null; // whole pesos; sales recorded before costs have none
   costKnown?: boolean;
+  payment?: SalePayment;
   status: "active" | "cancelled";
   createdBy: string;
   updatedBy: string;

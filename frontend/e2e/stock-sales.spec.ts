@@ -88,21 +88,48 @@ test("sales: refused without stock, recorded with stock, then cancelled restores
   await expect(option).toBeAttached();
   const item = await option.getAttribute("value");
   await form.getByLabel("Elemento").selectOption(item ?? "");
-  await form.getByLabel("Cantidad en stock").fill("3");
+  await form.getByLabel("Cantidad", { exact: true }).fill("3");
+
+  // The payment is required: without it the sale is not sent and the first group takes the focus.
+  await form.getByRole("button", { name: "Registrar venta" }).click();
+  await expect(page.getByRole("alert")).toContainText("Elegí cómo se pagó la venta.");
+  await expect(form.getByRole("radio", { name: "Efectivo" })).toBeFocused();
+  await form.getByText("Transferencia", { exact: true }).click();
+  await form.getByRole("button", { name: "Registrar venta" }).click();
+  await expect(page.getByRole("alert")).toContainText("Elegí dónde se recibió la transferencia.");
+  await expect(form.getByRole("radio", { name: "Mercado Pago" })).toBeFocused();
+  expect(await audit(page)).toEqual([]);
+
+  await form.getByText("Mercado Pago", { exact: true }).click();
   await form.getByRole("button", { name: "Registrar venta" }).click();
   await expect(page.getByRole("alert")).toContainText("No hay stock suficiente");
 
-  await form.getByLabel("Cantidad en stock").fill("2");
+  await form.getByLabel("Cantidad", { exact: true }).fill("2");
   await form.getByRole("button", { name: "Registrar venta" }).click();
   await expect(page.getByRole("form", { name: "Nueva venta" })).toHaveCount(0);
   const sale = page.getByRole("listitem").filter({ hasText: customer });
   await expect(sale).toContainText(product);
+  await expect(sale).toContainText("Transferencia · Mercado Pago");
+  await expect(sale.getByRole("button", { name: /Anular venta/ })).toHaveCount(0);
 
   expect(await audit(page)).toEqual([]);
 
+  // The card opens the detail, and cancelling happens there.
+  await sale.getByRole("button").click();
+  await expect(page.getByRole("heading", { name: "Detalle de la venta" })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByText("MZ123AB · Gol")).toBeVisible();
+  await expect(page.getByText("Transferencia · Mercado Pago")).toBeVisible();
+  expect(await audit(page)).toEqual([]);
+
   page.once("dialog", (dialog) => dialog.accept());
-  await sale.getByRole("button", { name: /^Anular venta/ }).click();
+  await page.getByRole("button", { name: "Anular venta" }).click();
+  await expect(page.getByText("Anulada")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anular venta" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Volver a ventas" }).click();
   await expect(sale).toContainText("Anulada");
+  await expect(sale.getByRole("button")).toBeFocused();
 
   await backHome(page);
   await openFromHome(page, "Productos", "Productos");

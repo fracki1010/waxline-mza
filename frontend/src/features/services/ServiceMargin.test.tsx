@@ -66,7 +66,7 @@ afterEach(() => {
 
 describe("margin labels", () => {
   it("formats the margin in pesos and percent, and shows 'sin costo' for an unknown cost", () => {
-    expect(marginLabel({ pesos: 3900, percent: 98 })).toBe("$3900 · 98 %");
+    expect(marginLabel({ pesos: 3900, percent: 98 })).toBe("$3.900 · 98 %");
     expect(marginLabel({ pesos: -100, percent: null })).toBe("$-100 · —");
     expect(marginLabel(null)).toBe("sin costo");
   });
@@ -80,7 +80,7 @@ describe("margin on the service detail", () => {
       </QueryClientProvider>,
     );
     fireEvent.click(await screen.findByRole("button", { name: /Lavado completo/ }));
-    expect(screen.getByText("$3900 · 98 %")).toBeInTheDocument();
+    expect(screen.getByText("$3.900 · 98 %")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Volver a servicios" }));
     fireEvent.click(await screen.findByRole("button", { name: /Encerado/ }));
     expect(screen.getByText("sin costo")).toBeInTheDocument();

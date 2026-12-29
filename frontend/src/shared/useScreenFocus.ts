@@ -5,7 +5,10 @@ import { useEffect, useRef } from "react";
 export function useScreenFocus(enabled = true) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (enabled) ref.current?.focus();
+    if (!enabled) return;
+    // From the top: otherwise the last screen's scroll leaves the heading under the fixed bar.
+    document.documentElement.scrollTop = 0;
+    ref.current?.focus({ preventScroll: true });
   }, [enabled]);
   return ref;
 }

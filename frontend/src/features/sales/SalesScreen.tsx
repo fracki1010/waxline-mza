@@ -1,33 +1,28 @@
-import { useCallback, useState, type FormEvent } from "react";
-import { ApiRefusal } from "../../shared/apiRefusal";
+import { useCallback, useRef, useState, type FormEvent, type Ref } from "react";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { formatQuantity } from "../../shared/formatQuantity";
-import { messages } from "../../shared/messages";
+import { messages, paymentChannelNames } from "../../shared/messages";
 import { marginLabel } from "../../shared/margin";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useCustomers } from "../customers/customers";
 import { useProducts } from "../products/products";
 import { useServices } from "../services/services";
 import { todayLocal } from "../appointments/slots";
-import { useCancelSale, useRecordSale, useSales, type Sale, type SaleInput } from "./sales";
+import { PaymentIcon, PaymentMark, type PaymentIconId } from "./PaymentMark";
+import { SaleDetail } from "./SaleDetail";
+import {
+  PAYMENT_CHANNELS,
+  money,
+  refusalMessage,
+  useRecordSale,
+  useSales,
+  type PaymentChannel,
+  type Sale,
+  type SaleInput,
+} from "./sales";
 
 type Line = { kind: "service" | "product"; refId: string; quantity: string };
-
-const REFUSALS: Record<string, string> = {
-  INSUFFICIENT_STOCK: messages.insufficientStockError,
-  INACTIVE_PRODUCT: messages.inactiveProductError,
-  INACTIVE_SERVICE: messages.inactiveServiceError,
-  ALREADY_CANCELLED: messages.alreadyCancelledError,
-  VALIDATION_ERROR: messages.validationError,
-  OFFLINE_BLOCKED: messages.offlineBlocked,
-};
-
-function refusalMessage(err: unknown): string {
-  return (err instanceof ApiRefusal && REFUSALS[err.code]) || messages.genericError;
-}
-
-const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
 
 export function SalesScreen() {
   const heading = useScreenFocus();
@@ -36,11 +31,25 @@ export function SalesScreen() {
   const closeCreating = useCallback(() => setCreating(false), []);
   const sales = useSales(day);
   const customers = useCustomers("");
-  const cancel = useCancelSale();
+  const [openId, setOpenId] = useState<string | null>(null);
+  // The card that was open, so going back lands on it.
+  const [lastOpenId, setLastOpenId] = useState<string | null>(null);
   const customerName = (id: string) => customers.data?.find((c) => c.id === id)?.name ?? "";
   // Cash of the day counts only sales that were not cancelled.
   const active = (sales.data ?? []).filter((sale) => sale.status !== "cancelled");
   const cashTotal = active.reduce((sum, sale) => sum + sale.total, 0);
+
+  if (openId !== null) {
+    return (
+      <SaleDetail
+        saleId={openId}
+        onBack={() => {
+          setLastOpenId(openId);
+          setOpenId(null);
+        }}
+      />
+    );
+  }
 
   return (
     <section className="flex flex-col gap-space-md py-space-sm">
@@ -57,7 +66,10 @@ export function SalesScreen() {
           type="date"
           className="h-12 rounded-xl border-0 bg-surface-container-lowest px-space-md font-body-lg text-body-lg text-on-surface shadow-sm"
           value={day}
-          onChange={(e) => setDay(e.target.value)}
+          onChange={(e) => {
+            setDay(e.target.value);
+            setLastOpenId(null);
+          }}
         />
       </label>
       <Fab label={messages.newSale} onClick={() => setCreating(true)} />
@@ -69,7 +81,6 @@ export function SalesScreen() {
       {sales.data?.length === 0 && (
         <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptySales}</p>
       )}
-      {cancel.isError && <p role="alert">{refusalMessage(cancel.error)}</p>}
       {sales.data && (
         <div className="flex flex-col gap-space-xs rounded-xl bg-primary-fixed p-space-md text-on-primary-fixed shadow-sm">
           <span className="font-label-md text-label-md">{messages.cashToday}</span>
@@ -85,14 +96,8 @@ export function SalesScreen() {
             key={sale.id}
             sale={sale}
             customer={customerName(sale.customerId)}
-            onCancel={() => {
-              if (
-                window.confirm(
-                  messages.cancelSaleConfirm(customerName(sale.customerId), money(sale.total)),
-                )
-              )
-                cancel.mutate(sale.id);
-            }}
+            restoreFocus={sale.id === lastOpenId}
+            onOpen={() => setOpenId(sale.id)}
           />
         ))}
       </ul>
@@ -103,11 +108,13 @@ export function SalesScreen() {
 function SaleRow({
   sale,
   customer,
-  onCancel,
+  restoreFocus,
+  onOpen,
 }: {
   sale: Sale;
   customer: string;
-  onCancel: () => void;
+  restoreFocus: boolean;
+  onOpen: () => void;
 }) {
   const cancelled = sale.status === "cancelled";
   const time = new Date(sale.createdAt).toLocaleTimeString("es-AR", {
@@ -116,32 +123,71 @@ function SaleRow({
     hour12: false,
   });
   return (
-    <li
-      className={`flex flex-col gap-space-xs rounded-xl bg-surface-container-lowest p-space-md shadow-sm ${cancelled ? "opacity-60" : ""}`}
-    >
-      <span className="font-title-md text-title-md text-on-surface">
-        {time} · {customer} · {money(sale.total)}
-        {cancelled && <span> ({messages.saleCancelled})</span>}
-      </span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant">
-        {sale.lines.map((line) => `${line.name} × ${formatQuantity(line.quantity)}`).join(", ")}
-      </span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant">
-        {messages.marginLabel}: <span>{marginLabel(sale.margin)}</span>
-      </span>
-      {!cancelled && (
-        <div className="flex flex-wrap gap-space-xs">
-          <button
-            type="button"
-            className="min-h-[44px] px-space-sm font-label-lg text-label-lg text-error border-0"
-            aria-label={`${messages.cancelSale}: ${customer}, ${time}`}
-            onClick={onCancel}
-          >
-            {messages.cancelSale}
-          </button>
-        </div>
-      )}
+    <li>
+      <button
+        type="button"
+        autoFocus={restoreFocus}
+        onClick={onOpen}
+        className={`box-border flex min-h-[44px] w-full flex-col items-start gap-space-xs rounded-xl border-0 p-space-md text-left shadow-sm ${cancelled ? "bg-surface-container-low" : "bg-surface-container-lowest"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.99]`}
+      >
+        <span className="font-title-md text-title-md text-on-surface">
+          {[time, customer].filter(Boolean).join(" · ")} ·{" "}
+          <span className={cancelled ? "line-through" : ""}>{money(sale.total)}</span>
+          {cancelled && <span> ({messages.saleCancelled})</span>}
+        </span>
+        <span className="font-body-sm text-body-sm text-on-surface-variant">
+          {sale.lines.map((line) => `${line.name} × ${formatQuantity(line.quantity)}`).join(", ")}
+        </span>
+        <span className="font-body-sm text-body-sm text-on-surface-variant">
+          {messages.marginLabel}: <span>{marginLabel(sale.margin)}</span>
+        </span>
+        <span className="font-body-sm text-body-sm text-on-surface">
+          <PaymentMark payment={sale.payment} />
+        </span>
+      </button>
     </li>
+  );
+}
+
+const TILE =
+  "box-border flex min-h-[44px] items-center gap-space-sm rounded-xl border-2 border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs font-label-lg text-label-lg text-on-surface transition-colors peer-checked:border-primary peer-checked:bg-primary-fixed peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2";
+
+// A native radio, hidden but still the focus target; its tile shows the state.
+function PaymentChoice({
+  name,
+  value,
+  checked,
+  onChange,
+  inputRef,
+  icon,
+  label,
+  className = "",
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  inputRef?: Ref<HTMLInputElement>;
+  icon: PaymentIconId;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <label className="cursor-pointer">
+      <input
+        ref={inputRef}
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="peer sr-only"
+      />
+      <span className={`${TILE} ${className}`}>
+        <PaymentIcon id={icon} />
+        <span>{label}</span>
+      </span>
+    </label>
   );
 }
 
@@ -153,7 +199,11 @@ function SaleForm({ onDone }: { onDone: () => void }) {
   const [customerId, setCustomerId] = useState("");
   const [vehicleId, setVehicleId] = useState("");
   const [lines, setLines] = useState<Line[]>([{ kind: "service", refId: "", quantity: "1" }]);
+  const [method, setMethod] = useState<"" | "cash" | "transfer">("");
+  const [channel, setChannel] = useState<"" | PaymentChannel>("");
   const [error, setError] = useState<string | null>(null);
+  const methodRef = useRef<HTMLInputElement>(null);
+  const channelRef = useRef<HTMLInputElement>(null);
 
   const customer = customers.data?.find((c) => c.id === customerId);
   const items = (kind: "service" | "product") =>
@@ -191,8 +241,19 @@ function SaleForm({ onDone }: { onDone: () => void }) {
       setError(messages.addOneLine);
       return;
     }
+    if (method === "" || (method === "transfer" && channel === "")) {
+      setError(method === "" ? messages.pickPayment : messages.pickPaymentChannel);
+      // The first group still missing gets the focus, so the fix is one key away.
+      (method === "" ? methodRef : channelRef).current?.focus();
+      return;
+    }
     record.mutate(
-      { customerId, vehicleId, lines: payload },
+      {
+        customerId,
+        vehicleId,
+        lines: payload,
+        payment: method === "cash" ? { method } : { method, channel: channel as PaymentChannel },
+      },
       { onSuccess: onDone, onError: (err) => setError(refusalMessage(err)) },
     );
   }
@@ -273,7 +334,7 @@ function SaleForm({ onDone }: { onDone: () => void }) {
               </select>
             </label>
             <label>
-              {messages.quantityLabel}
+              {messages.saleQuantityLabel}
               <input
                 type="number"
                 inputMode="numeric"
@@ -302,6 +363,56 @@ function SaleForm({ onDone }: { onDone: () => void }) {
           {messages.addLine}
         </button>
       </fieldset>
+      <fieldset role="radiogroup" aria-required="true">
+        <legend>{messages.paymentLabel}</legend>
+        <PaymentChoice
+          name="payment-method"
+          value="cash"
+          checked={method === "cash"}
+          onChange={() => {
+            setMethod("cash");
+            setChannel("");
+            setError(null);
+          }}
+          inputRef={methodRef}
+          icon="cash"
+          label={messages.paymentCash}
+        />
+        <PaymentChoice
+          name="payment-method"
+          value="transfer"
+          checked={method === "transfer"}
+          onChange={() => {
+            setMethod("transfer");
+            setError(null);
+          }}
+          icon="transfer"
+          label={messages.paymentTransfer}
+        />
+      </fieldset>
+      {method === "transfer" && (
+        <fieldset role="radiogroup" aria-required="true">
+          <legend>{messages.paymentChannelLabel}</legend>
+          <div className="grid grid-cols-3 gap-space-xs">
+            {PAYMENT_CHANNELS.map((id, index) => (
+              <PaymentChoice
+                key={id}
+                name="payment-channel"
+                value={id}
+                checked={channel === id}
+                onChange={() => {
+                  setChannel(id);
+                  setError(null);
+                }}
+                inputRef={index === 0 ? channelRef : undefined}
+                icon={id}
+                label={paymentChannelNames[id]}
+                className="h-full flex-col justify-center text-center"
+              />
+            ))}
+          </div>
+        </fieldset>
+      )}
       <p>
         {messages.saleTotal}: <strong>{money(total)}</strong>
       </p>

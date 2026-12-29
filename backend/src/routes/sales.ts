@@ -1,7 +1,14 @@
 import { Router, type Request } from "express";
 import { ObjectId } from "mongodb";
 import { sendError } from "../middleware/errors.js";
-import type { SaleConsumption, SaleDoc, SaleLine } from "../models/sale.js";
+import {
+  PAYMENT_CHANNELS,
+  type PaymentChannel,
+  type SaleConsumption,
+  type SaleDoc,
+  type SaleLine,
+  type SalePayment,
+} from "../models/sale.js";
 import { isDuplicateKey, parseClientId } from "../models/client-id.js";
 import { consumeRecipe, loadRecipeContext, type RecipeContext } from "../services/recipe.js";
 import { marginOf } from "../services/margin.js";
@@ -34,6 +41,7 @@ function saleJson(doc: SaleDoc) {
     cost: doc.cost ?? null,
     costKnown: doc.costKnown ?? false,
     margin: marginOf(doc.total, doc.cost ?? null),
+    payment: doc.payment ?? null,
     status: doc.status,
     createdAt: doc.createdAt.toISOString(),
   };
@@ -47,6 +55,18 @@ function parseQuantity(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_QUANTITY
     ? value
     : null;
+}
+
+// undefined: not sent; null: sent but not a valid payment; otherwise only the known fields.
+function parsePayment(value: unknown): SalePayment | undefined | null {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const { method, channel } = value as Record<string, unknown>;
+  if (method === "cash") return channel === undefined ? { method } : null;
+  if (method === "transfer" && PAYMENT_CHANNELS.includes(channel as PaymentChannel)) {
+    return { method, channel: channel as PaymentChannel };
+  }
+  return null;
 }
 
 // One stock movement of a sale: a product line sells its quantity, a service line takes its recipe.
@@ -81,6 +101,16 @@ export function createSalesRouter(): Router {
     res.json({ sales: docs.map(saleJson) });
   });
 
+  router.get("/:id", async (req: Request, res) => {
+    const id = parseId(req.params.id);
+    const doc = id === null ? null : await res.locals.services.sales.findById(id);
+    if (doc === null) {
+      sendError(res, 404, "NOT_FOUND", "Sale not found.");
+      return;
+    }
+    res.json(saleJson(doc));
+  });
+
   router.post("/", async (req, res) => {
     const services = res.locals.services;
     const raw = (req.body ?? {}) as Record<string, unknown>;
@@ -103,6 +133,11 @@ export function createSalesRouter(): Router {
     const clientId = parseClientId(raw.clientId);
     if (clientId === null) {
       sendError(res, 400, "VALIDATION_ERROR", "Client id must be a UUID.");
+      return;
+    }
+    const payment = parsePayment(raw.payment);
+    if (payment === null) {
+      sendError(res, 400, "VALIDATION_ERROR", "Payment must be cash or a transfer with a channel.");
       return;
     }
     // A replayed offline sale returns the sale created first. It takes no stock again.
@@ -242,6 +277,7 @@ export function createSalesRouter(): Router {
           vehicleId,
           ...(appointmentId ? { appointmentId } : {}),
           ...(clientId ? { clientId } : {}),
+          ...(payment ? { payment } : {}),
           lines,
           total,
           cost: costKnown ? lines.reduce((sum, line) => sum + (line.lineCost ?? 0), 0) : null,

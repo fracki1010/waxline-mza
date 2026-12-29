@@ -130,6 +130,7 @@ export const messages = {
   unitLabel: "Unidad",
   priceLabel: "Precio (pesos)",
   quantityLabel: "Cantidad en stock",
+  saleQuantityLabel: "Cantidad",
   addProduct: "Agregar producto",
   productsEmpty: "Todavía no hay productos cargados.",
   stockChangeLabel: "Sumar o restar",
@@ -171,6 +172,20 @@ export const messages = {
   cancelSaleConfirm: (customer: string, total: string) =>
     `¿Anular la venta${customer && ` de ${customer}`} por ${total}? Si la venta descontó stock, se devuelve al inventario. No se puede deshacer.`,
   saleCancelled: "Anulada",
+  backToSales: "Volver a ventas",
+  saleDetailTitle: "Detalle de la venta",
+  saleNotFound: "No encontramos esta venta.",
+  saleActive: "Activa",
+  saleDateLabel: "Fecha y hora",
+  saleStatusLabel: "Estado",
+  saleLinesTitle: "Qué se vendió",
+  paymentLabel: "Forma de pago",
+  paymentCash: "Efectivo",
+  paymentTransfer: "Transferencia",
+  paymentChannelLabel: "¿Dónde la recibió?",
+  paymentMissing: "Sin registrar",
+  pickPayment: "Elegí cómo se pagó la venta.",
+  pickPaymentChannel: "Elegí dónde se recibió la transferencia.",
   emptySales: "No hay ventas para este día.",
   pickCustomer: "Elegí un cliente.",
   addOneLine: "Agregá al menos una línea.",
@@ -242,6 +257,19 @@ export const messages = {
       ? "1 turno no se pudo calcular y no está en la proyección."
       : `${count} turnos no se pudieron calcular y no están en la proyección.`,
   marginLabel: "Margen",
+} as const;
+
+// Where a transfer was received; kept apart because it is a lookup table, not one message.
+export const paymentChannelNames = {
+  "mercado-pago": "Mercado Pago",
+  "naranja-x": "Naranja X",
+  uala: "Ualá",
+  "cuenta-dni": "Cuenta DNI",
+  "personal-pay": "Personal Pay",
+  modo: "MODO",
+  brubank: "Brubank",
+  bank: "Banco",
+  other: "Otra",
 } as const;
 
 export type MessageId = keyof typeof messages;

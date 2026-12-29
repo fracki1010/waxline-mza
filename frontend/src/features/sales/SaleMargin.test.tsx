@@ -76,7 +76,7 @@ describe("margin on the sales screen", () => {
       </QueryClientProvider>,
     );
     const known = (await screen.findByText(/Lavado completo/)).closest("li") as HTMLElement;
-    expect(within(known).getByText("$3900 · 98 %")).toBeInTheDocument();
+    expect(within(known).getByText("$3.900 · 98 %")).toBeInTheDocument();
     const unknown = (await screen.findByText(/Encerado/)).closest("li") as HTMLElement;
     expect(within(unknown).getByText("sin costo")).toBeInTheDocument();
   });
