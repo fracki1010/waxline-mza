@@ -7,7 +7,7 @@ timestamp: 2026-12-29T18:30:00Z
 topic: ftd
 author: Franco
 branch: main
-status: in-progress
+status: done
 ---
 # Drawers redesign
 
@@ -43,5 +43,8 @@ Out: creating a customer from the sale, the screens behind the drawers, the supe
 
 Not checked: a real phone.
 
+## Release
+2026-12-29, commit `e2a59c6`, Hosting only (the API did not change). The served JS, CSS, service worker and page are identical to the build; the sign-in screen opens; health answers 200, protected routes 401; no API errors in the last hour. The drawers were not opened in production: that needs a real account. To go back, use the previous release in the Hosting console.
+
 ## Next
-Release to Hosting, then the owner tries the drawers on a real phone.
+The owner tries the drawers on a real phone.
