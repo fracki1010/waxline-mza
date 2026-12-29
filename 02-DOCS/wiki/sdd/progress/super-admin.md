@@ -338,6 +338,13 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - review, three lenses, round 1: no blocker. Fixed: the way back restored the API before the front end, two unformatted test files, one empty assertion.
 - accepted limits: a known username answers about 1 ms slower than an unknown one, impractical with five attempts per 15 minutes; a username stays with its company if creating the account fails halfway, until it is retried there; `register-company` is refused by an abandoned panel creation holding the same username, which cannot exist in the move.
 
+## T029 — 2026-12-29 (rehearsal repeated with the sign-in without a code)
+
+- status: complete. The owner accepted it with the orchestrator's test account instead of signing in with their own: they were on a phone, and the local copy has no HTTPS.
+- the copy of 2026-12-28 was restored (11 documents of the app's database, 0 failed) and registered; counts were equal in production, in the copy and after registering, and both staff usernames were found by the company.
+- walked with generated accounts: super admin sign-in, a username already in use refused (409), an account added, wrong password refused (401), staff sign-in without a code into the right company, its customer and sale read, the old sale without a payment, the super admin panel refused to staff, and no access after signing out.
+- not covered: the owner's own password. Password checking is the same as in the published version.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
