@@ -1,0 +1,44 @@
+---
+type: feature
+title: Drawers redesign
+description: The approved visual design for the seven drawers, with a new way to put a sale together.
+tags: [ftd, design]
+timestamp: 2026-12-29T18:30:00Z
+topic: ftd
+author: Franco
+branch: main
+status: in-progress
+---
+# Drawers redesign
+
+## Intent
+On 2026-12-29 the owner used the first pass ([Better drawers](drawers.md)) on an iPhone. The action stays in view with the keyboard open, but the new sale "se ve muy feo" and the close cross of every drawer does not look modern. That pass ordered the forms; it did not design them. This time a drawing came first and the owner approved it.
+
+## Scope
+In: the seven drawers (sale, appointment, customer, vehicle, new and edit service, stock).
+
+Decisions:
+- A grey sheet with white groups, no border around each control, a round close button and one full-width action with the total inside.
+- The sale looks for the car by plate or customer in one search, over the customers already loaded, so it also works without connection. It replaces two selects.
+- Services and products are rows: a tap adds one, then the quantity is stepped or typed. Lines no longer exist for the person; the request to the API is the same.
+- Only services with a price and active products are listed. A customer without vehicles is shown but cannot be picked, because a sale needs one.
+- The stock drawer is titled with the product.
+
+Out: creating a customer from the sale, the screens behind the drawers, the super admin's dialog.
+
+## Checklist
+- [x] Shared sheet, close button, groups, rows, segments and tiles
+- [x] New sale
+- [x] The other six drawers
+- [x] Seen at 320, 375 and 1280 px; axe clean
+- [x] Full gate
+- [ ] `rsc risk` and the review it asks for
+- [ ] The owner sees it
+
+## Evidence
+- Frontend 504/504 unit tests (95.42% lines), 30/30 end-to-end, lint, types and build clean, audit 0. Backend unchanged, 742/742.
+- Axe finds nothing, and leaves nothing undecided, on the drawers at the three widths.
+- Found by looking at the screens: the global `ul` gap broke the rows; the search showed two focus rings; a white field hid the dividers.
+
+## Next
+The owner looks at the captures and decides on the commit and the release.
