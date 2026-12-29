@@ -20,8 +20,8 @@ status: approved
 - **Identities:** staff and super admin sessions live in separate collections. Neither is accepted in place of the other.
 - **Cookie:** `__session` is the only cookie. One browser holds one identity at a time; signing in as either ends the other's session.
 - **Sessions:** 14 days since last use, 1 h touch interval, for both identities.
-- **Lockout:** 5 failures in 15 minutes, per normalised company code and username for staff, per username for super admins.
-- **Company code:** trimmed, lower-cased, then `^[a-z0-9-]{3,20}$`. Immutable once created.
+- **Lockout:** 5 failures in 15 minutes, per normalised username, counted apart for staff and super admins.
+- **Usernames:** unique across all companies (see "T031 to T033" under Interfaces). There is no company code: any mention below is history.
 - **Company name:** 1 to 100 characters after trimming; unique ignoring case and repeated spaces.
 - **Passwords:** 10 to 1024 characters after the existing normalisation; argon2 through the existing `hashPassword`; never logged, returned or written to Activity.
 - **Database names:** at most 38 bytes (Atlas free and Flex limit). New companies use `waxline_c_<24 hex characters>`.
