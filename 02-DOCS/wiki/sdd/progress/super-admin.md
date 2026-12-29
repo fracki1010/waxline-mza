@@ -329,6 +329,15 @@ Plan: [../plans/super-admin.md](../plans/super-admin.md) · Spec: [../specs/supe
 - not done: the owner's sign-in on the copy. The copy recorded none.
 - the owner then asked for sign-in without a company code, so the rehearsal has to be repeated with that change. The local copy was deleted; the backup file is still in the owner's home folder.
 
+## T031 to T034 — 2026-12-29 (sign-in without a company code)
+
+- status: complete. Not committed, not deployed.
+- built by a delegated agent; diff read and gate rerun by the orchestrator, because the agent had reported lint as clean and it was not.
+- red: only the model tests were seen failing before the code (16 of 18). The rest were checked afterwards by breaking the code: 5 of 6 breakages caught, plus 20 by the tests reviewer; the survivor is harmless, since the lockout normalises the username itself.
+- gate in one run: backend 708/708 (93.30% lines), frontend 460/460 (94.71%), e2e 23/23, lint, types and build clean, audit 0 in both.
+- review, three lenses, round 1: no blocker. Fixed: the way back restored the API before the front end, two unformatted test files, one empty assertion.
+- accepted limits: a known username answers about 1 ms slower than an unknown one, impractical with five attempts per 15 minutes; a username stays with its company if creating the account fails halfway, until it is retried there; `register-company` is refused by an abandoned panel creation holding the same username, which cannot exist in the move.
+
 ## Decision queue
 
 - `closed` · T027 · tier 2 (secrets). Question: does the owner accept the documentation and the steps of the move? Accepted by the owner in chat on 2026-12-24 ("Sí, acepto y seguí"), without commit or deploy.
