@@ -25,7 +25,7 @@ Decisions:
 - Sales without a payment stay valid and read "Sin registrar": those already recorded, and any sent by a device that still has the previous version. The server refuses a wrong payment, not a missing one, so a sale waiting offline is never lost.
 - Icons are our own badges, with each brand's colour and initials. The official logos are trademarks and would have to be downloaded.
 
-Out: card payments, splitting a payment, editing the payment afterwards, and day totals by payment method.
+Out: card payments, splitting a payment, editing the payment afterwards, and day totals by payment method. The owner confirmed on 2026-12-29 leaving out card, split payments and totals by method.
 
 ## Checklist
 - [ ] Server: payment stored, returned and validated; one sale can be read; another company's sale is not found
