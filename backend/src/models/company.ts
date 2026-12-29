@@ -1,15 +1,21 @@
 import { MongoServerError, ObjectId, type Db } from "mongodb";
 import { assertValidNow } from "../services/clock.js";
+import { normaliseUsername } from "../services/username.js";
 import { isDuplicateKey } from "./client-id.js";
 
 const COLLECTION = "companies";
-const CODE = /^[a-z0-9-]{3,20}$/;
 // Atlas free and Flex clusters refuse database names over 38 bytes.
 const DB_NAME = /^[A-Za-z0-9_-]{1,38}$/;
 const MONGO_OWN_DBS = new Set(["admin", "local", "config"]);
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 const MAX_NAME = 100;
-const UNIQUE_FIELDS = ["code", "name", "dbName", "requestId"] as const;
+// The unique index key that failed, as the field a caller knows it by.
+const UNIQUE_FIELDS = {
+  usernames: "username",
+  nameKey: "name",
+  dbName: "dbName",
+  requestId: "requestId",
+} as const;
 
 // "provisioning" means creation has not finished: no lookup returns such a company.
 export type CompanyStatus = "provisioning" | "active" | "suspended";
@@ -17,7 +23,8 @@ export type CompanyStatus = "provisioning" | "active" | "suspended";
 interface CompanyDoc {
   name: string;
   nameKey: string;
-  code: string;
+  // Normalised usernames of its staff. What makes them unique across companies and finds the company at sign-in.
+  usernames: string[];
   dbName: string;
   requestId?: string;
   status: CompanyStatus;
@@ -27,7 +34,6 @@ interface CompanyDoc {
 export interface Company {
   id: string;
   name: string;
-  code: string;
   dbName: string;
   status: CompanyStatus;
   createdAt: Date;
@@ -35,14 +41,14 @@ export interface Company {
 
 export interface NewCompany {
   name: string;
-  code: string;
+  usernames: readonly string[];
   dbName: string;
   requestId?: string;
   status: CompanyStatus;
 }
 
 export class DuplicateCompanyError extends Error {
-  constructor(readonly field: (typeof UNIQUE_FIELDS)[number]) {
+  constructor(readonly field: (typeof UNIQUE_FIELDS)[keyof typeof UNIQUE_FIELDS]) {
     super(`Company ${field} already exists`);
     this.name = "DuplicateCompanyError";
   }
@@ -50,13 +56,6 @@ export class DuplicateCompanyError extends Error {
 
 export const isValidDbName = (name: string): boolean =>
   DB_NAME.test(name) && !MONGO_OWN_DBS.has(name.toLowerCase());
-
-// Null for anything that cannot be a company code.
-export function normaliseCode(code: unknown): string | null {
-  if (typeof code !== "string") return null;
-  const normalised = code.trim().toLowerCase();
-  return CODE.test(normalised) ? normalised : null;
-}
 
 // Null for anything that cannot be a company name.
 export function normaliseCompanyName(name: unknown): string | null {
@@ -72,7 +71,8 @@ const nameKeyOf = (name: string): string =>
 export async function ensureCompanyListIndexes(control: Db): Promise<void> {
   const companies = control.collection<CompanyDoc>(COLLECTION);
   await Promise.all([
-    companies.createIndex({ code: 1 }, { unique: true }),
+    // Multikey. MongoDB indexes an empty list as missing, so a company must always hold a username.
+    companies.createIndex({ usernames: 1 }, { unique: true }),
     companies.createIndex({ nameKey: 1 }, { unique: true }),
     companies.createIndex({ dbName: 1 }, { unique: true }),
     companies.createIndex(
@@ -85,7 +85,6 @@ export async function ensureCompanyListIndexes(control: Db): Promise<void> {
 const view = (doc: CompanyDoc & { _id: ObjectId }): Company => ({
   id: doc._id.toHexString(),
   name: doc.name,
-  code: doc.code,
   dbName: doc.dbName,
   status: doc.status,
   createdAt: doc.createdAt,
@@ -93,11 +92,9 @@ const view = (doc: CompanyDoc & { _id: ObjectId }): Company => ({
 
 const duplicateError = (error: unknown): unknown => {
   if (!isDuplicateKey(error)) return error;
-  const pattern = (error as MongoServerError).keyPattern as Record<string, unknown>;
-  const key = Object.keys(pattern)[0];
-  return new DuplicateCompanyError(
-    UNIQUE_FIELDS.find((field) => field === (key === "nameKey" ? "name" : key)) ?? "code",
-  );
+  const key = Object.keys((error as MongoServerError).keyPattern as Record<string, unknown>)[0];
+  const field = UNIQUE_FIELDS[key as keyof typeof UNIQUE_FIELDS];
+  return field === undefined ? error : new DuplicateCompanyError(field);
 };
 
 export function createCompanyModel(control: Db) {
@@ -105,10 +102,10 @@ export function createCompanyModel(control: Db) {
   const finished = { status: { $ne: "provisioning" } } as const;
 
   return {
-    async findByCode(typed: string): Promise<Company | null> {
-      const code = normaliseCode(typed);
-      if (code === null) return null;
-      const doc = await companies.findOne({ code, ...finished });
+    // Never a company that is still being created. Anything that is not text finds nothing.
+    async findByUsername(username: string): Promise<Company | null> {
+      if (typeof username !== "string") return null;
+      const doc = await companies.findOne({ usernames: normaliseUsername(username), ...finished });
       return doc === null ? null : view(doc);
     },
 
@@ -153,19 +150,44 @@ export function createCompanyModel(control: Db) {
       return doc === null ? null : view(doc);
     },
 
-    // Whether a finished company holds this normalised code or this name.
-    async isTaken(by: { code: string } | { name: string }): Promise<boolean> {
-      const filter = "code" in by ? { code: by.code } : { nameKey: nameKeyOf(by.name) };
+    // Whether a finished company holds this normalised username or this name.
+    async isTaken(by: { username: string } | { name: string }): Promise<boolean> {
+      const filter =
+        "username" in by ? { usernames: by.username } : { nameKey: nameKeyOf(by.name) };
       return (await companies.countDocuments({ ...filter, ...finished }, { limit: 1 })) > 0;
     },
 
     // Drops creations that never finished and would block this one. It may stop one still under way,
     // which then finds nothing to activate.
-    async discardUnfinished(by: { requestId: string; code: string; name: string }): Promise<void> {
+    async discardUnfinished(by: {
+      requestId: string;
+      username: string;
+      name: string;
+    }): Promise<void> {
       await companies.deleteMany({
         status: "provisioning",
-        $or: [{ requestId: by.requestId }, { code: by.code }, { nameKey: nameKeyOf(by.name) }],
+        $or: [
+          { requestId: by.requestId },
+          { usernames: by.username },
+          { nameKey: nameKeyOf(by.name) },
+        ],
       });
+    },
+
+    // False when another company holds the username, or when there is no such finished company. A creation that never finished does not count.
+    async reserveUsername(id: string, username: string): Promise<boolean> {
+      const normalised = normaliseUsername(username);
+      await companies.deleteMany({ status: "provisioning", usernames: normalised });
+      try {
+        const { matchedCount } = await companies.updateOne(
+          { _id: new ObjectId(id), ...finished },
+          { $addToSet: { usernames: normalised } },
+        );
+        return matchedCount === 1;
+      } catch (error) {
+        if (isDuplicateKey(error)) return false;
+        throw error;
+      }
     },
 
     // The last step of a creation, which makes it visible. Null when it was discarded meanwhile.
@@ -180,8 +202,11 @@ export function createCompanyModel(control: Db) {
 
     async insert(input: NewCompany, now: Date): Promise<Company> {
       assertValidNow(now);
-      const code = normaliseCode(input.code);
-      if (code === null) throw new TypeError("Invalid company code");
+      const { usernames } = input;
+      if (!Array.isArray(usernames) || usernames.length === 0) {
+        throw new TypeError("A company needs at least one username");
+      }
+      if (!usernames.every((u) => typeof u === "string")) throw new TypeError("Invalid username");
       const name = normaliseCompanyName(input.name);
       if (name === null) throw new TypeError("Invalid company name");
       // A company on the control database could read who may enter every other one.
@@ -190,7 +215,7 @@ export function createCompanyModel(control: Db) {
       const doc: CompanyDoc = {
         name,
         nameKey: nameKeyOf(name),
-        code,
+        usernames: [...new Set(usernames.map(normaliseUsername))],
         dbName: input.dbName,
         ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
         status: input.status,

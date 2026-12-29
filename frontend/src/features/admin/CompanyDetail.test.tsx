@@ -25,7 +25,6 @@ const ONE = `${LIST}/c1`;
 const facts = () => ({
   id: "c1",
   name: company.name,
-  code: "centro",
   status: company.status,
   createdAt: "2026-12-23T15:00:00.000Z",
 });
@@ -109,7 +108,7 @@ describe("Company detail", () => {
   it("shows its facts and its staff, and goes back to the list", async () => {
     await loaded();
     const text = container.textContent!;
-    for (const part of ["centro", "23/12/2026", "3 cuentas"]) expect(text).toContain(part);
+    for (const part of ["Lavadero Centro", "23/12/2026", "3 cuentas"]) expect(text).toContain(part);
     expect(rowOf("Marina Sosa").textContent).toMatch(/marina.*Activa/);
     expect(rowOf("Carla Funes").textContent).toMatch(/carla.*Deshabilitada/);
     expect(screen.queryByText(t.suspendedNote)).toBeNull();
@@ -222,7 +221,7 @@ describe("Company detail", () => {
     click(t.rename);
     expect(field(t.companyNameLabel).value).toBe("Lavadero Centro");
     expect(document.activeElement).toBe(field(t.companyNameLabel));
-    expect(dialog()!.textContent).toContain(t.renameHint("centro"));
+    expect(dialog()!.textContent).not.toMatch(/c[oó]digo/i);
     type(t.companyNameLabel, " ");
     fireEvent.click(inDialog(t.saveName));
     expect(errorOf(t.companyNameLabel)).toContain(t.required);

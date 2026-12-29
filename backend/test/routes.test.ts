@@ -10,6 +10,7 @@ import { createStaffModel } from "../src/models/staff.js";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "../src/services/hash.js";
 import { createLockout } from "../src/services/lockout.js";
 import { normalizePassword } from "../src/services/password-input.js";
+import { normaliseUsername } from "../src/services/username.js";
 import { createSessions } from "../src/services/sessions.js";
 import { registerCompany, startTestDb } from "./helpers.js";
 
@@ -28,7 +29,6 @@ const MIN = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 const ORIGIN = "https://app.example";
-const CODE = "lav-01";
 const PASSWORD = "correct horse battery";
 const SECRET = "SECRET-LEAK-MARKER $argon2id$v=19";
 const SESSION_RE =
@@ -47,7 +47,6 @@ let mariaHash: string;
 let nfcHash: string;
 
 const sessions = () => createSessions(control);
-const attemptKey = (username: string) => JSON.stringify([CODE, username]);
 const at = (ms: number) => new Date(T0.getTime() + ms);
 const setCookies = (res: Response): string[] =>
   (res.headers["set-cookie"] as unknown as string[]) ?? [];
@@ -59,7 +58,7 @@ const me = (cookie?: string) => {
   return cookie === undefined ? r : r.set("Cookie", cookie);
 };
 const signIn = (username: unknown, password: unknown, a: Express = app) =>
-  request(a).post("/api/auth/sign-in").send({ companyCode: CODE, username, password });
+  request(a).post("/api/auth/sign-in").send({ username, password });
 
 function expectError(res: Response, status: number, code: string) {
   expect(res.status).toBe(status);
@@ -100,7 +99,12 @@ function makeApp(overrides: Partial<Parameters<typeof createApp>[0]> = {}): Expr
 beforeAll(async () => {
   ({ db, control, stop } = await startTestDb());
   await ensureIndexes(db);
-  companyId = (await registerCompany(control, db, { code: CODE, name: "Lavadero Uno" })).id;
+  companyId = (
+    await registerCompany(control, db, {
+      usernames: ["maria", "ines", "bruno"],
+      name: "Lavadero Uno",
+    })
+  ).id;
   mariaHash = await hashPassword(normalizePassword(PASSWORD)!);
   nfcHash = await hashPassword(normalizePassword("paéss-wörd-long")!);
 });
@@ -143,7 +147,7 @@ describe("sign-in (AC1)", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       user: { id: mariaId, displayName: "Maria Gomez" },
-      company: { id: companyId, name: "Lavadero Uno", code: CODE },
+      company: { id: companyId, name: "Lavadero Uno" },
     });
     expect(setCookies(res)).toHaveLength(1);
     expect(setCookies(res)[0]).toMatch(SESSION_RE);
@@ -156,7 +160,7 @@ describe("sign-in (AC1)", () => {
     expect(who.status).toBe(200);
     expect(who.body).toEqual({
       user: { id: mariaId, displayName: "Maria Gomez" },
-      company: { id: companyId, name: "Lavadero Uno", code: CODE },
+      company: { id: companyId, name: "Lavadero Uno" },
     });
   });
 
@@ -222,7 +226,7 @@ describe("wrong password and unknown user (AC2, AC3)", () => {
     expect(
       await control
         .collection("staffAttempts")
-        .countDocuments({ _id: attemptKey("ghost") as never }),
+        .countDocuments({ _id: normaliseUsername("ghost") as never }),
     ).toBe(1);
   });
 
@@ -230,7 +234,7 @@ describe("wrong password and unknown user (AC2, AC3)", () => {
     await signIn("maria", "wrong");
     const doc = await control
       .collection("staffAttempts")
-      .findOne({ _id: attemptKey("maria") as never });
+      .findOne({ _id: normaliseUsername("maria") as never });
     expect(doc?.count).toBe(1);
   });
 });
@@ -241,26 +245,20 @@ describe("input validation", () => {
     ["no body", undefined],
     ["array body", []],
     ["empty object", {}],
-    ["missing password", { companyCode: CODE, username: "maria" }],
-    ["missing username", { companyCode: CODE, password: "x" }],
-    ["numeric username", { companyCode: CODE, username: 5, password: "x" }],
-    ["array username", { companyCode: CODE, username: ["maria"], password: "x" }],
-    ["operator username", { companyCode: CODE, username: { $ne: null }, password: "x" }],
-    ["operator password", { companyCode: CODE, username: "maria", password: { $ne: null } }],
-    ["numeric password", { companyCode: CODE, username: "maria", password: 5 }],
-    ["empty username", { companyCode: CODE, username: "", password: "x" }],
-    ["blank username", { companyCode: CODE, username: "   ", password: "x" }],
-    ["65 char username", { companyCode: CODE, username: long, password: "x" }],
-    ["1025 char password", { companyCode: CODE, username: "maria", password: "a".repeat(1025) }],
-    ["lone surrogate password", { companyCode: CODE, username: "maria", password: "ab\ud800" }],
-    ["empty password", { companyCode: CODE, username: "maria", password: "" }],
-    ["lone surrogate username", { companyCode: CODE, username: "ab\udc00", password: "x" }],
-    ["missing company code", { username: "maria", password: "x" }],
-    ["blank company code", { companyCode: "   ", username: "maria", password: "x" }],
-    ["empty company code", { companyCode: "", username: "maria", password: "x" }],
-    ["numeric company code", { companyCode: 5, username: "maria", password: "x" }],
-    ["operator company code", { companyCode: { $ne: null }, username: "maria", password: "x" }],
-    ["array company code", { companyCode: [CODE], username: "maria", password: "x" }],
+    ["missing password", { username: "maria" }],
+    ["missing username", { password: "x" }],
+    ["numeric username", { username: 5, password: "x" }],
+    ["array username", { username: ["maria"], password: "x" }],
+    ["operator username", { username: { $ne: null }, password: "x" }],
+    ["operator password", { username: "maria", password: { $ne: null } }],
+    ["numeric password", { username: "maria", password: 5 }],
+    ["empty username", { username: "", password: "x" }],
+    ["blank username", { username: "   ", password: "x" }],
+    ["65 char username", { username: long, password: "x" }],
+    ["1025 char password", { username: "maria", password: "a".repeat(1025) }],
+    ["lone surrogate password", { username: "maria", password: "ab\ud800" }],
+    ["empty password", { username: "maria", password: "" }],
+    ["lone surrogate username", { username: "ab\udc00", password: "x" }],
   ];
 
   it.each(bad)("rejects %s with 400 before touching the database", async (_name, body) => {
@@ -306,12 +304,10 @@ describe("generic error handling", () => {
 
   it("answers a body over 10 kB with 413 and accepts one just under", async () => {
     const over = JSON.stringify({
-      companyCode: CODE,
       username: "maria",
       password: "a".repeat(10_300),
     });
     const under = JSON.stringify({
-      companyCode: CODE,
       username: "maria",
       password: "a".repeat(10_000),
     });
@@ -624,7 +620,7 @@ describe("origin check", () => {
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Origin", "https://evil.example")
-      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
+      .send({ username: "maria", password: PASSWORD });
     expectError(res, 403, "FORBIDDEN_ORIGIN");
     expect(verifySpy).not.toHaveBeenCalled();
     const out = await request(app)
@@ -710,7 +706,7 @@ describe("in-flight verification cap", () => {
     expect(
       await control
         .collection("staffAttempts")
-        .countDocuments({ _id: attemptKey("ghost") as never }),
+        .countDocuments({ _id: normaliseUsername("ghost") as never }),
     ).toBe(0);
 
     release();
@@ -725,7 +721,7 @@ describe("in-flight verification cap", () => {
 
   it("releases the slot of a locked-out request", async () => {
     const lockout = createLockout(control);
-    for (let i = 0; i < 6; i++) await lockout.reserve(attemptKey("ghost"), T0);
+    for (let i = 0; i < 6; i++) await lockout.reserve(normaliseUsername("ghost"), T0);
     for (let i = 0; i < 6; i++) expectError(await signIn("ghost", "x"), 429, "LOCKED");
     expect((await signIn("maria", PASSWORD)).status).toBe(200);
   });
@@ -761,7 +757,7 @@ describe("in-flight verification cap", () => {
       expectError(await signIn("maria", PASSWORD), 500, "INTERNAL_ERROR");
     }
     verifySpy.mockImplementation(actualVerify);
-    await createLockout(control).clear(attemptKey("maria"));
+    await createLockout(control).clear(normaliseUsername("maria"));
     expect((await signIn("maria", PASSWORD)).status).toBe(200);
   });
 });
@@ -899,7 +895,7 @@ describe("sign-in on a shared device", () => {
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
+      .send({ username: "maria", password: PASSWORD });
     expect(res.status).toBe(200);
     expectError(await me(`__session=${old}`), 401, "UNAUTHENTICATED");
     expect((await me(`__session=${idFrom(res)}`)).status).toBe(200);
@@ -911,12 +907,12 @@ describe("sign-in on a shared device", () => {
     const bad = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ companyCode: CODE, username: "maria", password: "wrong" });
+      .send({ username: "maria", password: "wrong" });
     expectError(bad, 401, "INVALID_CREDENTIALS");
     const invalid = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", `__session=${old}`)
-      .send({ companyCode: CODE, username: "maria" });
+      .send({ username: "maria" });
     expectError(invalid, 400, "VALIDATION_ERROR");
     expect((await me(`__session=${old}`)).status).toBe(200);
   });
@@ -926,7 +922,7 @@ describe("sign-in on a shared device", () => {
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Cookie", "__session=junk")
-      .send({ companyCode: CODE, username: "maria", password: PASSWORD });
+      .send({ username: "maria", password: PASSWORD });
     expect(res.status).toBe(200);
     expect(deletes.mock.calls.filter((c) => JSON.stringify(c[0]).includes("junk"))).toHaveLength(0);
   });

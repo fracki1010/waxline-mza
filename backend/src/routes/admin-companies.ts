@@ -4,7 +4,6 @@ import type { ActivityAction, createActivityModel } from "../models/activity.js"
 import { parseClientId } from "../models/client-id.js";
 import {
   DuplicateCompanyError,
-  normaliseCode,
   normaliseCompanyName,
   type Company,
   type createCompanyModel,
@@ -16,6 +15,7 @@ import { BUSY, withHashSlot } from "../services/hash-slots.js";
 import { hashPassword } from "../services/hash.js";
 
 const NAME_TAKEN = "Another company already uses this name.";
+const USERNAME_TAKEN = "That username is already in use.";
 
 // How long a company's database may take before the panel answers without it.
 const STAFF_READ_MS = 3000;
@@ -24,10 +24,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 // Never the database name: where a company's data lives is nobody's business outside the server.
-const toJson = ({ id, name, code, status, createdAt }: Company) => ({
+const toJson = ({ id, name, status, createdAt }: Company) => ({
   id,
   name,
-  code,
   status,
   createdAt,
 });
@@ -36,10 +35,9 @@ function parseCreation(body: unknown) {
   if (!isRecord(body)) return null;
   const requestId = parseClientId(body.requestId);
   const name = normaliseCompanyName(body.name);
-  const code = normaliseCode(body.code);
   const staff = parseNewStaff(body.staff);
-  if (!requestId || name === null || code === null || staff === null) return null;
-  return { requestId, name, code, ...staff };
+  if (!requestId || name === null || staff === null) return null;
+  return { requestId, name, ...staff };
 }
 
 export function createAdminCompaniesRouter(deps: {
@@ -150,7 +148,7 @@ export function createAdminCompaniesRouter(deps: {
       sendError(res, 400, "VALIDATION_ERROR", "Invalid company or first account details.");
       return;
     }
-    const { requestId, name, code, displayName, username, password } = input;
+    const { requestId, name, displayName, username, password } = input;
     const finished = await companies.findByRequestId(requestId);
     if (finished !== null) {
       res.json(toJson(finished));
@@ -163,12 +161,12 @@ export function createAdminCompaniesRouter(deps: {
     }
     const { id, displayName: adminName } = res.locals.admin;
     const result = await createCompany(
-      { requestId, name, code, staff: { displayName, username, passwordHash } },
+      { requestId, name, staff: { displayName, username, passwordHash } },
       { id, name: adminName },
       res.locals.now,
     );
-    if (result === "CODE_TAKEN") {
-      sendError(res, 409, result, "Another company already uses this code.");
+    if (result === "USERNAME_TAKEN") {
+      sendError(res, 409, result, USERNAME_TAKEN);
     } else if (result === "NAME_TAKEN") {
       sendError(res, 409, result, NAME_TAKEN);
     } else if (result === "CREATION_FAILED") {

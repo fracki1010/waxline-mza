@@ -16,6 +16,7 @@ const { createCompanyModel } = await import(new URL("dist/models/company.js", ba
 
 export const E2E = {
   username: "e2e-staff",
+  otherUsername: "e2e-staff-dos",
   password: "e2e-password-123",
   displayName: "E2E Staff",
 };
@@ -30,10 +31,10 @@ const db = client.db();
 const otherDb = client.db(`${db.databaseName}_b`);
 const control = client.db(`${db.databaseName}_control`);
 // The databases of the companies the panel tests created in earlier runs. Real ones are named alike,
-// so the code must be one of those the tests use.
+// so the username must be one of those the tests use.
 const created = await control
   .collection("companies")
-  .find({ dbName: /^waxline_c_[0-9a-f]{24}$/, code: /^(e2e|a11y)-[0-9a-f]{8}$/ })
+  .find({ dbName: /^waxline_c_[0-9a-f]{24}$/, usernames: /^(e2e|a11y)-[0-9a-f]{8}$/ })
   .toArray();
 for (const { dbName } of created) await client.db(dbName).dropDatabase();
 for (const each of [db, otherDb, control]) await each.dropDatabase();
@@ -50,11 +51,21 @@ await createAdminModel(control).create(
 );
 const companies = createCompanyModel(control);
 await companies.insert(
-  { name: "Lavadero Uno", code: "e2e-uno", dbName: db.databaseName, status: "active" },
+  {
+    name: "Lavadero Uno",
+    usernames: [E2E.username, "e2e-ana"],
+    dbName: db.databaseName,
+    status: "active",
+  },
   now,
 );
 await companies.insert(
-  { name: "Lavadero Dos", code: "e2e-dos", dbName: otherDb.databaseName, status: "active" },
+  {
+    name: "Lavadero Dos",
+    usernames: [E2E.otherUsername],
+    dbName: otherDb.databaseName,
+    status: "active",
+  },
   now,
 );
 const staff = createStaffModel(db);
@@ -181,10 +192,10 @@ await db.collection("appointments").insertOne({
   updatedAt: now,
 });
 
-// The second company: the same username and password, another person, other data.
+// The second company: its own username, the same password, another person, other data.
 await createStaffModel(otherDb).createStaff(
   {
-    username: E2E.username,
+    username: E2E.otherUsername,
     displayName: "E2E Dos",
     passwordHash: await hashPassword(E2E.password),
   },

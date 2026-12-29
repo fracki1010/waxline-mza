@@ -49,15 +49,26 @@ export async function startTestDb(): Promise<{ db: Db; control: Db; stop(): Prom
   };
 }
 
-// Records `db` as a company of `control`, as the panel will.
+// Records `db` as a company of `control`, as the panel will. Its usernames are the accounts the
+// database already has, unless given; a company must hold at least one.
 export async function registerCompany(
   control: Db,
   db: Db,
-  over: { code?: string; name?: string; status?: CompanyStatus; now?: Date } = {},
+  over: { usernames?: string[]; name?: string; status?: CompanyStatus; now?: Date } = {},
 ): Promise<Company> {
   await ensureControlIndexes(control);
-  const { code = "lav-01", name = `Company ${code}`, status = "active", now = new Date(0) } = over;
-  return createCompanyModel(control).insert({ name, code, dbName: db.databaseName, status }, now);
+  const {
+    name = `Company ${randomBytes(4).toString("hex")}`,
+    status = "active",
+    now = new Date(0),
+  } = over;
+  const existing = (await db.collection("staff").find().toArray()).map((s) => s.username as string);
+  const usernames =
+    over.usernames ?? (existing.length > 0 ? existing : [`owner-${db.databaseName}`]);
+  return createCompanyModel(control).insert(
+    { name, usernames, dbName: db.databaseName, status },
+    now,
+  );
 }
 
 // A fresh company with one signed-in staff member ("Ana") and the app on a fixed clock.
@@ -73,7 +84,7 @@ export async function signedInApp(options: { now: Date; origin: string }): Promi
   const { now, origin } = options;
   const { db, control, stop } = await startTestDb();
   await ensureIndexes(db);
-  const company = await registerCompany(control, db);
+  const company = await registerCompany(control, db, { usernames: ["ana"] });
   const { insertedId } = await db
     .collection("staff")
     .insertOne({ username: "ana", displayName: "Ana", passwordHash: "x", createdAt: now });

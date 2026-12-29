@@ -17,7 +17,7 @@ vi.mock("idb-keyval", () => ({
   },
 }));
 
-const company = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const company = { id: "c1", name: "Lavadero Uno" };
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

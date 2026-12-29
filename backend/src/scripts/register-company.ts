@@ -17,11 +17,10 @@ async function countAll(db: Db): Promise<Counts> {
 export async function registerExistingDatabase(input: {
   control: Db;
   db: Db;
-  code: string;
   name: string;
   now: Date;
 }): Promise<{ company: Company; before: Counts; after: Counts | null }> {
-  const { control, db, code, name, now } = input;
+  const { control, db, name, now } = input;
   // Checked here too because the index build below would already write to it.
   if (db.databaseName.toLowerCase() === control.databaseName.toLowerCase()) {
     throw new TypeError(`"${db.databaseName}" is the control database, not a company`);
@@ -31,8 +30,19 @@ export async function registerExistingDatabase(input: {
   if (!before.staff) throw new TypeError(`Database "${db.databaseName}" has no staff accounts`);
 
   await ensureControlIndexes(control);
+  // Said before the insert, so that a repeat run is always refused for the same reason.
+  if (await control.collection("companies").countDocuments({ dbName: db.databaseName })) {
+    throw new DuplicateCompanyError("dbName");
+  }
+  // Its accounts stay where they are: only their usernames are copied, to find the company at sign-in.
+  const usernames = (
+    await db
+      .collection("staff")
+      .find({}, { projection: { username: 1 } })
+      .toArray()
+  ).map((s) => s.username as string);
   const company = await createCompanyModel(control).insert(
-    { name, code, dbName: db.databaseName, status: "active" },
+    { name, usernames, dbName: db.databaseName, status: "active" },
     now,
   );
   // The company is already registered here, so a failed count must not read as a failed registration.
@@ -43,6 +53,9 @@ export async function registerExistingDatabase(input: {
 // Only our own fixed messages are echoed; driver errors can embed the connection string.
 export function describeFailure(error: unknown): string {
   if (error instanceof DuplicateCompanyError) {
+    if (error.field === "username") {
+      return "Nothing changed: a username in this database already belongs to another company";
+    }
     const field = error.field === "dbName" ? "database" : error.field;
     return `Nothing changed: a company with this ${field} is already registered`;
   }

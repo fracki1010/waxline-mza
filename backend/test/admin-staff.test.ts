@@ -54,8 +54,8 @@ const newcomer = (over: Record<string, unknown> = {}) => ({
   password: NEW,
   ...over,
 });
-const signIn = (password: string, username = "ana", companyCode = "norte") =>
-  request(app).post("/api/auth/sign-in").send({ companyCode, username, password });
+const signIn = (password: string, username = "ana") =>
+  request(app).post("/api/auth/sign-in").send({ username, password });
 const cookieOf = (res: { headers: Record<string, unknown> }) =>
   (res.headers["set-cookie"] as string[])[0]!.split(";")[0]!;
 const enter = async (password: string) => cookieOf(await signIn(password).expect(200));
@@ -78,8 +78,8 @@ beforeAll(async () => {
   ).id;
   const admins = createSessions(control, "adminSessions");
   cookie = `__session=${(await admins.create({ adminId, authVersion: 0 }, T0)).id}`;
-  northId = (await registerCompany(control, north, { code: "norte", name: "Norte" })).id;
-  southId = (await registerCompany(control, south, { code: "sur", name: "Sur" })).id;
+  northId = (await registerCompany(control, north, { usernames: ["ana"], name: "Norte" })).id;
+  southId = (await registerCompany(control, south, { usernames: ["sur-owner"], name: "Sur" })).id;
   app = createApp({ control, now: () => T0, allowedOrigins: [] });
 });
 afterAll(async () => {
@@ -93,6 +93,12 @@ beforeEach(async () => {
       control.collection(c).deleteMany({}),
     ),
     control.collection("companies").updateMany({}, { $set: { status: "active" } }),
+    control
+      .collection("companies")
+      .updateOne({ nameKey: "norte" }, { $set: { usernames: ["ana"] } }),
+    control
+      .collection("companies")
+      .updateOne({ nameKey: "sur" }, { $set: { usernames: ["sur-owner"] } }),
   ]);
   const { insertedId } = await north.collection("staff").insertOne({
     username: "ana",
@@ -120,8 +126,9 @@ describe("adding an account", () => {
       username: "juan",
       active: true,
     });
-    expect((await signIn(NEW, "juan")).body.user.id).toBe(res.body.id);
-    expect((await signIn(NEW, "juan", "sur")).status).toBe(401);
+    const entered = await signIn(NEW, "juan");
+    expect(entered.body.user.id).toBe(res.body.id);
+    expect(entered.body.company.id).toBe(northId);
     expect(await people(south)).toEqual([]);
   });
 
@@ -131,9 +138,83 @@ describe("adding an account", () => {
     expect((await signIn(PLAIN, "juan")).status).toBe(200);
   });
 
-  it("lets two companies each have their own", async () => {
+  // AC15: whoever holds the username, in any company, nothing is created.
+  it.each([
+    ["an active account", "active", false],
+    ["a disabled account", "active", true],
+    ["an account of a suspended company", "suspended", false],
+  ] as const)("refuses a username held by %s of another company", async (_n, status, disabled) => {
+    await south.collection("staff").insertOne({
+      username: "luis",
+      displayName: "Luis Sur",
+      passwordHash: "x",
+      createdAt: T0,
+      ...(disabled ? { disabledAt: T0 } : {}),
+    });
+    await control
+      .collection("companies")
+      .updateOne({ nameKey: "sur" }, { $set: { status, usernames: ["luis"] } });
+    const before = await people(north);
+    const res = await post(`${northId}/staff`, newcomer({ username: " LUIS " }));
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: "USERNAME_TAKEN",
+      message: "That username is already in use.",
+    });
+    expect(res.text).not.toMatch(/Sur/);
+    expect(await people(north)).toEqual(before);
+    expect(await activity()).toEqual([]);
+    expect(
+      (await control.collection("companies").findOne({ nameKey: "norte" }))?.usernames,
+    ).toEqual(["ana"]);
+    await south.collection("staff").deleteMany({});
+  });
+
+  it("gives one username to only one of two companies adding it at once", async () => {
+    for (let round = 0; round < 5; round++) {
+      const username = `nuevo${round}`;
+      const both = await Promise.all([
+        post(`${northId}/staff`, newcomer({ username })),
+        post(`${southId}/staff`, newcomer({ username })),
+      ]);
+      expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+      const winner = both.find((r) => r.status === 201)!;
+      const held = (await Promise.all([people(north), people(south)])).flat();
+      expect(held.filter((p) => p.username === username)).toHaveLength(1);
+      const entered = await signIn(NEW, username);
+      expect(entered.body.user.id).toBe(winner.body.id);
+    }
+    expect(await activity()).toHaveLength(5);
+  });
+
+  it("keeps a username for its company when the account could not be created, for a retry", async () => {
+    const original = Collection.prototype.insertOne;
+    let failed = false;
+    vi.spyOn(Collection.prototype, "insertOne").mockImplementation(function (
+      this: Collection,
+      ...args: unknown[]
+    ) {
+      if (!failed && this.collectionName === "staff") {
+        failed = true;
+        return Promise.reject(new Error("SECRET-URI down"));
+      }
+      return original.apply(this, args as never);
+    } as never);
+    expect((await post(`${northId}/staff`, newcomer())).status).toBe(500);
+    expect(failed).toBe(true);
+    expect((await post(`${southId}/staff`, newcomer())).status).toBe(409);
     expect((await post(`${northId}/staff`, newcomer())).status).toBe(201);
-    expect((await post(`${southId}/staff`, newcomer())).status).toBe(201);
+    expect((await signIn(NEW, "juan")).body.company.id).toBe(northId);
+  });
+
+  it("is not blocked by a creation that was abandoned holding the username", async () => {
+    await registerCompany(control, control.client.db(`${north.databaseName}_p`), {
+      usernames: ["juan"],
+      name: "Abandonada",
+      status: "provisioning",
+    });
+    expect((await post(`${northId}/staff`, newcomer())).status).toBe(201);
+    expect(await control.collection("companies").countDocuments()).toBe(2);
   });
 
   it("refuses a username already used there, recording nothing", async () => {

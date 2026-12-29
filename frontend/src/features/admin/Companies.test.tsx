@@ -22,7 +22,6 @@ const CREATE = "POST /api/admin/companies";
 const company = (name: string, extra = {}) => ({
   id: name,
   name,
-  code: name.toLowerCase().replace(/\W+/g, "-"),
   status: "active",
   createdAt: "2026-12-23T15:00:00.000Z",
   staffCount: 4,
@@ -74,13 +73,11 @@ afterEach(() => {
 });
 
 describe("Companies", () => {
-  it("shows each company with its code, staff, date and status", async () => {
+  it("shows each company with its staff, date and status", async () => {
     await open();
     const rows = await screen.findAllByRole("listitem");
     const text = rows.map((r) => r.textContent!);
-    expect(text[0]).toMatch(
-      /Autobrillo Norte.*autobrillo-norte.*1 cuenta(?!s).*23\/12\/2026.*Activa/,
-    );
+    expect(text[0]).toMatch(/Autobrillo Norte.*1 cuenta(?!s).*23\/12\/2026.*Activa/);
     expect(text[1]).toContain(t.staffUnknown);
     expect(text[2]).toMatch(/4 cuentas.*Suspendida/);
     await expectAccessible();
@@ -91,10 +88,9 @@ describe("Companies", () => {
     await screen.findAllByRole("listitem");
     search("  san martin ");
     expect(names()).toEqual(["Lavadero San Martín"]);
-    // By name only: a code is not a name.
-    search("autobrillo-norte");
+    search("inexistente");
     expect(names()).toEqual([]);
-    expect(screen.getByText(t.noMatch("autobrillo-norte"))).toBeTruthy();
+    expect(screen.getByText(t.noMatch("inexistente"))).toBeTruthy();
     await expectAccessible();
     fireEvent.click(button(t.clearSearch));
     expect(names()).toHaveLength(3);
@@ -150,7 +146,6 @@ describe("Companies", () => {
 describe("New company", () => {
   const TYPED = {
     [t.companyNameLabel]: "Lavadero Belgrano",
-    [messages.companyCodeLabel]: "Belgrano ",
     [t.personNameLabel]: "Marina Sosa",
     [messages.usernameLabel]: "marina",
     [t.initialPasswordLabel]: "una clave larga",
@@ -193,7 +188,6 @@ describe("New company", () => {
       {
         requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
         name: "Lavadero Belgrano",
-        code: "Belgrano ",
         staff: { displayName: "Marina Sosa", username: "marina", password: "una clave larga" },
       },
     ]);
@@ -204,7 +198,7 @@ describe("New company", () => {
   });
 
   it.each([
-    ["CODE_TAKEN", messages.companyCodeLabel, t.codeTaken],
+    ["USERNAME_TAKEN", messages.usernameLabel, t.usernameTaken],
     ["NAME_TAKEN", t.companyNameLabel, t.nameTaken],
   ])("keeps everything except the password after %s", async (code, label, text) => {
     await openForm();
@@ -213,7 +207,7 @@ describe("New company", () => {
     submit();
     await waitFor(() => expect(errorOf(label)).toContain(text));
     expect(document.activeElement).toBe(field(label));
-    expect(values()).toEqual(["Lavadero Belgrano", "Belgrano ", "Marina Sosa", "marina", ""]);
+    expect(values()).toEqual(["Lavadero Belgrano", "Marina Sosa", "marina", ""]);
     expect(errorOf(t.initialPasswordLabel)).toContain(t.retypePassword);
     await expectAccessible();
     // Corrected and sent again, still the same request.
@@ -228,7 +222,6 @@ describe("New company", () => {
     await openForm();
     fill({
       [t.companyNameLabel]: " ",
-      [messages.companyCodeLabel]: "ab c",
       [t.personNameLabel]: "",
       [messages.usernameLabel]: " ",
       [t.initialPasswordLabel]: "123456789",
@@ -238,7 +231,7 @@ describe("New company", () => {
       Object.keys(TYPED)
         .map(errorOf)
         .map((e) => e && e.replace(/^error/, "")),
-    ).toEqual([t.required, t.codeInvalid, t.required, t.required, t.passwordTooShort]);
+    ).toEqual([t.required, t.required, t.required, t.passwordTooShort]);
     expect(document.activeElement).toBe(field(t.companyNameLabel));
     expect(field(t.initialPasswordLabel).value).toBe("123456789");
     expect(sent).toEqual([]);
@@ -246,10 +239,6 @@ describe("New company", () => {
   });
 
   it.each([
-    [messages.companyCodeLabel, "ab", false],
-    [messages.companyCodeLabel, "abc", true],
-    [messages.companyCodeLabel, "a".repeat(20), true],
-    [messages.companyCodeLabel, "a".repeat(21), false],
     [t.initialPasswordLabel, "1234567890", true],
     // Counted as the server stores it: this ligature is three letters.
     [t.initialPasswordLabel, "1234567\ufb03", true],
@@ -319,11 +308,11 @@ describe("New company", () => {
     fill();
     submit();
     await screen.findByRole("alert");
-    routes[CREATE] = () => err(409, "CODE_TAKEN");
+    routes[CREATE] = () => err(409, "USERNAME_TAKEN");
     fireEvent.click(button(t.retryCreation));
-    await waitFor(() => expect(errorOf(messages.companyCodeLabel)).toContain(t.codeTaken));
+    await waitFor(() => expect(errorOf(messages.usernameLabel)).toContain(t.usernameTaken));
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(field(messages.companyCodeLabel).readOnly).toBe(false);
+    expect(field(messages.usernameLabel).readOnly).toBe(false);
   });
 
   it.each([t.cancel, t.companiesTitle])("%s goes back without creating", async (name) => {

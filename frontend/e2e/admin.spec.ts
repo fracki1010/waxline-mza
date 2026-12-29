@@ -113,14 +113,12 @@ async function openPanel(page: Page) {
   await heading(page, "Empresas");
 }
 
-async function createCompany(page: Page, name: string, code: string, person = "Marina Sosa") {
+async function createCompany(page: Page, name: string, username: string, person = "Marina Sosa") {
   await press(page, button(page, "Nueva empresa"));
   await heading(page, "Nueva empresa");
   await type(page, "Nombre", name);
-  await type(page, "Código de empresa", code);
   await type(page, "Nombre de la persona", person);
-  // The same username and password as in the other companies: only the code tells them apart.
-  await type(page, "Usuario", E2E.username);
+  await type(page, "Usuario", username);
   await type(page, "Contraseña inicial", E2E.password);
   await press(page, button(page, "Crear empresa"));
   await heading(page, "Empresas");
@@ -131,9 +129,9 @@ test("a company created in the panel starts empty, and suspending it ends its ac
   browser,
 }) => {
   const name = `Lavadero ${run}`;
-  const code = `e2e-${run}`;
+  const username = `e2e-${run}`;
   await openPanel(page);
-  await createCompany(page, name, code);
+  await createCompany(page, name, username);
   const row = page.getByRole("listitem").filter({ hasText: name });
   await expect(row).toContainText("Activa");
   await expect(row).toContainText("1 cuenta");
@@ -142,7 +140,7 @@ test("a company created in the panel starts empty, and suspending it ends its ac
   const phone = await browser.newContext();
   const staff = await phone.newPage();
   await staff.goto("/");
-  await signIn(staff, code);
+  await signIn(staff, username);
   await expect(staff.getByRole("heading", { name: /Marina Sosa/ })).toBeVisible();
   for (const list of ["products", "services"]) {
     const res = await staff.request.get(`/api/${list}`);
@@ -164,8 +162,7 @@ test("a company created in the panel starts empty, and suspending it ends its ac
   await expect(staff.getByRole("heading", { name: "Acceso suspendido" })).toBeVisible();
   expect((await staff.request.get("/api/products")).status()).toBe(403);
   await staff.getByRole("button", { name: "Salir" }).click();
-  await staff.getByLabel("Código de empresa").fill(code);
-  await staff.getByLabel("Usuario").fill(E2E.username);
+  await staff.getByLabel("Usuario").fill(username);
   await staff.getByLabel("Contraseña", { exact: true }).fill(E2E.password);
   const signInAgain = staff.waitForResponse("**/api/auth/sign-in");
   await staff.getByRole("button", { name: "Ingresar" }).click();
@@ -177,7 +174,7 @@ test("a company created in the panel starts empty, and suspending it ends its ac
   const entries = page.getByRole("listitem").filter({ hasText: `${name} · Por E2E Admin` });
   await expect(entries).toHaveCount(2);
   await expect(entries.first()).toContainText("Suspendió la empresa");
-  await expect(entries.last()).toContainText(`Creó la empresa con la cuenta ${E2E.username}`);
+  await expect(entries.last()).toContainText(`Creó la empresa con la cuenta ${username}`);
 });
 
 test("the five panel screens are accessible at phone width and by keyboard", async ({ page }) => {

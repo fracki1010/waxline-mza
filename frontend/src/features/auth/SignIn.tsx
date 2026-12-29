@@ -4,13 +4,11 @@ import { ALERT, SIGN_IN_INPUT, SIGN_IN_LABEL } from "../../shared/formClasses";
 import { PasswordInput } from "../../shared/PasswordInput";
 import { useSignOutPending } from "../../shared/pendingSignOut";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { readCompanyCode } from "../../shared/companyCode";
 import { OfflineBanner } from "./OfflineBanner";
 import { Suspended } from "./Suspended";
 import { useSignIn } from "./session";
 
 export function SignIn() {
-  const [companyCode, setCompanyCode] = useState(readCompanyCode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const busy = useRef(false); // same-tick guard: isPending only updates after a render
@@ -21,13 +19,11 @@ export function SignIn() {
   // Enabled again when the form returns, so focus does not drop to <body>.
   const heading = useScreenFocus(!suspended);
   const alertId = useId();
-  const companyCodeRef = useRef<HTMLInputElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const missing = error?.messageId === "validationRequired";
   const blank = {
-    companyCode: companyCode.trim() === "",
     username: username.trim() === "",
     password: password === "",
   };
@@ -40,7 +36,7 @@ export function SignIn() {
   // or else the message itself.
   useEffect(() => {
     if (!error) return;
-    const empty = [companyCodeRef.current, usernameRef.current, passwordRef.current].find(
+    const empty = [usernameRef.current, passwordRef.current].find(
       (input) => input && (input.name === "password" ? input.value : input.value.trim()) === "",
     );
     const target =
@@ -57,7 +53,7 @@ export function SignIn() {
     if (busy.current || isPending) return;
     busy.current = true;
     mutate(
-      { companyCode, username, password },
+      { username, password },
       {
         onError: (err) => {
           if (["wrongCredentials", "locked", "suspendedText"].includes(err.messageId))
@@ -102,25 +98,6 @@ export function SignIn() {
             </p>
           </div>
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <div>
-              <label className={SIGN_IN_LABEL} htmlFor="companyCode">
-                {messages.companyCodeLabel}
-              </label>
-              <input
-                id="companyCode"
-                name="companyCode"
-                className={SIGN_IN_INPUT + " px-3.5"}
-                value={companyCode}
-                onChange={(e) => setCompanyCode(e.target.value)}
-                ref={companyCodeRef}
-                aria-invalid={invalidFor(blank.companyCode)}
-                aria-describedby={describedBy(blank.companyCode)}
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-            </div>
             <div>
               <label className={SIGN_IN_LABEL} htmlFor="username">
                 {messages.usernameLabel}

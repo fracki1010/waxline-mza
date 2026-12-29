@@ -16,7 +16,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const { CACHE_BUSTER, persister } = await import("./persist");
-const { saveCompanyCode } = await import("./companyCode");
+const { saveLastCompanyId } = await import("./lastCompany");
 
 describe("persister", () => {
   beforeEach(() => memory.clear());
@@ -52,21 +52,21 @@ const state = (data: unknown) => ({
   status: "success",
   fetchStatus: "idle",
 });
-// A dump as the persister stores it; a code means it holds a session of that company.
-const dump = (code?: string, buster = CACHE_BUSTER) => ({
+// A dump as the persister stores it; a company id means it holds a session of that company.
+const dump = (companyId?: string, buster = CACHE_BUSTER) => ({
   timestamp: Date.now(),
   buster,
   clientState: {
     mutations: [],
     queries: [
       { queryKey: ["customers"], queryHash: '["customers"]', state: state([1]) },
-      ...(code === undefined
+      ...(companyId === undefined
         ? []
         : [
             {
               queryKey: ["session"],
               queryHash: '["session"]',
-              state: state({ company: { id: "c1", code } }),
+              state: state({ company: { id: companyId } }),
             },
           ]),
     ],
@@ -87,18 +87,18 @@ describe("persister and the company of this device", () => {
   type PersistedDump = ReturnType<typeof dump>;
 
   it("does not restore a dump whose session is of another company than the last one signed in", async () => {
-    saveCompanyCode("beta");
+    saveLastCompanyId("beta");
     expect(await restored(dump("alpha"))).toBeUndefined();
   });
 
   it("restores a dump of the same company", async () => {
-    saveCompanyCode("alpha");
+    saveLastCompanyId("alpha");
     expect(await restored(dump("alpha"))).toBeDefined();
   });
 
-  it("restores as before when no code is stored or storage is blocked", async () => {
+  it("restores as before when no company is stored or storage is blocked", async () => {
     expect(await restored(dump("alpha"))).toBeDefined();
-    saveCompanyCode("beta");
+    saveLastCompanyId("beta");
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
@@ -106,7 +106,7 @@ describe("persister and the company of this device", () => {
   });
 
   it("restores as before a dump without a session", async () => {
-    saveCompanyCode("beta");
+    saveLastCompanyId("beta");
     expect(await restored(dump())).toBeDefined();
   });
 });

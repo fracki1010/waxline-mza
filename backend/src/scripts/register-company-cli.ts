@@ -3,9 +3,9 @@ import { controlDbNameOf } from "../config.js";
 import { describeFailure, registerExistingDatabase } from "./register-company.js";
 
 async function run(): Promise<void> {
-  const [code, name, ...rest] = process.argv.slice(2);
-  if (code === undefined || name === undefined || rest.length > 0) {
-    throw new TypeError('Usage: npm run register-company -- <code> "<name>"');
+  const [name, ...rest] = process.argv.slice(2);
+  if (name === undefined || rest.length > 0) {
+    throw new TypeError('Usage: npm run register-company -- "<name>"');
   }
   const uri = process.env.MONGODB_URI?.trim();
   if (!uri) throw new TypeError("MONGODB_URI is required");
@@ -17,11 +17,10 @@ async function run(): Promise<void> {
     const { company, before, after } = await registerExistingDatabase({
       control: client.db(controlDbName),
       db: client.db(),
-      code,
       name,
       now: new Date(),
     });
-    console.log(`Registered "${company.name}" with code ${company.code}`);
+    console.log(`Registered "${company.name}"`);
     console.log(`Database ${company.dbName}, control database ${controlDbName}`);
     if (after === null) {
       console.log("The records could not be counted again; compare them by hand. Before:", before);

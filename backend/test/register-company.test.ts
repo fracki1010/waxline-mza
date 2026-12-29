@@ -17,7 +17,7 @@ let stop: () => Promise<void>;
 let passwordHash: string;
 
 const register = (over: Partial<Parameters<typeof registerExistingDatabase>[0]> = {}) =>
-  registerExistingDatabase({ control, db, code: "Lav-01", name: "Lavado Uno", now: NOW, ...over });
+  registerExistingDatabase({ control, db, name: "Lavado Uno", now: NOW, ...over });
 
 const contents = async (of: Db) => {
   const names = (await of.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
@@ -55,7 +55,6 @@ describe("registerExistingDatabase", () => {
     const original = await contents(db);
     const { company, before, after } = await register();
     expect(company).toMatchObject({
-      code: "lav-01",
       name: "Lavado Uno",
       dbName: db.databaseName,
       status: "active",
@@ -66,20 +65,49 @@ describe("registerExistingDatabase", () => {
     expect(await contents(db)).toEqual(original);
   });
 
-  it("lets existing staff sign in with their password and the code, on the same data", async () => {
+  it("copies the usernames of its staff, disabled ones included, and nothing else", async () => {
+    await db.collection("staff").insertOne({
+      username: "pedro",
+      displayName: "P",
+      passwordHash,
+      createdAt: NOW,
+      disabledAt: NOW,
+    });
+    await register();
+    expect((await companies())[0]?.usernames.sort()).toEqual(["maria", "pedro"]);
+    expect(JSON.stringify(await companies())).not.toMatch(/argon2|Maria/);
+  });
+
+  it("lets existing staff sign in with only their username and password, on the same data", async () => {
     await register();
     const app = createApp({ control, now: () => NOW, allowedOrigins: [ORIGIN] });
     const res = await request(app)
       .post("/api/auth/sign-in")
       .set("Origin", ORIGIN)
-      .send({ companyCode: "lav-01", username: "maria", password: PASSWORD });
+      .send({ username: " MARIA", password: PASSWORD });
     expect(res.status).toBe(200);
-    expect(res.body.company).toMatchObject({ code: "lav-01", name: "Lavado Uno" });
+    expect(res.body.company).toMatchObject({ name: "Lavado Uno" });
+  });
+
+  it("refuses a username that another company holds, saying so without naming it", async () => {
+    const other = control.client.db(`${db.databaseName}_o`);
+    await other
+      .collection("staff")
+      .insertOne({ username: "maria", displayName: "Otra", passwordHash, createdAt: NOW });
+    await registerExistingDatabase({ control, db: other, name: "Otra", now: NOW });
+    const original = [await contents(control), await contents(db)];
+    const error = await register().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DuplicateCompanyError);
+    expect((error as DuplicateCompanyError).field).toBe("username");
+    const message = describeFailure(error);
+    expect(message).toMatch(/username.*another company/);
+    expect(message).not.toMatch(/maria|Otra/i);
+    expect([await contents(control), await contents(db)]).toEqual(original);
   });
 
   it.each([
     ["the same data", {}],
-    ["another code and name", { code: "otro", name: "Otro" }],
+    ["another name", { name: "Otro" }],
   ])("refuses a second run with %s and changes nothing", async (_n, over) => {
     await register();
     const original = [await contents(control), await contents(db)];
@@ -111,15 +139,13 @@ describe("registerExistingDatabase", () => {
       },
     });
     const { company, after } = await register({ db: flaky });
-    expect(company.code).toBe("lav-01");
+    expect(company.name).toBe("Lavado Uno");
     expect(after).toBeNull();
     expect(await companies()).toHaveLength(1);
   });
 
-  it("refuses an invalid code or name and records no company", async () => {
-    for (const bad of [{ code: "a b" }, { name: "  " }]) {
-      await expect(register(bad)).rejects.toBeInstanceOf(TypeError);
-    }
+  it("refuses an invalid name and records no company", async () => {
+    await expect(register({ name: "  " })).rejects.toBeInstanceOf(TypeError);
     expect(await companies()).toEqual([]);
   });
 });
@@ -127,7 +153,7 @@ describe("registerExistingDatabase", () => {
 describe("describeFailure", () => {
   it("says what is repeated, and never echoes an unknown error", () => {
     expect(describeFailure(new DuplicateCompanyError("dbName"))).toMatch(/this database is/);
-    expect(describeFailure(new TypeError("Invalid company code"))).toBe("Invalid company code");
+    expect(describeFailure(new TypeError("Invalid company name"))).toBe("Invalid company name");
     expect(describeFailure(new Error("mongodb://user:pw@host failed"))).not.toContain("pw");
   });
 });

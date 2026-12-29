@@ -44,7 +44,7 @@ let staffCookie: string;
 let companyId: string;
 let staffId: string;
 
-const COMPANY = ["code", "createdAt", "id", "name", "status"];
+const COMPANY = ["createdAt", "id", "name", "status"];
 const ACCOUNT = ["active", "displayName", "id", "username"];
 const under = (prefix: string, fields: string[]) => fields.map((field) => `${prefix}${field}`);
 const newStaff = (username: string) => ({ displayName: "Nueva", username, password: PASSWORD });
@@ -67,7 +67,6 @@ const PANEL: Record<string, PanelCase> = {
     body: () => ({
       requestId: "11111111-1111-4111-8111-111111111111",
       name: "Otra",
-      code: "otra",
       staff: newStaff("eva"),
     }),
     status: 201,
@@ -200,7 +199,7 @@ function fieldsOf(value: unknown, path = ""): string[] {
 beforeAll(async () => {
   ({ db, control, stop } = await startTestDb());
   await Promise.all([ensureControlIndexes(control), ensureIndexes(db)]);
-  companyId = (await registerCompany(control, db, { now: T0 })).id;
+  companyId = (await registerCompany(control, db, { usernames: ["ana"], now: T0 })).id;
   const passwordHash = await hashPassword(PASSWORD);
   const { insertedId } = await db
     .collection("staff")

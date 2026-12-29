@@ -57,11 +57,7 @@ const get = (path: string, cookie?: string) => {
 const adminIn = (username: unknown = "duena", password: unknown = ADMIN_PASS, cookie?: string) =>
   post("/api/admin/auth/sign-in", { username, password }, cookie);
 const staffIn = (cookie?: string) =>
-  post(
-    "/api/auth/sign-in",
-    { companyCode: "lav-01", username: "maria", password: STAFF_PASS },
-    cookie,
-  );
+  post("/api/auth/sign-in", { username: "maria", password: STAFF_PASS }, cookie);
 const adminMe = (cookie?: string) => get("/api/admin/auth/me", cookie);
 const staffMe = (cookie?: string) => get("/api/auth/me", cookie);
 
@@ -73,7 +69,7 @@ function expectError(res: Response, status: number, code: string) {
 beforeAll(async () => {
   ({ db, control, stop } = await startTestDb());
   await ensureIndexes(db);
-  await registerCompany(control, db);
+  await registerCompany(control, db, { usernames: ["maria"] });
   adminHash = await hashPassword(normalizePassword(ADMIN_PASS)!);
   adminId = (
     await createAdminModel(control).create(
@@ -149,11 +145,7 @@ describe("super admin sign-in", () => {
   });
 
   it("does not let a super admin in through the staff sign-in", async () => {
-    const res = await post("/api/auth/sign-in", {
-      companyCode: "lav-01",
-      username: "duena",
-      password: ADMIN_PASS,
-    });
+    const res = await post("/api/auth/sign-in", { username: "duena", password: ADMIN_PASS });
     expectError(res, 401, "INVALID_CREDENTIALS");
   });
 
@@ -322,7 +314,7 @@ describe("one browser, one identity (AC2, AC3, AC4)", () => {
     expect((await staffMe(staff)).status).toBe(200);
 
     const admin = cookieOf(await adminIn());
-    const body = { companyCode: "lav-01", username: "maria", password: "wrong" };
+    const body = { username: "maria", password: "wrong" };
     expect((await post("/api/auth/sign-in", body, admin)).status).toBe(401);
     expect((await adminMe(admin)).status).toBe(200);
   });

@@ -6,12 +6,11 @@ import type { FirstStaff } from "./company-registry.js";
 export interface NewCompanyRequest {
   requestId: string;
   name: string;
-  code: string;
   staff: FirstStaff;
 }
 
 export type CreationResult =
-  { created: boolean; company: Company } | "CODE_TAKEN" | "NAME_TAKEN" | "CREATION_FAILED";
+  { created: boolean; company: Company } | "USERNAME_TAKEN" | "NAME_TAKEN" | "CREATION_FAILED";
 
 const logFailure = (error: unknown): void =>
   // The class only: driver messages can carry the connection string.
@@ -32,22 +31,22 @@ export function createCompanyCreation(deps: {
       const company = await companies.findByRequestId(request.requestId);
       return { done: false, result: company === null ? refusal : { created: false, company } };
     };
-    const { requestId, name, code, staff } = request;
+    const { requestId, name, staff } = request;
     const dbName = `waxline_c_${randomBytes(12).toString("hex")}`;
     let id: string;
     let staffId: string;
     try {
-      await companies.discardUnfinished({ requestId, name, code });
+      await companies.discardUnfinished({ requestId, name, username: staff.username });
       ({ id } = await companies.insert(
-        { requestId, name, code, dbName, status: "provisioning" },
+        { requestId, name, usernames: [staff.username], dbName, status: "provisioning" },
         now,
       ));
       ({ staffId } = await setUp(dbName, staff, now));
     } catch (error) {
       if (error instanceof DuplicateCompanyError) {
         // Held by a company that exists, or only by another creation still under way.
-        if (error.field === "code" && (await companies.isTaken({ code }))) {
-          return orElse("CODE_TAKEN");
+        if (error.field === "username" && (await companies.isTaken({ username: staff.username }))) {
+          return orElse("USERNAME_TAKEN");
         }
         if (error.field === "name" && (await companies.isTaken({ name }))) {
           return orElse("NAME_TAKEN");

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { saveCompanyCode } from "../../shared/companyCode";
+import { saveLastCompanyId } from "../../shared/lastCompany";
 import { CompanySuspendedError, NetworkError, SessionLostError, apiFetch } from "../../shared/api";
 import { finishSignOut, isSignOutPending, signOut } from "../../shared/pendingSignOut";
 import { SignInError, signInRefusal } from "../../shared/signInError";
@@ -8,7 +8,7 @@ import { SESSION_KEY, endSession, purgeData, suspendedClients } from "../../shar
 export type Staff = {
   id: string;
   displayName: string;
-  company: { id: string; name: string; code: string };
+  company: { id: string; name: string };
 };
 
 async function readStaff(res: Response): Promise<Staff> {
@@ -21,15 +21,14 @@ async function readStaff(res: Response): Promise<Staff> {
     typeof user?.id !== "string" ||
     typeof user.displayName !== "string" ||
     typeof company?.id !== "string" ||
-    typeof company.name !== "string" ||
-    typeof company.code !== "string"
+    typeof company.name !== "string"
   ) {
     throw new Error("unexpected response");
   }
   return {
     id: user.id,
     displayName: user.displayName,
-    company: { id: company.id, name: company.name, code: company.code },
+    company: { id: company.id, name: company.name },
   };
 }
 
@@ -71,11 +70,7 @@ export function useSession() {
 
 export function useSignIn() {
   const client = useQueryClient();
-  return useMutation<
-    Staff,
-    SignInError,
-    { companyCode: string; username: string; password: string }
-  >({
+  return useMutation<Staff, SignInError, { username: string; password: string }>({
     mutationFn: async (credentials) => {
       let res: Response;
       try {
@@ -105,7 +100,7 @@ export function useSignIn() {
       throw await signInRefusal(res);
     },
     onSuccess: async (staff) => {
-      saveCompanyCode(staff.company.code);
+      saveLastCompanyId(staff.company.id);
       await client.cancelQueries({ queryKey: SESSION_KEY });
       purgeData(client);
       client.setQueryData(SESSION_KEY, staff);

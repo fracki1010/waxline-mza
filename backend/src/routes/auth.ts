@@ -12,42 +12,30 @@ import { BUSY, withHashSlot } from "../services/hash-slots.js";
 import { DUMMY_HASH, verifyPassword } from "../services/hash.js";
 import { normaliseUsername } from "../services/username.js";
 
-// Only a missing or blank code is a validation error; a malformed one fails like a wrong password.
-function parseStaffCredentials(body: unknown) {
-  const credentials = parseCredentials(body);
-  if (credentials === null) return null;
-  const { companyCode } = body as Record<string, unknown>;
-  if (typeof companyCode !== "string" || companyCode.trim().length === 0) return null;
-  return { companyCode, ...credentials };
-}
-
-// JSON keeps the pair unambiguous whatever is typed; the cut bounds what a malformed code can store.
-const attemptKey = (companyCode: string, username: string): string =>
-  JSON.stringify([companyCode.trim().toLowerCase().slice(0, 64), normaliseUsername(username)]);
-
 export function createAuthRouter(access: Access): Router {
   const { lockout, sessions, companies, servicesFor, endSessions } = access;
   const router = Router();
 
   router.post("/sign-in", async (req, res) => {
     const now: Date = res.locals.now;
-    const credentials = parseStaffCredentials(req.body);
+    const credentials = parseCredentials(req.body);
     if (credentials === null) {
-      sendError(res, 400, "VALIDATION_ERROR", "Company code, username and password are required.");
+      sendError(res, 400, "VALIDATION_ERROR", "Username and password are required.");
       return;
     }
-    const { companyCode, username, password } = credentials;
-    const key = attemptKey(companyCode, username);
+    const { username, password } = credentials;
+    // Per username whatever the company, so nobody else is locked out by the guesses.
+    const key = normaliseUsername(username);
     // The slot also covers the lock check, which bounds its race window.
     const checked = await withHashSlot(async () => {
       // Counts this attempt up front, so a failed guess is never counted a second time.
       if (!(await lockout.reserve(key, now))) return "LOCKED";
-      const company = await companies.findByCode(companyCode);
+      const company = await companies.findByUsername(username);
       const member =
         company === null
           ? null
           : await (await servicesFor(company.dbName)).staff.findByUsername(username);
-      // Unknown codes and usernames pay the same hashing cost against a dummy hash.
+      // Unknown usernames pay the same hashing cost against a dummy hash.
       const valid = await verifyPassword(password, member?.passwordHash ?? DUMMY_HASH);
       return { company, member, valid };
     });
@@ -61,11 +49,11 @@ export function createAuthRouter(access: Access): Router {
     }
     const { company, member, valid } = checked;
     if (company === null || member === null || !valid || member.disabled) {
-      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect company code, username or password.");
+      sendError(res, 401, "INVALID_CREDENTIALS", "Incorrect username or password.");
       return;
     }
     await lockout.clear(key);
-    // Said only to someone who proved the password, so it does not reveal which codes exist.
+    // Said only to someone who proved the password, so it does not reveal which usernames exist.
     if (company.status === "suspended") {
       sendError(res, 403, "COMPANY_SUSPENDED", "This company has been suspended.");
       return;
@@ -78,7 +66,7 @@ export function createAuthRouter(access: Access): Router {
     setSessionCookie(res, id);
     res.json({
       user: { id: member.id, displayName: member.displayName },
-      company: { id: company.id, name: company.name, code: company.code },
+      company: { id: company.id, name: company.name },
     });
   });
 

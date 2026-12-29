@@ -17,7 +17,7 @@ cp .env.example backend/.env
 Every company has its own database. The control database (`CONTROL_DB_NAME`, `waxline_control` by default) holds the companies, the super admins and the sessions.
 
 - `create-admin`: creates a super admin, who signs in at `/admin` and creates companies there. Asks for the password in the terminal.
-- `register-company`: makes the database named in `MONGODB_URI`, which must already have staff, a company. Needed only for data from before companies.
+- `register-company -- "<name>"`: makes the database named in `MONGODB_URI`, which must already have staff, a company, and records its usernames so staff keep signing in with only their username and password. Usernames are unique across companies. Needed only for data from before companies.
 
 Both read `MONGODB_URI` and `CONTROL_DB_NAME` from the environment, not from `backend/.env`. With that file, in `backend/`:
 

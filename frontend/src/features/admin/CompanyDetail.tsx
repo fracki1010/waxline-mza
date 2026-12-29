@@ -18,13 +18,12 @@ import { ActionButton, BackButton, LoadingRows, StatusPill } from "./pieces";
 
 const TEXT_BUTTON = "border-transparent bg-transparent px-2!";
 
-const renameDialog = ({ name, code }: CompanyDetails): ChangeDialogProps => ({
+const renameDialog = ({ name }: CompanyDetails): ChangeDialogProps => ({
   title: panelMessages.renameTitle,
   fields: [
     {
       key: "name",
       label: panelMessages.companyNameLabel,
-      hint: panelMessages.renameHint(code),
       initial: name,
       maxLength: 100,
     },
@@ -171,9 +170,8 @@ export function CompanyDetail({ company, onBack }: { company: Company; onBack: (
       ) : (
         <>
           {!active && <Note icon="lock">{panelMessages.suspendedNote}</Note>}
-          <dl className="m-0 grid gap-3 rounded-xl bg-surface-container-lowest p-4 font-body-md text-body-md tabular-nums shadow-sm md:grid-cols-3">
+          <dl className="m-0 grid gap-3 rounded-xl bg-surface-container-lowest p-4 font-body-md text-body-md tabular-nums shadow-sm md:grid-cols-2">
             {[
-              [panelMessages.columnCode, data.code],
               [panelMessages.columnCreated, formatDate(data.createdAt)],
               [
                 panelMessages.columnStaff,

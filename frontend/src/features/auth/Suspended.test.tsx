@@ -38,7 +38,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const refusal = (status: number, code: string) => json(status, { error: { code, message: "x" } });
 const suspended = () => refusal(403, "COMPANY_SUSPENDED");
-const COMPANY = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const COMPANY = { id: "c1", name: "Lavadero Uno" };
 const ME = () => json(200, { user: { id: "1", displayName: "Ana" }, company: COMPANY });
 const NO_SESSION = () => refusal(401, "UNAUTHENTICATED");
 const offline = () => {
@@ -127,9 +127,6 @@ const startWorker = () => {
   );
 };
 const fillAndSubmit = (password = "pw") => {
-  fireEvent.change(screen.getByLabelText(messages.companyCodeLabel), {
-    target: { value: "lav-01" },
-  });
   fireEvent.change(screen.getByLabelText(messages.usernameLabel), { target: { value: "ana" } });
   fireEvent.change(screen.getByLabelText(messages.passwordLabel), { target: { value: password } });
   fireEvent.click(screen.getByRole("button", { name: messages.signInButton }));
@@ -163,7 +160,6 @@ describe("suspended company at sign-in", () => {
     const before = total();
     fireEvent.click(screen.getByRole("button", { name: messages.signOutButton }));
     expect(await screen.findByLabelText(messages.usernameLabel)).toHaveValue("ana");
-    expect(screen.getByLabelText(messages.companyCodeLabel)).toHaveValue("lav-01");
     expect(screen.getByLabelText(messages.passwordLabel)).toHaveValue("");
     expect(screen.queryByText(messages.suspendedText)).not.toBeInTheDocument();
     expect(total()).toBe(before);

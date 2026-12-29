@@ -5,7 +5,6 @@ import { refusalOf } from "../../shared/apiRefusal";
 export type Company = {
   id: string;
   name: string;
-  code: string;
   status: "active" | "suspended";
   createdAt: string;
   staffCount: number | null; // null when that company's database did not answer
@@ -75,7 +74,6 @@ export function useCompanyChange(id: string) {
 export type NewCompany = {
   requestId: string;
   name: string;
-  code: string;
   staff: { displayName: string; username: string; password: string };
 };
 

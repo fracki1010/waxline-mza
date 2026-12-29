@@ -35,7 +35,6 @@ let errors: string[];
 const body = (over: Record<string, unknown> = {}) => ({
   requestId: REQUEST,
   name: "Lavadero Norte",
-  code: "Norte-1",
   staff: { displayName: "Ana Paz", username: "Ana", password: PASSWORD },
   ...over,
 });
@@ -46,8 +45,8 @@ const create = (payload: object = body(), session: string | null = cookie) => {
 };
 const companies = () => control.collection("companies").find().toArray();
 const activity = () => control.collection("activity").find().toArray();
-const signIn = (companyCode = "norte-1") =>
-  request(app).post("/api/auth/sign-in").send({ companyCode, username: "ana", password: PASSWORD });
+const signIn = (username = "ana", password = PASSWORD) =>
+  request(app).post("/api/auth/sign-in").send({ username, password });
 
 // Makes one operation fail, once, on one collection.
 function failOnce(
@@ -89,6 +88,7 @@ beforeEach(async () => {
   await control.collection("companies").deleteMany({});
   await control.collection("activity").deleteMany({});
   await control.collection("staffAttempts").deleteMany({});
+  await db.collection("staff").deleteMany({});
   errors = [];
   vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => void errors.push(a.join(" ")));
 });
@@ -104,7 +104,6 @@ describe("creating a company (AC5)", () => {
     expect(res.body).toEqual({
       id: expect.stringMatching(/^[0-9a-f]{24}$/),
       name: "Lavadero Norte",
-      code: "norte-1",
       status: "active",
       createdAt: T0.toISOString(),
     });
@@ -112,7 +111,7 @@ describe("creating a company (AC5)", () => {
   });
 
   it("lets its first staff member in, to an empty app", async () => {
-    const other = await registerCompany(control, db, { code: "otra-1" });
+    const other = await registerCompany(control, db, { usernames: ["otra"] });
     await db.collection("customers").insertOne({ name: "De otra empresa" });
     const { body: company } = await create();
     expect(company.id).not.toBe(other.id);
@@ -187,12 +186,27 @@ describe("a creation that fails halfway (AC6)", () => {
     expect((await activity()).filter((e) => e.state === "done")).toHaveLength(1);
   });
 
-  it("frees the code and the name for another request too", async () => {
+  it("frees the username and the name for another request too", async () => {
     failOnce("insertOne", "staff");
     await create();
     const again = await create(body({ requestId: OTHER_REQUEST, name: "lavadero  norte" }));
     expect(again.status).toBe(201);
     expect(await companies()).toHaveLength(1);
+    expect((await signIn()).status).toBe(200);
+  });
+
+  it("is not blocked by a creation that was abandoned holding the username (AC15)", async () => {
+    await registerCompany(control, db, {
+      usernames: ["ana"],
+      name: "Abandonada",
+      status: "provisioning",
+    });
+    const res = await create();
+    expect(res.status).toBe(201);
+    expect((await companies()).map((c) => [c.name, c.status])).toEqual([
+      ["Lavadero Norte", "active"],
+    ]);
+    expect((await signIn()).status).toBe(200);
   });
 
   it("leaves no entry when it is certain that nothing was created", async () => {
@@ -265,26 +279,58 @@ describe("the same creation more than once (AC6)", () => {
   });
 
   it.each([
-    ["code", { name: "Otro Nombre" }],
-    ["name", { code: "otro-1" }],
-  ])("leaves one when two different requests want the same %s at once", async (_field, over) => {
+    ["username", { name: "Otro Nombre" }, "ana"],
+    ["name", { staff: { displayName: "Otra", username: "otra", password: PASSWORD } }, "otra"],
+  ])(
+    "leaves one when two different requests want the same %s at once",
+    async (_field, over, otherUser) => {
+      for (let round = 0; round < 5; round++) {
+        await control.collection("companies").deleteMany({});
+        await control.collection("activity").deleteMany({});
+        const both = await Promise.all([
+          create(),
+          create(body({ requestId: OTHER_REQUEST, ...over })),
+        ]);
+        expect(both.filter((r) => r.status === 201)).toHaveLength(1);
+        const loser = both.find((r) => r.status !== 201);
+        expect(["CREATION_FAILED", "USERNAME_TAKEN", "NAME_TAKEN"]).toContain(
+          loser?.body.error.code,
+        );
+        const winner = both.find((r) => r.status === 201);
+        const left = await companies();
+        expect(left.map((c) => [c._id.toHexString(), c.status])).toEqual([
+          [winner?.body.id, "active"],
+        ]);
+        expect((await signIn(winner === both[0] ? "ana" : otherUser)).status).toBe(200);
+        expect(await activity()).toMatchObject([{ state: "done" }]);
+      }
+    },
+  );
+
+  it("leaves one usable account when a new company and an added account race for a username", async () => {
+    const added = "an added password";
     for (let round = 0; round < 5; round++) {
       await control.collection("companies").deleteMany({});
       await control.collection("activity").deleteMany({});
+      await db.collection("staff").deleteMany({});
+      const existing = await registerCompany(control, db, { usernames: ["otra"] });
       const both = await Promise.all([
         create(),
-        create(body({ requestId: OTHER_REQUEST, ...over })),
+        request(app)
+          .post(`/api/admin/companies/${existing.id}/staff`)
+          .set("Cookie", cookie)
+          .send({ displayName: "Ana Otra", username: "ANA", password: added }),
       ]);
       expect(both.filter((r) => r.status === 201)).toHaveLength(1);
-      const loser = both.find((r) => r.status !== 201);
-      expect(["CREATION_FAILED", "CODE_TAKEN", "NAME_TAKEN"]).toContain(loser?.body.error.code);
-      const winner = both.find((r) => r.status === 201);
-      const left = await companies();
-      expect(left.map((c) => [c._id.toHexString(), c.status])).toEqual([
-        [winner?.body.id, "active"],
-      ]);
-      expect((await signIn(winner?.body.code)).status).toBe(200);
-      expect(await activity()).toMatchObject([{ state: "done" }]);
+      const [fromCompany, fromStaff] = both;
+      const [winner, loser] = fromStaff!.status === 201 ? [added, PASSWORD] : [PASSWORD, added];
+      expect((await signIn("ana", winner)).status).toBe(200);
+      expect((await signIn("ana", loser)).status).toBe(401);
+      const holders = (await companies()).filter((c) => c.usernames.includes("ana"));
+      expect(holders.map((c) => c.status)).toEqual(["active"]);
+      if (fromCompany!.status !== 201) {
+        expect(["CREATION_FAILED", "USERNAME_TAKEN"]).toContain(fromCompany!.body.error.code);
+      }
     }
   });
 
@@ -319,23 +365,44 @@ describe("the same creation more than once (AC6)", () => {
 
 describe("refusals", () => {
   it.each([
-    ["CODE_TAKEN", { code: " NORTE-1 ", name: "Otra" }],
-    ["NAME_TAKEN", { code: "otra", name: "lavadero   NORTE" }],
+    ["USERNAME_TAKEN", { staff: { ...body().staff, username: " ANA " }, name: "Otra" }],
+    ["NAME_TAKEN", { staff: { ...body().staff, username: "otra" }, name: "lavadero   NORTE" }],
   ])("answers %s, leaving no entry and the first company as it was", async (code, over) => {
     await create();
     const before = await companies();
     const res = await create(body({ requestId: OTHER_REQUEST, ...over }));
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe(code);
+    if (code === "USERNAME_TAKEN")
+      expect(res.body.error.message).toBe("That username is already in use.");
     expect(await companies()).toEqual(before);
     expect(await activity()).toHaveLength(1);
   });
 
-  it("treats a suspended company's code as taken", async () => {
-    await create();
-    await control.collection("companies").updateOne({}, { $set: { status: "suspended" } });
-    const res = await create(body({ requestId: OTHER_REQUEST, name: "Otra" }));
-    expect(res.body.error.code).toBe("CODE_TAKEN");
+  // AC15: whoever holds it, nothing is created and nothing is left active.
+  it.each([
+    ["an active account", "active", false],
+    ["a disabled account", "active", true],
+    ["an account of a suspended company", "suspended", false],
+  ] as const)("refuses a username held by %s of another company", async (_n, status, disabled) => {
+    await db.collection("staff").deleteMany({});
+    await db.collection("staff").insertOne({
+      username: "ana",
+      displayName: "Otra Ana",
+      passwordHash: "x",
+      createdAt: T0,
+      ...(disabled ? { disabledAt: T0 } : {}),
+    });
+    const holder = await registerCompany(control, db, { status });
+    const before = await companies();
+    const res = await create();
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("USERNAME_TAKEN");
+    expect(await companies()).toEqual(before);
+    expect(before.map((c) => c._id.toHexString())).toEqual([holder.id]);
+    expect(hashSpy).toHaveBeenCalledTimes(1);
+    expect(await activity()).toEqual([]);
+    expect((await signIn("ana", PASSWORD)).status).toBe(401);
   });
 
   it.each([
@@ -344,7 +411,6 @@ describe("refusals", () => {
     ["an operator as request id", { requestId: { $ne: null } }],
     ["a blank name", { name: "  " }],
     ["a name over 100", { name: "a".repeat(101) }],
-    ["a malformed code", { code: "a b" }],
     ["no staff", { staff: undefined }],
     ["staff as a list", { staff: [] }],
     ["a blank display name", staffWith({ displayName: " " })],
@@ -373,7 +439,11 @@ describe("refusals", () => {
     });
     const held = Array.from({ length: 4 }, (_, i) =>
       create(
-        body({ requestId: REQUEST.replace(/1$/, `${i + 2}`), code: `cod-${i}`, name: `N${i}` }),
+        body({
+          requestId: REQUEST.replace(/1$/, `${i + 2}`),
+          name: `N${i}`,
+          staff: { ...body().staff, username: `user${i}` },
+        }),
       ).then((r) => r),
     );
     try {
@@ -385,9 +455,7 @@ describe("refusals", () => {
       release();
       await Promise.all(held);
     }
-    expect((await companies()).map((c) => c.code).sort()).toEqual(
-      [0, 1, 2, 3].map((i) => `cod-${i}`),
-    );
+    expect((await companies()).map((c) => c.name).sort()).toEqual([0, 1, 2, 3].map((i) => `N${i}`));
   });
 
   it("needs a super admin session", async () => {

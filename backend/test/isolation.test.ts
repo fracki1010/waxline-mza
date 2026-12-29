@@ -144,7 +144,7 @@ const saleBody = (side: Side, over: Body = {}): Body => ({
 
 async function seed(mark: string, db: Db, phone: string): Promise<Side> {
   const company = await registerCompany(control, db, {
-    code: mark.slice(0, 5).toLowerCase(),
+    usernames: [`ana-${mark.toLowerCase()}`],
     name: `${mark} company`,
   });
   const staff = await createStaffModel(db).createStaff(

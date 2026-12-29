@@ -148,7 +148,7 @@ describe("signing in", () => {
       seen.push(body, headers.get("X-Company-Id"));
       return signedIn();
     };
-    expect(screen.queryByLabelText(messages.companyCodeLabel)).toBeNull();
+    expect(screen.queryByLabelText(/c[oó]digo/i)).toBeNull();
     fill();
     submit();
     submit();

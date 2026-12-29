@@ -194,7 +194,7 @@ describe("messages", () => {
   });
 
   it("is Spanish for key ids", () => {
-    expect(messages.wrongCredentials).toBe("Código de empresa, usuario o contraseña incorrectos.");
+    expect(messages.wrongCredentials).toBe("Usuario o contraseña incorrectos.");
     expect(messages.signInButton).toBe("Ingresar");
     expect(messages.signOutButton).toBe("Salir");
     expect(messages.offline).toBe(

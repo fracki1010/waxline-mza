@@ -79,6 +79,10 @@ export function createAdminStaffRouter(deps: {
       opened.company,
       { username },
       async () => {
+        // shortcut: the name stays with this company if the account cannot be created, until a retry; upgrade by releasing it on failure if that ever blocks anyone.
+        if (!(await companies.reserveUsername(opened.company.id, username))) {
+          return { done: false, result: null };
+        }
         try {
           const created = await opened.staff.createStaff(
             { displayName, username, passwordHash },
@@ -92,7 +96,7 @@ export function createAdminStaffRouter(deps: {
       },
     );
     if (id === null) {
-      sendError(res, 409, "USERNAME_TAKEN", "This company already has that username.");
+      sendError(res, 409, "USERNAME_TAKEN", "That username is already in use.");
       return;
     }
     res.status(201).json({ id, displayName, username, active: true } satisfies StaffAccount);

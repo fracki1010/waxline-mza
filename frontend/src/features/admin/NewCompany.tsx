@@ -10,7 +10,7 @@ import { PanelAlert } from "./PanelAlert";
 import { PanelField } from "./PanelField";
 import { BackButton } from "./pieces";
 
-const EMPTY = { name: "", code: "", displayName: "", username: "", password: "" };
+const EMPTY = { name: "", displayName: "", username: "", password: "" };
 type Values = typeof EMPTY;
 type Errors = Partial<Values>;
 
@@ -25,9 +25,6 @@ function check(values: Values): Errors {
     username: requiredProblem(values.username),
     password: passwordProblem(values.password),
   };
-  if (!/^[a-z0-9-]{3,20}$/.test(values.code.trim().toLowerCase())) {
-    errors.code = panelMessages.codeInvalid;
-  }
   return errors;
 }
 
@@ -60,7 +57,7 @@ export function NewCompany({ onDone }: { onDone: () => void }) {
   const onError = (error: Error) => {
     if (error instanceof SessionLostError) return; // the sign-in takes over
     const code = error instanceof ApiRefusal ? error.code : null;
-    if (code === "CODE_TAKEN") refuse({ code: panelMessages.codeTaken });
+    if (code === "USERNAME_TAKEN") refuse({ username: panelMessages.usernameTaken });
     else if (code === "NAME_TAKEN") refuse({ name: panelMessages.nameTaken });
     else if (code === "VALIDATION_ERROR") refuse({}, messages.validationError);
     // Nothing was tried this time, which says nothing about an earlier attempt.
@@ -78,9 +75,9 @@ export function NewCompany({ onDone }: { onDone: () => void }) {
     setProblem({ errors });
     if (Object.values(errors).some(Boolean)) return;
     busy.current = true;
-    const { name, code, ...staff } = values;
+    const { name, ...staff } = values;
     mutate(
-      { requestId, name, code, staff },
+      { requestId, name, staff },
       { onSuccess: onDone, onError, onSettled: () => void (busy.current = false) },
     );
   };
@@ -118,13 +115,6 @@ export function NewCompany({ onDone }: { onDone: () => void }) {
               maxLength={100}
               autoComplete="off"
               {...field("name")}
-            />
-            <PanelField
-              label={messages.companyCodeLabel}
-              hint={panelMessages.companyCodeHint}
-              autoComplete="off"
-              {...typedAsIs}
-              {...field("code")}
             />
           </section>
           <section className={CARD}>

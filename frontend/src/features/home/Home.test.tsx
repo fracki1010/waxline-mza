@@ -19,7 +19,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 const { outbox } = await import("../../shared/outbox");
-const company = { id: "c1", name: "Lavadero Uno", code: "lav-01" };
+const company = { id: "c1", name: "Lavadero Uno" };
 const base = {
   companyId: company.id,
   method: "POST" as const,

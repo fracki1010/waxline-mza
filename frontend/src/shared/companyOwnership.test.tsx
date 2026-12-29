@@ -32,7 +32,7 @@ const { useOutbox } = await import("./useOutbox");
 const staff = (companyId: string, displayName = "Ana") => ({
   id: "u1",
   displayName,
-  company: { id: companyId, name: `Empresa ${companyId}`, code: `code-${companyId}` },
+  company: { id: companyId, name: `Empresa ${companyId}` },
 });
 const meBody = (companyId: string, displayName: string) => ({
   user: { id: "u1", displayName },

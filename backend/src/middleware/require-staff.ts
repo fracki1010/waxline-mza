@@ -43,6 +43,6 @@ export const requireStaff =
     }
     res.locals.services = services;
     res.locals.staff = { id: member.id, displayName: member.displayName };
-    res.locals.company = { id: company.id, name: company.name, code: company.code };
+    res.locals.company = { id: company.id, name: company.name };
     next();
   };

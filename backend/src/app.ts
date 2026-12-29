@@ -58,7 +58,7 @@ declare module "express-serve-static-core" {
     services: CompanyServices;
     now: Date;
     staff: { id: string; displayName: string };
-    company: { id: string; name: string; code: string };
+    company: { id: string; name: string };
     // Set only behind the super admin gate, which sets none of the company fields above.
     admin: { id: string; displayName: string };
   }

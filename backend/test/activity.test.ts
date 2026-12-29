@@ -85,9 +85,9 @@ describe("recording an action (AC10)", () => {
   it("leaves nothing behind a refused action, and hands back the refusal", async () => {
     const result = await activity.record(entry(), T0, async () => ({
       done: false,
-      result: "CODE_TAKEN",
+      result: "USERNAME_TAKEN",
     }));
-    expect(result).toBe("CODE_TAKEN");
+    expect(result).toBe("USERNAME_TAKEN");
     expect(await stored()).toEqual([]);
   });
 

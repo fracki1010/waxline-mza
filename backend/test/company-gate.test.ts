@@ -48,8 +48,8 @@ beforeAll(async () => {
   dbB = control.client.db(`${db.databaseName}_b`);
   await ensureIndexes(db);
   await ensureIndexes(dbB);
-  companyA = (await registerCompany(control, db, { code: "alpha", name: "Alpha" })).id;
-  companyB = (await registerCompany(control, dbB, { code: "bravo", name: "Bravo" })).id;
+  companyA = (await registerCompany(control, db, { usernames: ["ana"], name: "Alpha" })).id;
+  companyB = (await registerCompany(control, dbB, { usernames: ["bea"], name: "Bravo" })).id;
   anaId = (
     await staffA().createStaff({ username: "ana", displayName: "Ana", passwordHash: "x" }, T0)
   ).id;
@@ -213,14 +213,13 @@ describe("the account behind a session", () => {
   it("is refused when the company record is gone or not finished", async () => {
     const id = (
       await registerCompany(control, control.client.db(`${db.databaseName}_g`), {
-        code: "ghost",
         name: "Ghost",
         status: "provisioning",
       })
     ).id;
     const cookie = await login(id, anaId);
     expectError(await get("/api/people", cookie), 401, "UNAUTHENTICATED");
-    await control.collection("companies").deleteOne({ code: "ghost" });
+    await control.collection("companies").deleteOne({ name: "Ghost" });
     expectError(await get("/api/people", cookie), 401, "UNAUTHENTICATED");
   });
 });
@@ -231,7 +230,7 @@ describe("what a signed-in member learns", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       user: { id: anaId, displayName: "Ana" },
-      company: { id: companyA, name: "Alpha", code: "alpha" },
+      company: { id: companyA, name: "Alpha" },
     });
     expect(res.text).not.toMatch(/dbName|status|authVersion|test_/);
   });
@@ -243,13 +242,13 @@ describe("one company failing", () => {
     await control.collection("companies").insertOne({
       name: "Broken",
       nameKey: "broken",
-      code: "broken",
+      usernames: ["broken-owner"],
       dbName: "not.a.valid.name",
       status: "active",
       createdAt: T0,
     });
     const bad = await login(
-      (await control.collection("companies").findOne({ code: "broken" }))!._id.toHexString(),
+      (await control.collection("companies").findOne({ nameKey: "broken" }))!._id.toHexString(),
       anaId,
     );
     const res = await get("/api/people", bad);

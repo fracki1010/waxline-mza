@@ -32,7 +32,7 @@ const call = (method: Method, path: string, body?: object, session: string | nul
   if (session !== null) void r.set("Cookie", session);
   return body === undefined ? r : r.send(body);
 };
-const stored = () => control.collection("companies").find().sort({ code: 1 }).toArray();
+const stored = () => control.collection("companies").find().sort({ nameKey: 1 }).toArray();
 const activity = () => control.collection("activity").find().sort({ _id: 1 }).toArray();
 const asStaff = () => request(app).get("/api/customers").set("Cookie", staffCookie);
 
@@ -82,8 +82,8 @@ beforeEach(async () => {
     ["companies", "activity", "staffSessions"].map((c) => control.collection(c).deleteMany({})),
   );
   // Registered against alphabetical order.
-  southId = (await registerCompany(control, south, { code: "sur", name: "sur", now: T0 })).id;
-  northId = (await registerCompany(control, north, { code: "norte", name: "Norte", now: T0 })).id;
+  southId = (await registerCompany(control, south, { name: "sur", now: T0 })).id;
+  northId = (await registerCompany(control, north, { name: "Norte", now: T0 })).id;
   const subject = { companyId: northId, staffId, authVersion: 0 };
   staffCookie = `__session=${(await createSessions(control).create(subject, T0)).id}`;
   errors = [];
@@ -96,7 +96,6 @@ afterEach(() => {
 const northJson = () => ({
   id: northId,
   name: "Norte",
-  code: "norte",
   status: "active",
   createdAt: T0.toISOString(),
 });
@@ -105,8 +104,8 @@ describe("GET /api/admin/companies", () => {
   it("lists every finished company by name, with how many accounts it has", async () => {
     await control
       .collection("companies")
-      .updateOne({ code: "sur" }, { $set: { status: "suspended" } });
-    const unfinished = { code: "medio", name: "Medio", status: "provisioning" } as const;
+      .updateOne({ nameKey: "sur" }, { $set: { status: "suspended" } });
+    const unfinished = { name: "Medio", status: "provisioning" } as const;
     await registerCompany(control, control.client.db(`${north.databaseName}_m`), unfinished);
     const res = await call("get", "");
     expect(res.status).toBe(200);
@@ -116,7 +115,6 @@ describe("GET /api/admin/companies", () => {
         {
           id: southId,
           name: "sur",
-          code: "sur",
           status: "suspended",
           createdAt: T0.toISOString(),
           staffCount: 0,
@@ -235,7 +233,7 @@ describe("renaming", () => {
   });
 
   it("is not blocked by a creation that never finished", async () => {
-    const unfinished = { code: "medio", name: "Medio", status: "provisioning" } as const;
+    const unfinished = { name: "Medio", status: "provisioning" } as const;
     await registerCompany(control, control.client.db(`${north.databaseName}_m`), unfinished);
     expect((await rename("Medio")).status).toBe(200);
   });
@@ -324,7 +322,7 @@ describe("every route on one company", () => {
     "%s %s answers 404 for a company that is not there",
     async (method, path, body) => {
       const { id } = await registerCompany(control, control.client.db(`${north.databaseName}_m`), {
-        code: "medio",
+        name: "Medio",
         status: "provisioning",
       });
       for (const target of [UNKNOWN, "junk", id]) {
@@ -333,7 +331,7 @@ describe("every route on one company", () => {
         expect(res.body.error.code).toBe("NOT_FOUND");
       }
       expect(await activity()).toEqual([]);
-      expect((await stored()).find((c) => c.code === "medio")?.status).toBe("provisioning");
+      expect((await stored()).find((c) => c.name === "Medio")?.status).toBe("provisioning");
     },
   );
 

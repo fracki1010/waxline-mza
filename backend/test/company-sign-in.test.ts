@@ -32,20 +32,20 @@ let control: Db;
 let stop: () => Promise<void>;
 let app: Express;
 let companyA: string;
+let companyB: string;
 let hashA: string;
 let hashB: string;
 let juanA: string;
-let juanB: string;
+let beaB: string;
 
-const key = (code: string, username: string) => JSON.stringify([code, username]);
-const signIn = (companyCode: unknown, username: unknown, password: unknown, cookie?: string) => {
-  const r = request(app).post("/api/auth/sign-in").send({ companyCode, username, password });
+const signIn = (username: unknown, password: unknown, cookie?: string) => {
+  const r = request(app).post("/api/auth/sign-in").send({ username, password });
   return cookie === undefined ? r : r.set("Cookie", cookie);
 };
 const setCookies = (res: Response): string[] =>
   (res.headers["set-cookie"] as unknown as string[]) ?? [];
-const setStatus = (code: string, status: string) =>
-  control.collection("companies").updateOne({ code }, { $set: { status } });
+const setStatus = (nameKey: string, status: string) =>
+  control.collection("companies").updateOne({ nameKey }, { $set: { status } });
 const sessionCount = () => control.collection("staffSessions").countDocuments();
 const attemptCount = () => control.collection("staffAttempts").countDocuments();
 const withoutDate = (res: Response) => {
@@ -59,9 +59,13 @@ beforeAll(async () => {
   dbB = control.client.db(`${db.databaseName}_b`);
   dbC = control.client.db(`${db.databaseName}_c`);
   for (const d of [db, dbB, dbC]) await ensureIndexes(d);
-  companyA = (await registerCompany(control, db, { code: "alpha", name: "Alpha" })).id;
-  await registerCompany(control, dbB, { code: "bravo", name: "Bravo" });
-  await registerCompany(control, dbC, { code: "prov", name: "Prov", status: "provisioning" });
+  companyA = (await registerCompany(control, db, { usernames: ["juan", "ana"], name: "Alpha" })).id;
+  companyB = (await registerCompany(control, dbB, { usernames: ["bea"], name: "Bravo" })).id;
+  await registerCompany(control, dbC, {
+    usernames: ["cris"],
+    name: "Prov",
+    status: "provisioning",
+  });
   hashA = await hashPassword(normalizePassword(PASS_A)!);
   hashB = await hashPassword(normalizePassword(PASS_B)!);
   juanA = (
@@ -70,14 +74,18 @@ beforeAll(async () => {
       T0,
     )
   ).id;
-  juanB = (
+  await createStaffModel(db).createStaff(
+    { username: "ana", displayName: "Ana A", passwordHash: hashA },
+    T0,
+  );
+  beaB = (
     await createStaffModel(dbB).createStaff(
-      { username: "juan", displayName: "Juan B", passwordHash: hashB },
+      { username: "bea", displayName: "Bea B", passwordHash: hashB },
       T0,
     )
   ).id;
   await createStaffModel(dbC).createStaff(
-    { username: "juan", displayName: "Juan C", passwordHash: hashA },
+    { username: "cris", displayName: "Cris C", passwordHash: hashA },
     T0,
   );
   app = createApp({ control, now: () => T0, allowedOrigins: [ORIGIN] });
@@ -101,42 +109,41 @@ afterEach(() => {
   verifySpy.mockImplementation(actualVerify);
 });
 
-describe("two companies with the same username", () => {
-  it("lets each person in with their own password and company code only", async () => {
-    const a = await signIn("alpha", "juan", PASS_A);
+describe("staff of two companies on the same app (AC18)", () => {
+  it("sends each person to their own company with only a username and a password", async () => {
+    const a = await signIn("juan", PASS_A);
     expect(a.status).toBe(200);
     expect(a.body).toEqual({
       user: { id: juanA, displayName: "Juan A" },
-      company: { id: companyA, name: "Alpha", code: "alpha" },
+      company: { id: companyA, name: "Alpha" },
     });
-    const b = await signIn("bravo", "juan", PASS_B);
+    const b = await signIn("bea", PASS_B);
     expect(b.status).toBe(200);
-    expect(b.body.user).toEqual({ id: juanB, displayName: "Juan B" });
-    expect((await signIn("alpha", "juan", PASS_B)).status).toBe(401);
-    expect((await signIn("bravo", "juan", PASS_A)).status).toBe(401);
+    expect(b.body).toEqual({
+      user: { id: beaB, displayName: "Bea B" },
+      company: { id: companyB, name: "Bravo" },
+    });
+    expect((await signIn("juan", PASS_B)).status).toBe(401);
+    expect((await signIn("bea", PASS_A)).status).toBe(401);
   });
 
-  it("accepts the code with any case and surrounding spaces", async () => {
-    expect((await signIn("  ALPHA ", "juan", PASS_A)).status).toBe(200);
+  it("reads the same username with any case and surrounding spaces", async () => {
+    expect((await signIn("  JUAN ", PASS_A)).body.company.id).toBe(companyA);
   });
 
-  it("counts failures per company: five in one leave the other open", async () => {
-    for (let i = 0; i < 5; i++) expect((await signIn("alpha", "juan", "wrong")).status).toBe(401);
-    expect((await signIn("alpha", "juan", PASS_A)).status).toBe(429);
-    expect((await signIn("bravo", "juan", PASS_B)).status).toBe(200);
-    // and per username inside the company
-    expect((await signIn("alpha", "other", "wrong")).status).toBe(401);
+  it("shows nothing like a code anywhere in the answer", async () => {
+    expect((await signIn("juan", PASS_A)).text).not.toMatch(/code/i);
   });
 });
 
-describe("an unknown, malformed or existing company code", () => {
-  const typed = ["alpha", "nobody", "a", "ab c", "x".repeat(21), '{"$ne":null}'];
+describe("an unknown or existing username (AC16)", () => {
+  const typed = ["juan", "nobody", "x".repeat(64), '{"$ne":null}', "cris"];
 
   it("answers the same status, body and headers for attempts 1 to 6, paying a verification each time", async () => {
     const rows: Response[][] = [];
-    for (const code of typed) {
+    for (const username of typed) {
       const rounds: Response[] = [];
-      for (let i = 0; i < 6; i++) rounds.push(await signIn(code, "juan", "wrong password"));
+      for (let i = 0; i < 6; i++) rounds.push(await signIn(username, "wrong password"));
       rows.push(rounds);
     }
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -148,25 +155,32 @@ describe("an unknown, malformed or existing company code", () => {
         expect(withoutDate(res)).toEqual(withoutDate(first!));
       }
     }
-    // five paid verifications per code, none for the locked sixth
+    // five paid verifications per username, none for the locked sixth
     expect(verifySpy).toHaveBeenCalledTimes(typed.length * 5);
     const dummies = verifySpy.mock.calls.filter((c) => c[1] === DUMMY_HASH).length;
     expect(dummies).toBe((typed.length - 1) * 5);
   });
 
-  it("does not let the correct password through a malformed or unknown code", async () => {
-    for (const code of ["nobody", "a", "ab c"]) {
-      expect((await signIn(code, "juan", PASS_A)).status).toBe(401);
-    }
+  it("does not let the correct password of someone else through an unknown username", async () => {
+    expect((await signIn("nobody", PASS_A)).status).toBe(401);
     expect(await sessionCount()).toBe(0);
   });
 
   it("treats a company that is still being created as unknown", async () => {
-    const res = await signIn("prov", "juan", PASS_A);
+    const res = await signIn("cris", PASS_A);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("INVALID_CREDENTIALS");
     expect(verifySpy.mock.calls[0]?.[1]).toBe(DUMMY_HASH);
     expect(await sessionCount()).toBe(0);
+  });
+});
+
+describe("failed attempts for one username (AC17)", () => {
+  it("lock that username only: anyone else, of the same company or another, still gets in", async () => {
+    for (let i = 0; i < 5; i++) expect((await signIn("juan", "wrong")).status).toBe(401);
+    expect((await signIn("juan", PASS_A)).status).toBe(429);
+    expect((await signIn("ana", PASS_A)).body.company.id).toBe(companyA);
+    expect((await signIn("bea", PASS_B)).body.company.id).toBe(companyB);
   });
 });
 
@@ -176,10 +190,10 @@ describe("a suspended company", () => {
   });
 
   it("says so only to the correct password, with no session and no cookie", async () => {
-    const wrong = await signIn("alpha", "juan", "wrong password");
+    const wrong = await signIn("juan", "wrong password");
     expect(wrong.status).toBe(401);
     expect(wrong.body.error.code).toBe("INVALID_CREDENTIALS");
-    const right = await signIn("alpha", "juan", PASS_A);
+    const right = await signIn("juan", PASS_A);
     expect(right.status).toBe(403);
     expect(right.body.error.code).toBe("COMPANY_SUSPENDED");
     expect(setCookies(right)).toHaveLength(0);
@@ -193,45 +207,38 @@ describe("a suspended company", () => {
         T0,
       )
     ).id;
-    expect((await signIn("alpha", "juan", PASS_A, `__session=${carried}`)).status).toBe(403);
+    expect((await signIn("juan", PASS_A, `__session=${carried}`)).status).toBe(403);
     expect(await sessionCount()).toBe(1);
   });
 
   it("clears the failure count on a correct password", async () => {
-    for (let i = 0; i < 4; i++) await signIn("alpha", "juan", "wrong password");
-    expect((await signIn("alpha", "juan", PASS_A)).status).toBe(403);
+    for (let i = 0; i < 4; i++) await signIn("juan", "wrong password");
+    expect((await signIn("juan", PASS_A)).status).toBe(403);
     expect(await attemptCount()).toBe(0);
-    for (let i = 0; i < 5; i++)
-      expect((await signIn("alpha", "juan", "wrong password")).status).toBe(401);
+    for (let i = 0; i < 5; i++) expect((await signIn("juan", "wrong password")).status).toBe(401);
   });
 
   it("gives a disabled account the generic 401", async () => {
     await createStaffModel(db).disable(juanA, T0);
-    const res = await signIn("alpha", "juan", PASS_A);
+    const res = await signIn("juan", PASS_A);
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("INVALID_CREDENTIALS");
   });
 });
 
 describe("the lockout key", () => {
-  it("stores a very long code cut short", async () => {
-    expect((await signIn("x".repeat(5000), "juan", "wrong password")).status).toBe(401);
-    const [attempt] = await control.collection("staffAttempts").find().toArray();
-    expect(attempt!._id).toEqual(key("x".repeat(64), "juan"));
-  });
-
-  it("is the typed code and the username, in a form no typing can make ambiguous", async () => {
-    await signIn("  ALPHA ", "Juan", "wrong password");
+  it("is the username as the staff lookup reads it", async () => {
+    await signIn("  Juan ", "wrong password");
     const ids = (await control.collection("staffAttempts").find().toArray()).map((d) => d._id);
-    expect(ids).toEqual([key("alpha", "juan")]);
+    expect(ids).toEqual(["juan"]);
   });
 });
 
 describe("after a password reset", () => {
   it("lets the person in with the new password, and the session works", async () => {
     await createStaffModel(db).setPassword(juanA, hashB);
-    expect((await signIn("alpha", "juan", PASS_A)).status).toBe(401);
-    const res = await signIn("alpha", "juan", PASS_B);
+    expect((await signIn("juan", PASS_A)).status).toBe(401);
+    const res = await signIn("juan", PASS_B);
     expect(res.status).toBe(200);
     const cookie = setCookies(res)[0]!.split(";")[0]!;
     expect((await request(app).get("/api/auth/me").set("Cookie", cookie)).status).toBe(200);
@@ -248,7 +255,7 @@ describe("a password reset that overlaps a sign-in", () => {
       await held;
       return actualVerify(plain, hash);
     });
-    const pending = signIn("alpha", "juan", PASS_A).then((r) => r);
+    const pending = signIn("juan", PASS_A).then((r) => r);
     await vi.waitFor(() => expect(verifySpy).toHaveBeenCalled(), WAIT);
     await createStaffModel(db).setPassword(juanA, hashB);
     release();
@@ -260,14 +267,14 @@ describe("a password reset that overlaps a sign-in", () => {
   });
 });
 
-describe("company code validation", () => {
+describe("username validation", () => {
   it.each([
     ["missing", undefined],
     ["blank", "   "],
     ["a number", 5],
     ["an operator", { $ne: null }],
-  ])("refuses %s with 400 before any lookup", async (_name, code) => {
-    const res = await signIn(code, "juan", PASS_A);
+  ])("refuses %s with 400 before any lookup", async (_name, username) => {
+    const res = await signIn(username, PASS_A);
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(verifySpy).not.toHaveBeenCalled();

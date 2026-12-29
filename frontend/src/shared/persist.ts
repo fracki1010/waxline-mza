@@ -1,6 +1,6 @@
 import { createStore, del, get, set } from "idb-keyval";
 import type { PersistedClient, Persister } from "@tanstack/query-persist-client-core";
-import { readCompanyCode } from "./companyCode";
+import { readLastCompanyId } from "./lastCompany";
 
 // Bump when the cached shape changes; an older cache is then discarded instead of read.
 export const CACHE_BUSTER = "2";
@@ -22,13 +22,13 @@ export const persister: Persister = {
     try {
       const dump = await get<PersistedClient>(KEY, store);
       // Another tab may have saved its company after the last sign-in here: that dump is not ours.
-      const code = dump?.clientState.queries.find((q) => q.queryKey[0] === "session")?.state
-        .data as { company?: { code?: unknown } } | null | undefined;
-      const stored = readCompanyCode();
+      const cached = dump?.clientState.queries.find((q) => q.queryKey[0] === "session")?.state
+        .data as { company?: { id?: unknown } } | null | undefined;
+      const stored = readLastCompanyId();
       if (
         stored !== "" &&
-        typeof code?.company?.code === "string" &&
-        code.company.code !== stored
+        typeof cached?.company?.id === "string" &&
+        cached.company.id !== stored
       ) {
         return undefined;
       }

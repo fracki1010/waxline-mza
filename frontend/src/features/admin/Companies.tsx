@@ -8,15 +8,14 @@ import { formatDate, useCompanies, type Company } from "./companies";
 import { panelMessages } from "./messages";
 import { ActionButton, LoadingRows, StatusPill } from "./pieces";
 
-const COLUMNS =
-  "md:grid md:grid-cols-[2.4fr_1.3fr_1.1fr_1.1fr_1.1fr_1.5rem] md:items-center md:gap-3";
+const COLUMNS = "md:grid md:grid-cols-[2.4fr_1.1fr_1.1fr_1.1fr_1.5rem] md:items-center md:gap-3";
 
 // "san martin" finds "San Martín".
 const searchable = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 function Row({ company, onOpen }: { company: Company; onOpen: () => void }) {
-  const { name, code, staffCount, createdAt, status } = company;
+  const { name, staffCount, createdAt, status } = company;
   return (
     <li className="rounded-xl bg-surface-container-lowest shadow-sm md:rounded-none md:border-t md:border-surface-container-high md:shadow-none">
       <button
@@ -29,10 +28,6 @@ function Row({ company, onOpen }: { company: Company; onOpen: () => void }) {
           className="pr-28 font-title-md text-title-md font-semibold text-on-surface [overflow-wrap:anywhere] md:pr-0"
         >
           {name}
-        </span>
-        <span>
-          <span className="md:sr-only">{panelMessages.columnCode}: </span>
-          {code}
         </span>
         <span>
           {staffCount === null ? panelMessages.staffUnknown : panelMessages.staffCount(staffCount)}
@@ -165,7 +160,6 @@ export function Companies({
             className={`hidden px-5 py-3 font-body-sm text-body-sm font-semibold text-on-surface-variant ${COLUMNS}`}
           >
             <span>{panelMessages.columnCompany}</span>
-            <span>{panelMessages.columnCode}</span>
             <span>{panelMessages.columnStaff}</span>
             <span>{panelMessages.columnCreated}</span>
             <span>{panelMessages.columnStatus}</span>

@@ -82,10 +82,10 @@ test("a change queued offline by one company never reaches the other on the same
   sent.length = 0;
   await page.unroute(CREATE);
 
-  // The phone remembers the last company; the other one is typed over it. No reload here: it would
+  // The other company's staff sign in with only their own username. No reload here: it would
   // empty the memory and hide data of Uno left in it.
-  await expect(page.getByLabel("Código de empresa")).toHaveValue(E2E.companyCode);
-  await signIn(page, E2E.otherCompanyCode);
+  await expect(page.getByLabel(/c[oó]digo/i)).toHaveCount(0);
+  await signIn(page, E2E.otherUsername);
   await expect(page.getByRole("heading", { name: /E2E Dos/ })).toBeVisible();
 
   // Until the server answers, only saved data could be on screen, and Uno's must not be.
@@ -120,9 +120,9 @@ test("a change queued offline by one company never reaches the other on the same
   await page.getByRole("button", { name: "Inicio", exact: true }).click();
   await signOut(page);
 
-  // The code survives reopening the app. Back in Uno, the change is sent there, once.
+  // Back in Uno after reopening the app, the change is sent there, once.
   await page.reload();
-  await expect(page.getByLabel("Código de empresa")).toHaveValue(E2E.otherCompanyCode);
+  await expect(page.getByLabel("Usuario")).toHaveValue("");
   await signIn(page);
   await expect.poll(() => queuedNames(page)).toEqual([]);
   expect(await saved(page, ofUno)).toBe(1);
