@@ -7,7 +7,7 @@ timestamp: 2026-12-29T15:45:00Z
 topic: ftd
 author: Franco
 branch: main
-status: in-progress
+status: done
 ---
 # Better drawers
 
@@ -46,5 +46,8 @@ Out: the screens behind the drawers, NewProduct (a full screen), the rules and t
 
 Not checked: a real iPhone or Android phone, mainly the keyboard over the fixed foot. Before iOS 17.5 there is no entrance motion.
 
+## Release
+2026-12-29, commit `efc8bd0`, Hosting only (the API did not change). The served JS, CSS and service worker are identical to the build, the sign-in screen opens without page errors, health answers 200, protected routes answer 401, and the API log has no errors. The drawers were not opened in production: that needs a real account. To go back, use the previous release in the Hosting console.
+
 ## Next
-The owner looks at it and decides about the commit and the release.
+The owner tries them on a real phone, mainly with the keyboard open.
