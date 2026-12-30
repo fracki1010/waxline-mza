@@ -28,12 +28,17 @@ Decisions:
 Out: buttons that say "Guardando…" or "Ingresando…", which are actions and not loading screens; the installed icons and the headers, which already have the logo; new dependencies.
 
 ## Checklist
-- [ ] No visible "Cargando…" text is left on a loading screen, except the "see more" button of the activity
-- [ ] Component tests for the shared piece and the start screens
-- [ ] Seen at 320, 375 and 1280 px with slow answers: no overflow, no jump, axe clean, reduced motion respected
-- [ ] `rsc risk` and a fresh review by its tier
-- [ ] Full gate
+- [x] No visible "Cargando…" text is left on a loading screen, except the "see more" button of the activity
+- [x] Component tests: shared piece, start screens, home figures, vehicle types, photo tile, and the lists of the new sale while loading, empty and failed
+- [x] Seen at 320, 375 and 1280 px with held answers, staff and panel: no overflow, no page errors; axe clean except one point that was there before (the customer page has no main heading until the customer arrives); no pulse with reduced motion at 320 px
+- [x] `rsc risk` tier 1, one fresh reviewer: no blocker, 3 nits, all fixed (narrow panel start, enlarged photo without a shape, untested lists). The fixes had no second review
+- [x] Full gate, 2026-12-30: backend 808/808, frontend 573/573, end-to-end 32/32, lint, types and build clean, audit 0
 - [ ] The owner sees it and decides on its commit and release
 
+## Known limits
+- The number of placeholder rows is fixed, so a longer or shorter list still changes the height.
+- A list never opened before stays in placeholder without connection, as it stayed in "Cargando…" before.
+- Not looked at in a capture: photos on their way, the vehicle type picker and the customer search while they load.
+
 ## Next
-Build it.
+The owner looks at the captures and decides on the commit.
