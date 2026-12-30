@@ -13,6 +13,7 @@ import { OutboxScreen } from "../queue/OutboxScreen";
 import { SyncStatus } from "../queue/SyncStatus";
 import { SettingsScreen } from "../settings/SettingsScreen";
 import { useOutbox } from "../../shared/useOutbox";
+import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 
@@ -252,9 +253,7 @@ export function Home() {
   return (
     <>
       <header className="app-top">
-        <span className="app-mark" aria-hidden="true">
-          W
-        </span>
+        <img src={logo} alt="" className="h-10 w-10 shrink-0" />
         <span className="app-brand">{messages.appName}</span>
         <button
           type="button"

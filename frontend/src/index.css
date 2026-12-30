@@ -1253,16 +1253,6 @@ select:focus-visible {
   backdrop-filter: blur(20px);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
-.app-mark {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-weight: 700;
-}
 .app-brand {
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   font-size: 1.125rem;

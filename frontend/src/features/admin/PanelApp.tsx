@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NetworkError, SessionLostError } from "../../shared/api";
+import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { LoadError, Loading, Redirect } from "../../shared/StartScreens";
 import { useRecheckOnRestore } from "../../shared/useRecheckOnRestore";
@@ -54,9 +55,7 @@ function PanelHome() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-surface text-on-surface">
       <header className="flex h-16 items-center gap-2 bg-surface-container-lowest px-4 shadow-sm md:px-8">
-        <span className="app-mark" aria-hidden="true">
-          W
-        </span>
+        <img src={logo} alt="" className="h-10 w-10 shrink-0" />
         <span className="app-brand">{messages.appName}</span>
         <AreaBadge />
         {/* At the bottom on a phone, in the header on a computer. */}
