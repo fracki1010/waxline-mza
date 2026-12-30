@@ -96,7 +96,7 @@ Automated checks cover every criterion below, including one company trying to op
 
 **Error paths**
 - If a photo fails, the vehicle and the other photos stay saved, and that photo can be tried again without choosing it again while the form is open.
-- A file that is not a photo, or that the phone cannot read, is refused with a clear message. The server checks this too and does not trust the phone.
+- A file that is not a photo, or that the phone cannot read, is refused with a clear message. The server does not trust the phone: it checks that the file is an image, refuses one over 1 MB, and removes hidden data itself before keeping it.
 - A request for a photo of another company gets the same answer as one for a photo that does not exist.
 - A deleted photo disappears at once for everyone. The storage service may keep a hidden recoverable copy for up to 7 days.
 
@@ -107,12 +107,12 @@ Automated checks cover every criterion below, including one company trying to op
 - **AC4** Given an existing vehicle, When staff edit name, model or description, Then the new values show for every staff member of the company; plate and type are shown but cannot be changed.
 - **AC5** Given a vehicle queued without connection before this change, When it is sent, Then it is accepted without a name.
 - **AC6** Given a name over 60, a model over 100 or a description over 500 characters, When it is sent, Then the server refuses it.
-- **AC7** Given a photo with location data, When it is added, Then the stored photo is at most 1 MB and carries no location or other hidden data.
+- **AC7** Given a photo with location data, When it is added, Then the stored photo is at most 1 MB and carries no location or other hidden data, even when it is sent to the server without passing through the app.
 - **AC8** Given a vehicle with 6 photos, When another is sent, even at the same time as others, Then it is refused and 6 remain.
 - **AC9** Given a file that is not an image but claims to be one, When it is sent, Then the server refuses it and stores nothing.
 - **AC10** Given a photo that fails while loading a vehicle, When the form shows the failure, Then the vehicle is already saved and trying again sends only that photo.
 - **AC11** Given a photo sent twice because the answer was lost, When both arrive, Then the vehicle has it once.
-- **AC12** Given a photo of company A, When staff of company B, a signed-out person, staff of a suspended company or the super admin ask for it, Then none receives it, and company B gets the same answer as for a photo that does not exist.
+- **AC12** Given a photo of company A, When staff of company B, a signed-out person, staff of a suspended company or the super admin ask for it, Then none receives it, company B gets the same answer as for a photo that does not exist, and the photo is served with the instruction that nothing on the way may keep a copy.
 - **AC13** Given a photo, When staff delete it and confirm, Then it is gone from the vehicle and its address no longer returns it; without confirming, nothing changes.
 - **AC14** Given no connection, When staff load a vehicle without photos, Then it is queued as today with its name and description; editing and photo actions say they need a connection.
 - **AC15** Given a customer's vehicle "Fiat Cronos" with model "2022", When it is picked for an appointment, Then the appointment's model reads "Fiat Cronos 2022", never over 60 characters.
