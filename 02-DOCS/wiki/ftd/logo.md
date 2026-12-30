@@ -33,12 +33,13 @@ Added the same day, at the owner's request ("Cambiar el de arriba"): the header 
 - [x] The owner saw it and approved the drawing ("Sí, queda así")
 - [x] Header: seen at 320, 375 and 1280 px in the app and the panel, no overflow, axe clean
 - [x] Header: full gate again (507/507, 742/742, 30/30) and one fresh reviewer (`rsc risk` tier 1), no findings, 2026-12-29
-- [ ] Header: the owner decides on its commit and release
+- [x] Header: the owner approved its commit, without push or release, 2026-12-30
+- [ ] Header: the owner decides on its release
 
 ## Release
 2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.
 
 ## Next
-The owner looks at the header and decides on its commit and release.
+The owner decides on the release of the header. The web build now also holds the vehicle details, so releasing it publishes both.
 
 The owner checks the icon on a real phone. One that already has the app installed may keep the old icon until it is added again.
