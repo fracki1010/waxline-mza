@@ -7,12 +7,12 @@ timestamp: 2026-12-30T02:00:00Z
 topic: sdd
 slug: vehicle-details
 branch: main
-status: draft
+status: approved
 ---
 
 # Spec — Vehicle name, description and photos
 
-> Slug: `vehicle-details` · Status: draft, the owner approved the proposal on 2026-12-30 ("Sí, que avance"); this text waits for approval · Created: 2026-12-30
+> Slug: `vehicle-details` · Status: approved by owner 2026-12-30 ("Sí, que lo construya"), to build on this computer without commit or release · Created: 2026-12-30
 > Inherits: [constitution](../constitution.md)
 
 ## Problem & why
