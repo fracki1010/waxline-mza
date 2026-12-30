@@ -10,7 +10,7 @@ Plan: [../plans/vehicle-details.md](../plans/vehicle-details.md) · Spec: [../sp
 
 ## T001 to T009 (2026-12-30)
 
-- status: built, reviewed and green on this computer. Not committed, not released. Never run against the real Cloudinary.
+- status: built, reviewed and green on this computer. Committed locally on 2026-12-30 with the owner's yes. Not pushed, not released. Never run against the real Cloudinary.
 - server: name, model, description, edit, and photos (clean, keep, show, delete) behind the staff gate. Without `CLOUDINARY_URL` the photo routes answer 424 and the rest works. Failures of the photo store log one fixed line, without detail.
 - screens: add form, edit drawer, photos and enlarged photo; the name shows on the customer's page, list, search, sale and appointment.
 - checks, one run after the last edit: backend 808 tests, frontend 562, end to end 32, lint, types, build, audit 0, `npm ci` in sync.
@@ -30,4 +30,4 @@ Plan: [../plans/vehicle-details.md](../plans/vehicle-details.md) · Spec: [../sp
 
 ## Decision queue
 
-- `blocking` · T001 to T009 · tier 2. Question: does the owner accept the vehicles as shown? Recommendation: yes.
+- `blocking` · T001 to T009 · tier 2. Question: does the owner accept the release? The owner saw the captures and asked to commit without push or release (2026-12-30). Open until the steps above are done.
