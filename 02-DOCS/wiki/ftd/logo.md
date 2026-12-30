@@ -32,7 +32,8 @@ Added the same day, at the owner's request ("Cambiar el de arriba"): the header 
 - [x] Review, 2026-12-29: `rsc risk` says tier 2, because two of the entry screens live in the `auth` folder (only the image changed there). Three fresh reviewers (correctness, security, tests), no findings
 - [x] The owner saw it and approved the drawing ("Sí, queda así")
 - [x] Header: seen at 320, 375 and 1280 px in the app and the panel, no overflow, axe clean
-- [ ] Header: review, the owner sees it, commit and release
+- [x] Header: full gate again (507/507, 742/742, 30/30) and one fresh reviewer (`rsc risk` tier 1), no findings, 2026-12-29
+- [ ] Header: the owner decides on its commit and release
 
 ## Release
 2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.

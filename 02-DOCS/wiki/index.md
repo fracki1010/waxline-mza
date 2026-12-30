@@ -30,6 +30,7 @@
 | Feature — Better drawers | `02-DOCS/wiki/ftd/drawers.md` |
 | Feature — Drawers redesign | `02-DOCS/wiki/ftd/drawers-redesign.md` |
 | Feature — Waxline logo | `02-DOCS/wiki/ftd/logo.md` |
+| Spec — Vehicle name, description and photos | `02-DOCS/wiki/sdd/specs/vehicle-details.md` |
 | Closing review — Super admin panel for companies | `02-DOCS/wiki/sdd/reviews/super-admin.md` |
 | Spec — Job cost and stock consumption | `02-DOCS/wiki/sdd/specs/cost-and-stock-usage.md` |
 | Plan — Job cost and stock consumption | `02-DOCS/wiki/sdd/plans/cost-and-stock-usage.md` |
