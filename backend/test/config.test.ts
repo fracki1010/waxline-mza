@@ -76,4 +76,56 @@ describe("loadConfig", () => {
       expect(() => loadConfig({ ...ok, PORT })).toThrow(/PORT/);
     }
   });
+
+  it("reads CLOUDINARY_URL and leaves photos off without it", () => {
+    expect(loadConfig(ok).cloudinary).toBeUndefined();
+    expect(loadConfig({ ...ok, CLOUDINARY_URL: "" }).cloudinary).toBeUndefined();
+    expect(
+      loadConfig({ ...ok, CLOUDINARY_URL: " cloudinary://fake-key:fake_secret-1@my-cloud " })
+        .cloudinary,
+    ).toEqual({
+      cloud: "my-cloud",
+      key: "fake-key",
+      secret: "fake_secret-1",
+      base: "https://api.cloudinary.com",
+    });
+  });
+
+  it("refuses a malformed CLOUDINARY_URL without repeating it", () => {
+    for (const CLOUDINARY_URL of [
+      "https://fake-key:fake-secret@my-cloud",
+      "cloudinary://fake-key@my-cloud",
+      "cloudinary://fake-key:fake-secret@",
+      "cloudinary://:fake-secret@my-cloud",
+      "cloudinary://fake-key:fake-secret@my-cloud/extra",
+      "cloudinary://fake-key:fake secret@my-cloud",
+      "fake-key:fake-secret",
+    ]) {
+      let message = "";
+      try {
+        loadConfig({ ...ok, CLOUDINARY_URL });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message, CLOUDINARY_URL).toMatch(/CLOUDINARY_URL/);
+      expect(message).not.toMatch(/fake/);
+    }
+  });
+
+  it("takes another CLOUDINARY_API_BASE only over https, or http on localhost", () => {
+    const url = "cloudinary://fake-key:fake-secret@my-cloud";
+    const base = (CLOUDINARY_API_BASE: string) =>
+      loadConfig({ ...ok, CLOUDINARY_URL: url, CLOUDINARY_API_BASE }).cloudinary?.base;
+    expect(base("http://127.0.0.1:9999/")).toBe("http://127.0.0.1:9999");
+    expect(base("http://localhost:9999")).toBe("http://localhost:9999");
+    expect(base("https://stand-in.example")).toBe("https://stand-in.example");
+    for (const bad of [
+      "http://stand-in.example",
+      "ftp://localhost",
+      "nope",
+      "http://localhost.evil.example",
+    ]) {
+      expect(() => base(bad), bad).toThrow(/CLOUDINARY_API_BASE/);
+    }
+  });
 });

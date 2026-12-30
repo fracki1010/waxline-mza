@@ -269,6 +269,14 @@ describe("access matrix", () => {
     );
     expect(gated).toContain("GET /customers");
     expect(gated).toContain("GET /sales/:id");
+    for (const route of [
+      "PATCH /customers/:id/vehicles/:vehicleId",
+      ...["PUT", "GET", "DELETE"].map(
+        (m) => `${m} /customers/:id/vehicles/:vehicleId/photos/:photoId`,
+      ),
+    ]) {
+      expect(gated).toContain(route);
+    }
     // Any id will do: the gate answers before the route looks at it.
     for (const route of gated) {
       const res = await expectRefused(route.replace(/:\w+/g, staffId), cookie());

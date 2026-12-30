@@ -86,7 +86,7 @@ test("what is missing is not hidden behind the error", async ({ page }) => {
   await page.getByRole("button", { name: "Agregar vehículo", exact: true }).click();
   const vehicle = page.getByRole("form", { name: "Agregar vehículo" });
   await vehicle.getByLabel("Patente").fill("PRU199");
-  await vehicle.getByLabel("Modelo").fill("Gol");
+  await vehicle.getByLabel("Auto", { exact: true }).fill("Gol");
   await vehicle.getByRole("button", { name: "Agregar vehículo" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("button", { name: "Inicio", exact: true }).click();

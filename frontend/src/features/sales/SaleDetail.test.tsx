@@ -116,6 +116,17 @@ describe("SaleDetail", () => {
     expect(main).toHaveTextContent("$7.500 · 94 %");
   });
 
+  it("shows the name of the vehicle next to the plate, and the model after it", async () => {
+    customerList = [
+      {
+        ...customers[0],
+        vehicles: [{ id: "v1", plate: "AB123CD", name: "Fiat Cronos", model: "2022" }],
+      },
+    ];
+    renderDetail();
+    await waitFor(() => expect(document.body).toHaveTextContent("AB123CD · Fiat Cronos 2022"));
+  });
+
   it("reads 'Sin registrar' when the sale has no payment", async () => {
     sale = { ...base, payment: null };
     renderDetail();

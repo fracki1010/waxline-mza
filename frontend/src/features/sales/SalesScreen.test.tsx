@@ -20,6 +20,12 @@ const customers = [
     vehicles: [{ id: "v1", plate: "AB123CD", model: "Gol" }],
   },
   { id: "c2", name: "Raúl Sosa", phone: "1155550001", vehicles: [] },
+  {
+    id: "c3",
+    name: "Eva Nova",
+    phone: "1155550003",
+    vehicles: [{ id: "v3", plate: "NV456XY", name: "Fiat Cronos", model: "2022" }],
+  },
 ];
 const services = [
   { id: "s1", name: "Lavado completo", active: true, price: 5000 },
@@ -239,6 +245,16 @@ describe("SalesScreen", () => {
       expect(change).toHaveFocus();
       fireEvent.click(change);
       expect(screen.getByRole("searchbox")).toHaveFocus();
+    });
+
+    it("shows the name of the vehicle with its plate while picking and after", async () => {
+      await openForm();
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nova" } });
+      const result = await screen.findByRole("button", { name: /NV456XY/ });
+      expect(result).toHaveTextContent("Fiat Cronos 2022");
+      fireEvent.click(result);
+      expect(screen.getByText("Fiat Cronos 2022")).toBeVisible();
+      expect(screen.getByText("NV456XY")).toBeVisible();
     });
 
     it("shows a customer without vehicles but does not let it be picked", async () => {

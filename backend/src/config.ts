@@ -1,10 +1,13 @@
 import { isValidDbName } from "./models/company.js";
+import type { CloudinaryConfig } from "./services/photo-store.js";
 
 export interface Config {
   mongoUri: string;
   port: number;
   allowedOrigins: string[];
   controlDbName: string;
+  // Absent when CLOUDINARY_URL is not set: photos are then unavailable and the rest works.
+  cloudinary?: CloudinaryConfig;
 }
 
 const fail = (name: string, why: string): never => {
@@ -20,6 +23,27 @@ export function controlDbNameOf(env: Record<string, string | undefined>): string
     );
   }
   return controlDbName;
+}
+
+// The messages never repeat the value: it holds the secret.
+function cloudinaryOf(env: Record<string, string | undefined>): CloudinaryConfig | undefined {
+  const url = env.CLOUDINARY_URL?.trim();
+  if (!url) return undefined;
+  const match = /^cloudinary:\/\/([\w-]+):([\w-]+)@([\w-]+)$/.exec(url);
+  if (match === null) return fail("CLOUDINARY_URL", "must look like cloudinary://key:secret@cloud");
+  // The base is only for the local stand-in used by tests; it defaults to Cloudinary itself.
+  const rawBase = env.CLOUDINARY_API_BASE?.trim() || "https://api.cloudinary.com";
+  let base: URL | undefined;
+  try {
+    base = new URL(rawBase);
+  } catch {
+    // reported below
+  }
+  const local = base?.protocol === "http:" && ["localhost", "127.0.0.1"].includes(base.hostname);
+  if (base === undefined || (base.protocol !== "https:" && !local)) {
+    return fail("CLOUDINARY_API_BASE", "must be an https URL, or http on localhost");
+  }
+  return { key: match[1]!, secret: match[2]!, cloud: match[3]!, base: base.origin };
 }
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -47,5 +71,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     fail("PORT", "must be an integer from 1 to 65535");
   }
 
-  return { mongoUri: mongoUri!, port, allowedOrigins, controlDbName: controlDbNameOf(env) };
+  const cloudinary = cloudinaryOf(env);
+  return {
+    mongoUri: mongoUri!,
+    port,
+    allowedOrigins,
+    controlDbName: controlDbNameOf(env),
+    ...(cloudinary ? { cloudinary } : {}),
+  };
 }

@@ -78,7 +78,9 @@ describe("new writes are refused offline (AC12)", () => {
       result.current.mutateAsync({
         customerId: "c1",
         plate: "AB123CD",
-        model: "Gol",
+        name: "Gol",
+        model: "",
+        description: "",
         vehicleTypeId: "t2",
       }),
     );

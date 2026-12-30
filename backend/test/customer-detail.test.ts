@@ -148,4 +148,49 @@ describe("customer detail", () => {
       expect.objectContaining({ plate: "AB123CD", status: "active", serviceName: "" }),
     ]);
   });
+
+  it("AC3: a vehicle stored before names existed shows as it was and stays untouched", async () => {
+    const id = await addCustomer("Nora", "+54 11 5555-0011");
+    const { insertedId } = await db.collection("vehicles").insertOne({
+      customerId: new ObjectId(id),
+      plate: "OLD123",
+      model: "Gol",
+      createdBy: "x",
+      createdAt: T0,
+    });
+    const before = await db.collection("vehicles").findOne({ _id: insertedId });
+    const res = await withSession(request(app).get(`/api/customers/${id}`));
+    expect(res.status).toBe(200);
+    expect(res.body.customer.vehicles).toEqual([
+      {
+        id: insertedId.toHexString(),
+        plate: "OLD123",
+        name: null,
+        model: "Gol",
+        description: "",
+        vehicleTypeId: null,
+        photos: [],
+      },
+    ]);
+    expect(await db.collection("vehicles").findOne({ _id: insertedId })).toEqual(before);
+  });
+
+  it("AC2: name, model and description come back with the customer", async () => {
+    const id = await addCustomer("Olga", "+54 11 5555-0012");
+    await withSession(request(app).post(`/api/customers/${id}/vehicles`)).send({
+      plate: "NEW123",
+      name: "Fiat Cronos",
+      model: "2022",
+      description: "Care with the bumper",
+    });
+    const res = await withSession(request(app).get(`/api/customers/${id}`));
+    expect(res.body.customer.vehicles).toEqual([
+      expect.objectContaining({
+        name: "Fiat Cronos",
+        model: "2022",
+        description: "Care with the bumper",
+        photos: [],
+      }),
+    ]);
+  });
 });

@@ -1,12 +1,14 @@
-import { useCallback, useState, type FormEvent } from "react";
-import { ApiRefusal, refusalMessage } from "../../shared/apiRefusal";
-import { Drawer, DrawerFoot } from "../../shared/Drawer";
+import { useCallback, useState } from "react";
+import { ApiRefusal } from "../../shared/apiRefusal";
+import { Drawer } from "../../shared/Drawer";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
 import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
-import { useAddVehicle, useCustomer, type CustomerSale } from "./customers";
+import { useCustomer, vehicleName, type CustomerSale } from "./customers";
+import { VehicleEditor, VehicleForm } from "./VehicleForms";
+import { PhotoGallery, PhotoImage, photoAltOf } from "./VehiclePhotos";
+import { photoUrl } from "./photos";
 
 const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
 
@@ -31,52 +33,22 @@ const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-150";
 const SECTION_TITLE = "font-headline-sm text-headline-sm text-on-surface";
 
-function VehicleForm({ customerId, onDone }: { customerId: string; onDone: () => void }) {
-  const [plate, setPlate] = useState("");
-  const [model, setModel] = useState("");
-  const [vehicleTypeId, setVehicleTypeId] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const add = useAddVehicle();
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    add.mutate(
-      { customerId, plate, model, vehicleTypeId: vehicleTypeId || undefined },
-      { onSuccess: onDone, onError: (err) => setError(refusalMessage(err)) },
-    );
-  }
-
-  return (
-    <form className="form" onSubmit={submit} aria-label={messages.addVehicle}>
-      <div className="sheet-fields">
-        <label>
-          <span>{messages.plateLabel}</span>
-          <input value={plate} onChange={(e) => setPlate(e.target.value)} required />
-        </label>
-        <label>
-          <span>{messages.modelLabel}</span>
-          <input value={model} onChange={(e) => setModel(e.target.value)} required />
-        </label>
-      </div>
-      <VehicleTypeSelect value={vehicleTypeId} onChange={setVehicleTypeId} />
-      <DrawerFoot error={error}>
-        <button type="submit" disabled={add.isPending}>
-          {messages.addVehicle}
-        </button>
-      </DrawerFoot>
-    </form>
-  );
-}
-
 export function CustomerDetail({ customerId, onBack }: { customerId: string; onBack: () => void }) {
   const heading = useScreenFocus();
   const detail = useCustomer(customerId);
   const types = useVehicleTypes();
   const [addingVehicle, setAddingVehicle] = useState(false);
   const closeVehicle = useCallback(() => setAddingVehicle(false), []);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const closeEditing = useCallback(() => setEditingId(null), []);
+  const [viewing, setViewing] = useState<{ vehicleId: string; index: number } | null>(null);
+  const closeViewing = useCallback(() => setViewing(null), []);
   const typeName = (id: string | null | undefined) => types.data?.find((t) => t.id === id)?.name;
 
   const data = detail.data;
+  const vehicles = data?.customer.vehicles ?? [];
+  const editing = vehicles.find((v) => v.id === editingId);
+  const viewed = vehicles.find((v) => v.id === viewing?.vehicleId);
   const notFound = detail.error instanceof ApiRefusal && detail.error.code === "NOT_FOUND";
 
   return (
@@ -151,23 +123,44 @@ export function CustomerDetail({ customerId, onBack }: { customerId: string; onB
             ) : (
               <ul className="flex flex-col gap-space-sm">
                 {data.customer.vehicles.map((vehicle) => (
-                  <li
-                    key={vehicle.id}
-                    className={`flex items-center justify-between gap-space-sm p-space-md ${CARD}`}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-title-md text-title-md font-bold text-on-surface">
-                        {vehicle.plate}
-                      </p>
-                      <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant">
-                        {vehicle.model}
-                      </p>
+                  <li key={vehicle.id} className={`flex flex-col gap-space-sm p-space-md ${CARD}`}>
+                    <div className="flex items-start justify-between gap-space-sm">
+                      <div className="min-w-0">
+                        <p className="font-title-md text-title-md font-bold text-on-surface [overflow-wrap:anywhere]">
+                          <span>{vehicle.plate}</span>
+                          <span aria-hidden="true"> · </span>
+                          <span>{vehicleName(vehicle)}</span>
+                        </p>
+                        {vehicle.name && vehicle.model && (
+                          <p className="mt-0.5 font-body-sm text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">
+                            {messages.modelLabel} {vehicle.model}
+                          </p>
+                        )}
+                      </div>
+                      {typeName(vehicle.vehicleTypeId) && (
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm text-on-surface-variant">
+                          {typeName(vehicle.vehicleTypeId)}
+                        </span>
+                      )}
                     </div>
-                    {typeName(vehicle.vehicleTypeId) && (
-                      <span className="inline-flex items-center rounded-full bg-surface-container px-2.5 py-1 font-label-sm text-label-sm text-on-surface-variant">
-                        {typeName(vehicle.vehicleTypeId)}
-                      </span>
+                    {vehicle.description && (
+                      <p className="m-0 whitespace-pre-line font-body-md text-body-md text-on-surface [overflow-wrap:anywhere]">
+                        {vehicle.description}
+                      </p>
                     )}
+                    <PhotoGallery
+                      customerId={customerId}
+                      vehicle={vehicle}
+                      onOpen={(index) => setViewing({ vehicleId: vehicle.id, index })}
+                    />
+                    <button
+                      type="button"
+                      aria-label={messages.editVehicleOf(vehicle.plate)}
+                      onClick={() => setEditingId(vehicle.id)}
+                      className={`flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest font-label-lg text-label-lg text-primary hover:bg-surface-container active:scale-95 ${FOCUS}`}
+                    >
+                      {messages.editVehicle}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -184,6 +177,38 @@ export function CustomerDetail({ customerId, onBack }: { customerId: string; onB
             </button>
             <Drawer open={addingVehicle} title={messages.addVehicleTitle} onClose={closeVehicle}>
               <VehicleForm customerId={customerId} onDone={closeVehicle} />
+            </Drawer>
+            <Drawer
+              open={editing !== undefined}
+              title={messages.editVehicle}
+              label={editing ? messages.editVehicleOf(editing.plate) : messages.editVehicle}
+              onClose={closeEditing}
+            >
+              {editing && (
+                <VehicleEditor customerId={customerId} vehicle={editing} onDone={closeEditing} />
+              )}
+            </Drawer>
+            <Drawer
+              open={viewed !== undefined}
+              title={messages.photoEnlargedTitle(
+                String((viewing?.index ?? 0) + 1),
+                String(viewed?.photos?.length ?? 0),
+              )}
+              label={
+                viewed
+                  ? photoAltOf(viewed, (viewing?.index ?? 0) + 1, viewed.photos?.length ?? 0)
+                  : ""
+              }
+              onClose={closeViewing}
+            >
+              {viewed && viewing && viewed.photos?.[viewing.index] && (
+                <div className="photo-large">
+                  <PhotoImage
+                    src={photoUrl(customerId, viewed.id, viewed.photos[viewing.index]!.id)}
+                    alt={photoAltOf(viewed, viewing.index + 1, viewed.photos.length)}
+                  />
+                </div>
+              )}
             </Drawer>
           </section>
 

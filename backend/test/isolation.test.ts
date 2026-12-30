@@ -8,7 +8,7 @@ import { createStaffModel } from "../src/models/staff.js";
 import { notFound } from "../src/middleware/errors.js";
 import { healthRouter } from "../src/routes/health.js";
 import { createSessions } from "../src/services/sessions.js";
-import { registerCompany, startTestDb } from "./helpers.js";
+import { fakePhotoStore, jpeg, registerCompany, startTestDb } from "./helpers.js";
 
 // AC1: two companies live in one app. Whatever staff of A do, B's database must stay byte-for-byte
 // the same and nothing of B may appear in an answer. A is the company acting: every case runs twice,
@@ -24,7 +24,7 @@ const PHONE_A = "5551110000";
 const PHONE_B = "5559990000";
 const RANGE = `from=${new Date(T0.getTime() - DAY).toISOString()}&to=${new Date(T0.getTime() + 30 * DAY).toISOString()}`;
 
-type Method = "get" | "post" | "patch" | "put";
+type Method = "get" | "post" | "patch" | "put" | "delete";
 type Body = Record<string, unknown>;
 interface Side {
   mark: string;
@@ -38,6 +38,7 @@ interface Side {
     | "service"
     | "customer"
     | "vehicle"
+    | "photo"
     | "appointment"
     | "sale",
     string
@@ -201,6 +202,14 @@ async function seed(mark: string, db: Db, phone: string): Promise<Side> {
     vehicleTypeId: ids.vehicleType,
     clientId: side.clientIds.vehicle,
   });
+  ids.photo = randomUUID();
+  const photo = await request(app)
+    .put(`/api/customers/${ids.customer}/vehicles/${ids.vehicle}/photos/${ids.photo}`)
+    .set("Cookie", side.cookie)
+    .set("Origin", ORIGIN)
+    .set("Content-Type", "image/jpeg")
+    .send(await jpeg());
+  expect(photo.status, photo.text).toBe(201);
   ids.appointment = await create(
     side,
     "/appointments",
@@ -447,6 +456,64 @@ const cases: Record<string, () => Promise<void>> = {
     expect(reused.status, reused.text).toBe(201);
     expect(reused.body.id).not.toBe(B.ids.vehicle);
   },
+  "PATCH /customers/:id/vehicles/:vehicleId": async () => {
+    const own = `/customers/${A.ids.customer}/vehicles/${A.ids.vehicle}`;
+    await notFoundInA("patch", `/customers/${B.ids.customer}/vehicles/${B.ids.vehicle}`, {
+      name: "x",
+    });
+    await notFoundInA("patch", `/customers/${A.ids.customer}/vehicles/${B.ids.vehicle}`, {
+      name: "x",
+    });
+    await notFoundInA("patch", `/customers/${B.ids.customer}/vehicles/${A.ids.vehicle}`, {
+      name: "x",
+    });
+    expect((await asA("patch", own, { name: `${A.mark} renamed` })).status).toBe(200);
+  },
+  "PUT /customers/:id/vehicles/:vehicleId/photos/:photoId": async () => {
+    const put = async (customer: string, vehicle: string, photo: string) => {
+      const path = `/customers/${customer}/vehicles/${vehicle}/photos/${photo}`;
+      const before = await dump(B.db);
+      const res = await request(app)
+        .put(`/api${path}`)
+        .set("Cookie", A.cookie)
+        .set("Origin", ORIGIN)
+        .set("Content-Type", "image/jpeg")
+        .send(await jpeg());
+      expect(await dump(B.db)).toBe(before);
+      return res;
+    };
+    expect((await put(B.ids.customer, B.ids.vehicle, randomUUID())).status).toBe(404);
+    expect((await put(A.ids.customer, B.ids.vehicle, randomUUID())).status).toBe(404);
+    expect((await put(A.ids.customer, A.ids.vehicle, randomUUID())).status).toBe(201);
+  },
+  "GET /customers/:id/vehicles/:vehicleId/photos/:photoId": async () => {
+    await notFoundInA(
+      "get",
+      `/customers/${B.ids.customer}/vehicles/${B.ids.vehicle}/photos/${B.ids.photo}`,
+    );
+    await notFoundInA(
+      "get",
+      `/customers/${A.ids.customer}/vehicles/${A.ids.vehicle}/photos/${B.ids.photo}`,
+    );
+    const own = await send(
+      A,
+      "get",
+      `/customers/${A.ids.customer}/vehicles/${A.ids.vehicle}/photos/${A.ids.photo}`,
+    );
+    expect(own.status).toBe(200);
+  },
+  "DELETE /customers/:id/vehicles/:vehicleId/photos/:photoId": async () => {
+    await notFoundInA(
+      "delete",
+      `/customers/${B.ids.customer}/vehicles/${B.ids.vehicle}/photos/${B.ids.photo}`,
+    );
+    await notFoundInA(
+      "delete",
+      `/customers/${A.ids.customer}/vehicles/${A.ids.vehicle}/photos/${B.ids.photo}`,
+    );
+    const mine = `/customers/${A.ids.customer}/vehicles/${A.ids.vehicle}/photos/${A.ids.photo}`;
+    expect((await asA("delete", mine)).status).toBe(200);
+  },
   "GET /sales": () => listing(`/sales?${RANGE}`, A.mark),
   "POST /sales": async () => {
     const own = () => saleBody(A);
@@ -524,6 +591,7 @@ beforeAll(async () => {
     control,
     now: () => T0,
     allowedOrigins: [ORIGIN],
+    photos: fakePhotoStore(),
     mountProtected: (router) => {
       protectedRouter = router;
     },
@@ -574,7 +642,7 @@ describe("isolation between two companies", () => {
 
   it.each(Object.keys(cases))("%s needs a session", async (route) => {
     const [method = "", path = ""] = route.split(" ");
-    const url = `/api${path.replace(":id", "0".repeat(24))}`;
+    const url = `/api${path.replace(/:\w+/g, "0".repeat(24))}`;
     const res = await request(app)[method.toLowerCase() as Method](url).set("Origin", ORIGIN);
     expect(res.status, res.text).toBe(401);
   });

@@ -65,7 +65,7 @@ test("customers: add a customer and a vehicle", async ({ page }) => {
   await page.getByRole("button", { name: "Agregar vehículo", exact: true }).click();
   const vehicleForm = page.getByRole("form", { name: "Agregar vehículo" });
   await vehicleForm.getByLabel("Patente").fill("MZ123AB");
-  await vehicleForm.getByLabel("Modelo").fill("Gol");
+  await vehicleForm.getByLabel("Auto", { exact: true }).fill("Gol");
   await vehicleForm.getByRole("button", { name: "Agregar vehículo" }).click();
   await expect(page.getByText("MZ123AB")).toBeVisible();
 

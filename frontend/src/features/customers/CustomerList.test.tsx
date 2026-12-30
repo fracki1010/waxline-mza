@@ -72,6 +72,27 @@ describe("CustomerList", () => {
     expect(noCar).toHaveTextContent("Sin vehículos cargados.");
   });
 
+  it("shows the name of each vehicle next to its plate, and the model once", async () => {
+    customers.push({
+      id: "c4",
+      name: "Eva Nova",
+      phone: "1155550003",
+      vehicles: [
+        { id: "v3", plate: "NV456XY", name: "Fiat Cronos", model: "2022" },
+        { id: "v4", plate: "OLD111", model: "Hilux" },
+      ] as never,
+    });
+    renderList();
+    const row = (await screen.findByText("Eva Nova")).closest("li") as HTMLElement;
+    const named = within(row).getByText("NV456XY").closest("li") as HTMLElement;
+    expect(named).toHaveTextContent("NV456XY");
+    expect(named).toHaveTextContent("Fiat Cronos");
+    expect(named).toHaveTextContent("2022");
+    const old = within(row).getByText("OLD111").closest("li") as HTMLElement;
+    expect(within(old).getAllByText("Hilux")).toHaveLength(1);
+    customers.pop();
+  });
+
   it("searches by the typed term", async () => {
     renderList();
     await screen.findByText("Ana Pérez");
@@ -108,14 +129,17 @@ describe("CustomerList", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Agregar vehículo" }));
     const form = await screen.findByRole("form", { name: "Agregar vehículo" });
     fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "AD456EF" } });
-    fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Clio" } });
+    fireEvent.change(within(form).getByLabelText("Auto"), { target: { value: "Renault Clio" } });
+    fireEvent.change(within(form).getByLabelText("Modelo (opcional)"), {
+      target: { value: "2019" },
+    });
     fireEvent.click(within(form).getByRole("button", { name: "Agregar vehículo" }));
     await waitFor(() =>
       expect(calls).toContainEqual(
         expect.objectContaining({
           path: "/api/customers/c1/vehicles",
           method: "POST",
-          body: expect.objectContaining({ plate: "AD456EF", model: "Clio" }),
+          body: expect.objectContaining({ plate: "AD456EF", name: "Renault Clio", model: "2019" }),
         }),
       ),
     );

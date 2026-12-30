@@ -112,4 +112,38 @@ describe("CustomerDetail", () => {
     renderDetail("c2");
     expect(await screen.findByRole("alert")).toHaveTextContent("No encontramos este cliente.");
   });
+
+  it("shows the name, model and description of a vehicle, and only the model of an old one", async () => {
+    const vehicles = [
+      {
+        id: "v1",
+        plate: "AB123CD",
+        name: "Fiat Cronos",
+        model: "2022",
+        description: "Rayón en la puerta.",
+        vehicleTypeId: null,
+        photos: [],
+      },
+      // Cached before names existed: no name, description or photos at all.
+      { id: "v2", plate: "AC456EF", model: "Hilux", vehicleTypeId: null },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path === "/api/customers/c1"
+          ? json({ ...detail, customer: { ...detail.customer, vehicles } })
+          : json({ vehicleTypes: [] }),
+      ),
+    );
+    renderDetail("c1");
+    const full = (await screen.findByText("Fiat Cronos")).closest("li") as HTMLElement;
+    expect(full).toHaveTextContent("AB123CD");
+    expect(full).toHaveTextContent("2022");
+    expect(full).toHaveTextContent("Rayón en la puerta.");
+    expect(screen.getByRole("button", { name: "Editar vehículo AB123CD" })).toBeVisible();
+
+    const old = screen.getByText("AC456EF").closest("li") as HTMLElement;
+    expect(within(old).getAllByText("Hilux")).toHaveLength(1); // the model stands in for the name, once
+    expect(screen.getByRole("button", { name: "Editar vehículo AC456EF" })).toBeVisible();
+  });
 });

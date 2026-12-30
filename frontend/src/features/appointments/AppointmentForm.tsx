@@ -5,7 +5,7 @@ import { ApiRefusal } from "../../shared/apiRefusal";
 import { useServices, useStaff } from "../services/services";
 import { VehicleTypeSelect } from "../vehicleTypes/VehicleTypeSelect";
 import { CustomerSearch } from "../customers/CustomerSearch";
-import { useCustomers, type Customer, type Vehicle } from "../customers/customers";
+import { useCustomers, vehicleLabel, type Customer, type Vehicle } from "../customers/customers";
 import { useSaveAppointment, type Appointment } from "./appointments";
 import { FIXED_SLOT_STARTS, addOneHour, instantOn, rangeProblem } from "./slots";
 
@@ -15,6 +15,8 @@ const REFUSAL_MESSAGES: Record<string, string> = {
   NOT_FOUND: messages.notFoundError,
   OFFLINE_BLOCKED: messages.offlineBlocked,
 };
+
+const MAX_MODEL = 60;
 
 const money = (pesos: number) => `$${pesos.toLocaleString("es-AR")}`;
 
@@ -70,7 +72,7 @@ export function AppointmentForm({ day, initial, onDone }: Props) {
     setCustomerPhone(customer.phone);
     if (vehicle) {
       setPlate(vehicle.plate);
-      setModel(vehicle.model);
+      setModel(vehicleLabel(vehicle).slice(0, MAX_MODEL)); // the agenda keeps 60 characters
       if (vehicle.vehicleTypeId) setVehicleTypeId(vehicle.vehicleTypeId);
     }
     setTerm("");

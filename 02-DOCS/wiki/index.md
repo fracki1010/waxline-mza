@@ -16,6 +16,7 @@
 | SDD decisions log | `02-DOCS/wiki/sdd/decisions.md` |
 | staff-auth progress and decision queue | `02-DOCS/wiki/sdd/progress/staff-auth.md` |
 | super-admin progress and decision queue | `02-DOCS/wiki/sdd/progress/super-admin.md` |
+| vehicle-details progress and decision queue | `02-DOCS/wiki/sdd/progress/vehicle-details.md` |
 | SDD runtime config | `02-DOCS/wiki/sdd/config.yaml` |
 | Spec — Staff sign-in | `02-DOCS/wiki/sdd/specs/staff-auth.md` |
 | Plan — Staff sign-in | `02-DOCS/wiki/sdd/plans/staff-auth.md` |
@@ -30,6 +31,9 @@
 | Feature — Better drawers | `02-DOCS/wiki/ftd/drawers.md` |
 | Feature — Drawers redesign | `02-DOCS/wiki/ftd/drawers-redesign.md` |
 | Feature — Waxline logo | `02-DOCS/wiki/ftd/logo.md` |
+| Spec — Vehicle name, description and photos | `02-DOCS/wiki/sdd/specs/vehicle-details.md` |
+| Plan — Vehicle name, description and photos | `02-DOCS/wiki/sdd/plans/vehicle-details.md` |
+| Verification — Vehicle details, before the commit | `02-DOCS/wiki/sdd/verifications/vehicle-details-2026-12-30.md` |
 | Closing review — Super admin panel for companies | `02-DOCS/wiki/sdd/reviews/super-admin.md` |
 | Spec — Job cost and stock consumption | `02-DOCS/wiki/sdd/specs/cost-and-stock-usage.md` |
 | Plan — Job cost and stock consumption | `02-DOCS/wiki/sdd/plans/cost-and-stock-usage.md` |

@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-12-30 — Worklog of the header logo and the vehicle details
+
+- Source: [2026-12-30 worklog](../raw/worklog/2026-12-30-header-logo-and-vehicle-details.md).
+- Added the [vehicle-details progress](sdd/progress/vehicle-details.md) and its row in the [index](index.md).
+
 ## 2026-12-29 — Worklog of the production move, the single sign-in and the drawers
 
 - Source: [2026-12-29 worklog](../raw/worklog/2026-12-29-production-move-single-sign-in-and-drawers.md).

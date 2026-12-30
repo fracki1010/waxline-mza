@@ -171,3 +171,10 @@ Options    — a link between the two forms; or one form where the server recogn
 Decision   — one form at "/", and the panel's own form and route are removed. A super admin's username is only theirs: it never falls back to a staff account with the same name, and no company can create one.
 Why        — the owner asked for "un solo ingreso". It replaces the assumption that the panel has its own sign-in (2026-12-22).
 Accepted   — a staff account that shares the name cannot sign in; `create-admin` and `register-company` do not warn about it. Whoever knows a super admin's username can keep it locked, as before.
+
+## 2026-12-30 — Vehicle photos are kept in Cloudinary  (feature: vehicle-details)
+Context    — vehicles get photos, and the app had nowhere to keep files.
+Options    — a private Google Cloud space in the project already in use (under 1 dollar a month); or Cloudinary (free plan with 25 credits, next plan 99 a month).
+Decision   — Cloudinary, with restricted photos that always reach the phone through Waxline's own server.
+Why        — the owner chose it ("Vamos a poner las fotos en cludinary"). Direct links were ruled out because Cloudinary's signed links are not described as expiring.
+Accepted   — one more outside service holds customers' photos, in the United States, and the traffic is paid twice.

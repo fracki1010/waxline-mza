@@ -169,6 +169,13 @@ describe("apiFetch", () => {
       await expect(p).rejects.toBeInstanceOf(NetworkError);
     });
 
+    it("allows a longer limit for one request when asked", async () => {
+      const spy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(new AbortController().signal);
+      hang();
+      void apiFetch("/api/x", {}, { timeoutMs: 60_000 }).catch(() => undefined);
+      expect(spy).toHaveBeenCalledWith(60_000);
+    });
+
     it("also aborts when the caller signal aborts", async () => {
       const caller = new AbortController();
       hang();

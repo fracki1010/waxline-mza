@@ -25,6 +25,7 @@ import { createActivityModel } from "./models/activity.js";
 import { createAdminModel } from "./models/admin.js";
 import { createCompanyModel } from "./models/company.js";
 import { createLockout } from "./services/lockout.js";
+import type { PhotoStore } from "./services/photo-store.js";
 import { createSessions } from "./services/sessions.js";
 
 export interface AppDeps {
@@ -32,6 +33,8 @@ export interface AppDeps {
   control: Db;
   now: () => Date;
   allowedOrigins: string[];
+  // Where vehicle photos are kept. Without it the photo routes answer 424 and the rest works.
+  photos?: PhotoStore;
   // Routes added here sit behind `requireStaff`; every API route outside sign-in/out and health must.
   mountProtected?: (router: Router) => void;
 }
@@ -128,7 +131,7 @@ export function createApp(deps: AppDeps): Express {
   protectedRoutes.use("/staff", createStaffListRouter());
   protectedRoutes.use("/products", createProductsRouter());
   protectedRoutes.use("/vehicle-types", createVehicleTypesRouter());
-  protectedRoutes.use("/customers", createCustomersRouter());
+  protectedRoutes.use("/customers", createCustomersRouter(deps.photos));
   protectedRoutes.use("/sales", createSalesRouter());
   protectedRoutes.use("/projection", createProjectionRouter());
   deps.mountProtected?.(protectedRoutes);

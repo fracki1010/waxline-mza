@@ -10,7 +10,18 @@ export interface Vehicle {
   plate: string;
   model: string;
   vehicleTypeId?: string | null;
+  // Optional because a phone that cached its customers before these existed does not carry them.
+  name?: string | null;
+  description?: string;
+  photos?: { id: string }[];
 }
+
+// A vehicle without a name shows its model where the name goes.
+export const vehicleName = (vehicle: Vehicle) => vehicle.name || vehicle.model;
+
+// Name and model on one line, as the agenda and the sale show them: "Fiat Cronos 2022".
+export const vehicleLabel = (vehicle: Vehicle) =>
+  vehicle.name ? `${vehicle.name} ${vehicle.model}`.trim() : vehicle.model;
 
 export interface Customer {
   id: string;
@@ -19,7 +30,7 @@ export interface Customer {
   vehicles: Vehicle[];
 }
 
-const KEY = "customers";
+export const KEY = "customers";
 
 // An empty term lists the first customers; a term searches by name, phone or plate.
 export function useCustomers(term: string) {
@@ -101,28 +112,64 @@ export function useAddVehicle() {
     mutationFn: async ({
       customerId,
       plate,
+      name,
       model,
+      description,
       vehicleTypeId,
+      clientId = newClientId(),
+      withPhotos = false,
     }: {
       customerId: string;
       plate: string;
+      name: string;
       model: string;
+      description: string;
       vehicleTypeId?: string;
-    }) => {
-      const clientId = newClientId();
+      // The form makes it once, so sending again after a lost answer never adds a second vehicle.
+      clientId?: string;
+      withPhotos?: boolean;
+    }): Promise<Vehicle | null> => {
       const path = `/api/customers/${customerId}/vehicles`;
-      // A chosen vehicle type changes stock projections, so it is not queued while offline.
+      const body = {
+        plate,
+        name,
+        model,
+        description,
+        clientId,
+        ...(vehicleTypeId ? { vehicleTypeId } : {}),
+      };
+      const send = async () => {
+        const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
+        if (!res.ok) throw await refusalOf(res);
+        return (await res.json()) as Vehicle;
+      };
+      // Photos cannot wait in the queue, and a chosen vehicle type changes stock projections.
+      if (withPhotos) {
+        requireOnline();
+        return send();
+      }
       if (vehicleTypeId) requireOnline();
-      const body = { plate, model, clientId, ...(vehicleTypeId ? { vehicleTypeId } : {}) };
-      await sendQueueable(
+      return sendQueueable(
         clientId,
         { method: "POST", path, body, label: messages.outboxVehicle },
-        async () => {
-          const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
-          if (!res.ok) throw await refusalOf(res);
-          return res.json();
-        },
+        send,
       );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
+  });
+}
+
+// Texts only: the plate and the type stay as they were loaded.
+export function useUpdateVehicle(customerId: string, vehicleId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { name: string; model: string; description: string }) => {
+      requireOnline();
+      const res = await apiFetch(
+        `/api/customers/${encodeURIComponent(customerId)}/vehicles/${encodeURIComponent(vehicleId)}`,
+        { method: "PATCH", body: JSON.stringify(input) },
+      );
+      if (!res.ok) throw await refusalOf(res);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: [KEY] }),
   });

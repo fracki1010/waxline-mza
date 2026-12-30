@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type { Express } from "express";
 import { MongoClient, type Db } from "mongodb";
+import sharp from "sharp";
 import { createApp } from "../src/app.js";
 import { ensureControlIndexes, ensureIndexes } from "../src/indexes.js";
 import { createCompanyModel, type Company, type CompanyStatus } from "../src/models/company.js";
+import { PhotoStoreError, type PhotoStore } from "../src/services/photo-store.js";
 import { createSessions } from "../src/services/sessions.js";
 
 const uri = process.env.MONGODB_TEST_URI ?? "mongodb://127.0.0.1:27018";
@@ -71,8 +73,46 @@ export async function registerCompany(
   );
 }
 
+// A real JPEG, small enough to be quick.
+export const jpeg = (width = 64, height = 48): Promise<Buffer> =>
+  sharp({ create: { width, height, channels: 3, background: "#336699" } })
+    .jpeg()
+    .toBuffer();
+
+// The photo store in memory. `fault` makes the named calls fail the way Cloudinary failing would.
+export function fakePhotoStore(): PhotoStore & {
+  objects: Map<string, Buffer>;
+  fault: { put: boolean; get: boolean; remove: boolean };
+} {
+  const objects = new Map<string, Buffer>();
+  const fault = { put: false, get: false, remove: false };
+  const check = (call: keyof typeof fault) => {
+    if (fault[call]) throw new PhotoStoreError();
+  };
+  return {
+    objects,
+    fault,
+    async put(key, bytes) {
+      check("put");
+      if (!objects.has(key)) objects.set(key, bytes);
+    },
+    async get(key) {
+      check("get");
+      return objects.get(key) ?? null;
+    },
+    async remove(key) {
+      check("remove");
+      objects.delete(key);
+    },
+  };
+}
+
 // A fresh company with one signed-in staff member ("Ana") and the app on a fixed clock.
-export async function signedInApp(options: { now: Date; origin: string }): Promise<{
+export async function signedInApp(options: {
+  now: Date;
+  origin: string;
+  photos?: PhotoStore;
+}): Promise<{
   db: Db;
   control: Db;
   stop(): Promise<void>;
@@ -81,7 +121,7 @@ export async function signedInApp(options: { now: Date; origin: string }): Promi
   staffId: string;
   companyId: string;
 }> {
-  const { now, origin } = options;
+  const { now, origin, photos } = options;
   const { db, control, stop } = await startTestDb();
   await ensureIndexes(db);
   const company = await registerCompany(control, db, { usernames: ["ana"] });
@@ -91,6 +131,6 @@ export async function signedInApp(options: { now: Date; origin: string }): Promi
   const staffId = insertedId.toHexString();
   const subject = { companyId: company.id, staffId, authVersion: 0 };
   const cookie = `__session=${(await createSessions(control).create(subject, now)).id}`;
-  const app = createApp({ control, now: () => now, allowedOrigins: [origin] });
+  const app = createApp({ control, now: () => now, allowedOrigins: [origin], photos });
   return { db, control, stop, app, cookie, staffId, companyId: company.id };
 }

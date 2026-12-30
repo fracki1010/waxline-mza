@@ -156,6 +156,55 @@ export const messages = {
   addVehicleTitle: "Agregar vehículo",
   vehiclesTitle: "Vehículos",
   vehicleLabel: "Vehículo",
+  vehicleNameLabel: "Auto",
+  vehicleNamePlaceholder: "Ej.: Fiat Cronos",
+  vehicleModelLabel: "Modelo (opcional)",
+  vehicleModelPlaceholder: "Ej.: 2022",
+  vehicleDescriptionLabel: "Descripción (opcional)",
+  vehicleDescriptionPlaceholder: "Color, rayones, cuidados",
+  vehiclePlateRequired: "Escriba la patente.",
+  vehicleNameRequired: "Escriba qué auto es, por ejemplo Fiat Cronos.",
+  vehicleDone: "Listo",
+  editVehicle: "Editar vehículo",
+  editVehicleOf: (plate: string) => `Editar vehículo ${plate}`,
+  saveVehicle: "Guardar cambios",
+  vehicleFixedLabel: "Patente y tipo (no se cambian)",
+  vehicleNeedsConnection:
+    "Editar el vehículo y sus fotos necesita conexión. Conéctese e intente de nuevo.",
+  photosTitle: "Fotos",
+  photosCount: (count: string) => `${count} de 6`,
+  addPhotos: "Agregar fotos",
+  photosPreparing: "Preparando fotos…",
+  photoLimitReached: "Ya tiene 6 fotos, el máximo por vehículo. Borre una para agregar otra.",
+  photosLeftOut: (count: string) =>
+    count === "1"
+      ? "Solo entran 6 fotos: 1 quedó afuera."
+      : `Solo entran 6 fotos: ${count} quedaron afuera.`,
+  photoUnreadable: (file: string) => `No se pudo leer «${file}». Pruebe con otra foto.`,
+  photoWaiting: "En espera",
+  photoUploading: "Subiendo…",
+  photoUploaded: "Subida",
+  photoRetry: "No se subió. Reintentar",
+  photoProgress: (current: string, total: string) => `Subiendo foto ${current} de ${total}…`,
+  vehicleSavedPhotosMissing: (count: string) =>
+    count === "1"
+      ? "El vehículo ya está guardado. Solo falta esa foto."
+      : `El vehículo ya está guardado. Faltan ${count} fotos.`,
+  removePendingPhoto: (position: string) => `Quitar foto ${position} de la lista`,
+  photoAlt: (vehicle: string, position: string, total: string) =>
+    `Foto ${position} de ${total} de ${vehicle}`,
+  photoEnlargedTitle: (position: string, total: string) => `Foto ${position} de ${total}`,
+  photoUnavailable: "Foto no disponible",
+  photoOfflineUnavailable: "Sin conexión: la foto necesita conexión.",
+  deletePhoto: (position: string) => `Borrar foto ${position}`,
+  deletePhotoConfirm: "¿Borrar esta foto? Se borra para todos y no se puede recuperar.",
+  photosNeedConnection:
+    "Las fotos necesitan conexión. Conéctese e intente de nuevo, o cargue el vehículo sin fotos.",
+  photoLimitError: "Este vehículo ya tiene 6 fotos. Borre una para agregar otra.",
+  invalidPhotoError: "El archivo no es una foto que se pueda guardar.",
+  photoTooLargeError: "La foto es demasiado grande.",
+  photosUnavailableError:
+    "Las fotos no están disponibles en este momento. Intente de nuevo más tarde.",
   newSale: "Nueva venta",
   saleCustomerLabel: "Cliente",
   saleVehicleLabel: "Vehículo",

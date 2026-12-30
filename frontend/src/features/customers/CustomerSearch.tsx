@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { messages } from "../../shared/messages";
-import type { Customer, Vehicle } from "./customers";
+import { vehicleLabel, type Customer, type Vehicle } from "./customers";
 
 // Finds a car by plate or customer. The results show only while something is typed.
 export function CustomerSearch({
@@ -107,7 +107,7 @@ export function VehicleSummary({ customer, vehicle }: { customer: Customer; vehi
   return (
     <>
       <span className="sheet-plate">{vehicle.plate}</span>
-      <Texts title={customer.name} detail={vehicle.model} />
+      <Texts title={customer.name} detail={vehicleLabel(vehicle)} />
     </>
   );
 }

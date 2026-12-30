@@ -41,7 +41,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export async function apiFetch(
   path: string,
   init: RequestInit = {},
-  options: { expectSessionLoss?: boolean } = {},
+  options: { expectSessionLoss?: boolean; timeoutMs?: number } = {},
 ): Promise<Response> {
   if (
     !path.startsWith("/api/") ||
@@ -60,7 +60,7 @@ export async function apiFetch(
     headers.set("X-Company-Id", companyId);
   }
   // A request that never answers must not leave the UI spinning forever.
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
   let res: Response;
   try {

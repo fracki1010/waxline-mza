@@ -7,7 +7,7 @@ import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
 import { CustomerDetail } from "./CustomerDetail";
-import { useAddCustomer, useCustomers, type Customer } from "./customers";
+import { useAddCustomer, useCustomers, vehicleName, type Customer } from "./customers";
 
 const CARD =
   "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-sm border-0";
@@ -82,8 +82,13 @@ function CustomerRow({ customer, onOpen }: { customer: Customer; onOpen: (id: st
             >
               <span className="font-label-lg text-label-lg text-on-surface">{vehicle.plate}</span>
               <span className="font-body-sm text-body-sm text-on-surface-variant">
-                {vehicle.model}
+                {vehicleName(vehicle)}
               </span>
+              {vehicle.name && vehicle.model && (
+                <span className="font-body-sm text-body-sm text-on-surface-variant">
+                  {vehicle.model}
+                </span>
+              )}
               {typeName(vehicle.vehicleTypeId) && (
                 <span className="rounded-full bg-secondary-fixed px-2 py-0.5 font-label-sm text-label-sm text-on-secondary-fixed">
                   {typeName(vehicle.vehicleTypeId)}

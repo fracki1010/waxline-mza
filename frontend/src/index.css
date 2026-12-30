@@ -671,7 +671,7 @@ html:has(dialog[open]) {
   line-height: 1.125rem;
   color: var(--muted);
 }
-.sheet-fields > label > :is(input, select) {
+.sheet-fields > label > :is(input, select, textarea) {
   flex: 1;
   width: 100%;
   min-height: 0;
@@ -681,6 +681,46 @@ html:has(dialog[open]) {
   border-radius: 0 0 1.125rem 1.125rem;
   background: transparent;
   outline: none;
+}
+/* A note field: grows with its text; a browser without field-sizing scrolls it instead. */
+.sheet-fields > label.sheet-fields-note {
+  height: auto;
+  min-height: 5.5rem;
+}
+.sheet-fields > label > textarea {
+  box-sizing: border-box;
+  field-sizing: content;
+  min-height: 3.25rem;
+  padding-top: 0.125rem;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  resize: none;
+}
+/* What cannot change in an edit: plate and type, read as text on a tonal row. */
+.sheet-fields > .sheet-fixed {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 4rem;
+  padding: 0.625rem 1rem 0.625rem;
+  background: var(--md-sys-color-surface-container);
+}
+.sheet-fixed > span:first-child {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--muted);
+}
+.sheet-fixed > span:last-child {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+/* A field the person left empty or wrong: the row is outlined, and the reason sits under the group. */
+.sheet-fields > label:has([aria-invalid="true"]) {
+  border-radius: 1.125rem;
+  outline: 2px solid var(--md-sys-color-error);
+  outline-offset: -2px;
 }
 /* A label opens no list: the select covers the row, so a tap anywhere on it does. */
 .sheet-fields > label > select {
@@ -991,6 +1031,142 @@ button.sheet-row:active:not(:disabled) {
   letter-spacing: -0.02em;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+/* Photos of a vehicle: a grid of squares, three across, from 280px of width. */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.photo-tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--md-sys-color-surface-container-high);
+}
+.photo-tile > img,
+.photo-open > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* Text over a tile: a photo that is on its way, one that is missing, or one that failed. */
+.photo-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.photo-state[data-tone="busy"] {
+  background: rgb(25 28 30 / 0.6);
+  color: #fff;
+}
+.photo-state[data-tone="failed"] {
+  padding-top: 1.75rem; /* the remove button sits above the text */
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+.photo-state[data-tone="missing"] {
+  position: static;
+  height: 100%;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--muted);
+  font-weight: 500;
+}
+.photo-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.25rem;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+/* A 44px target around a 28px disc in the corner. */
+.photo-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+.photo-remove > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgb(25 28 30 / 0.78);
+}
+.photo-add {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 0.5rem;
+  border: 2px dashed var(--md-sys-color-outline);
+  border-radius: 0.75rem;
+  color: var(--md-sys-color-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+  cursor: pointer;
+}
+.photo-add:has(input:focus-visible) {
+  outline: 3px solid var(--md-sys-color-focus);
+  outline-offset: 2px;
+}
+.photo-add[data-busy="true"] {
+  opacity: 0.5;
+  cursor: progress;
+}
+.photo-add:active {
+  background: var(--md-sys-color-surface-container);
+}
+.photo-large {
+  padding-bottom: 1rem;
+}
+.photo-large > img,
+.photo-large > .photo-state {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+  border-radius: 0.75rem;
+}
+.photo-large > .photo-state {
+  min-height: 12rem;
 }
 @media (min-width: 768px) {
   .drawer,

@@ -2,6 +2,7 @@ import { MongoClient } from "mongodb";
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { ensureControlIndexes } from "./indexes.js";
+import { createPhotoStore } from "./services/photo-store.js";
 
 const config = loadConfig(process.env);
 const client = await MongoClient.connect(config.mongoUri);
@@ -9,7 +10,9 @@ const control = client.db(config.controlDbName);
 await ensureControlIndexes(control);
 
 // No `trust proxy` setting: nothing here reads req.ip or req.secure, and the hop count is unknown.
-const app = createApp({ control, now: () => new Date(), allowedOrigins: config.allowedOrigins });
+const now = () => new Date();
+const photos = config.cloudinary ? createPhotoStore(config.cloudinary, now) : undefined;
+const app = createApp({ control, now, allowedOrigins: config.allowedOrigins, photos });
 const server = app.listen(config.port, () => console.log(`API listening on ${config.port}`));
 
 const shutdown = () => {

@@ -70,7 +70,7 @@ describe("vehicle type on a customer's vehicle", () => {
 
     fireEvent.click(within(form).getByRole("radio", { name: "camioneta" }));
     fireEvent.change(within(form).getByLabelText("Patente"), { target: { value: "AB123CD" } });
-    fireEvent.change(within(form).getByLabelText("Modelo"), { target: { value: "Gol" } });
+    fireEvent.change(within(form).getByLabelText("Auto"), { target: { value: "Gol" } });
     fireEvent.click(within(form).getByRole("button", { name: "Agregar vehículo" }));
 
     await waitFor(() =>

@@ -3,7 +3,7 @@ import { formatQuantity } from "../../shared/formatQuantity";
 import { marginLabel } from "../../shared/margin";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
-import { useCustomers } from "../customers/customers";
+import { useCustomers, vehicleLabel } from "../customers/customers";
 import { PaymentMark } from "./PaymentMark";
 import { money, refusalMessage, useCancelSale, useSale } from "./sales";
 
@@ -82,7 +82,7 @@ export function SaleDetail({ saleId, onBack }: { saleId: string; onBack: () => v
             {customer && <Field label={messages.saleCustomerLabel}>{customer.name}</Field>}
             {vehicle && (
               <Field label={messages.saleVehicleLabel}>
-                {vehicle.plate} · {vehicle.model}
+                {vehicle.plate} · {vehicleLabel(vehicle)}
               </Field>
             )}
             <Field label={messages.paymentLabel}>
