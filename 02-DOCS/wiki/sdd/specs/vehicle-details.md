@@ -66,7 +66,9 @@ The screens follow the sketch in `02-DOCS/raw/vehicle-details-sketch.png`, which
 - Appointments keep their own plate and model, and keep requiring both.
 - Signing out leaves no company data on the device.
 - Accessibility floor: labels, keyboard, visible focus, 44 px targets (constitution 19).
-- No cloud space is created, and nothing is published, before the owner sees its cost and says yes.
+- Photos are kept in Cloudinary, the owner's choice on 2026-12-30 ("Vamos a poner las fotos en cludinary"). They are stored as restricted, separated by company, and Cloudinary never decides who may see one: Waxline does, on every request.
+- The Cloudinary key is never in the repository, in the app on the phone or in a chat (constitution 14 and 23).
+- Nothing is published, and no real photo is sent to Cloudinary, before the owner says yes.
 
 ## How it proves it
 Automated checks cover every criterion below, including one company trying to open another company's photo. A walk in a real browser at 320, 375 and 1280 px leaves captures next to the verification record. Loading a photo from a real iPhone is checked by the owner after the release and is recorded as not checked until then.
@@ -98,7 +100,8 @@ Automated checks cover every criterion below, including one company trying to op
 - If a photo fails, the vehicle and the other photos stay saved, and that photo can be tried again without choosing it again while the form is open.
 - A file that is not a photo, or that the phone cannot read, is refused with a clear message. The server does not trust the phone: it checks that the file is an image, refuses one over 1 MB, and removes hidden data itself before keeping it.
 - A request for a photo of another company gets the same answer as one for a photo that does not exist.
-- A deleted photo disappears at once for everyone. The storage service may keep a hidden recoverable copy for up to 7 days.
+- A deleted photo disappears at once for everyone. It cannot be recovered: Cloudinary's backup is off by default and stays off.
+- If Cloudinary does not answer or refuses, the vehicle and its texts keep working, and only the photos say they are not available.
 
 ## Acceptance criteria
 - **AC1** Given the form to load a vehicle, When "Auto" is empty, Then it is not saved and the field is marked; with "Auto" filled and "Modelo" empty, it is saved.
@@ -117,22 +120,40 @@ Automated checks cover every criterion below, including one company trying to op
 - **AC14** Given no connection, When staff load a vehicle without photos, Then it is queued as today with its name and description; editing and photo actions say they need a connection.
 - **AC15** Given a customer's vehicle "Fiat Cronos" with model "2022", When it is picked for an appointment, Then the appointment's model reads "Fiat Cronos 2022", never over 60 characters.
 - **AC16** Given photos were viewed, When the person signs out, Then no photo remains stored by the app on the device.
-- **AC17** Given the form, the edit drawer and the enlarged photo, When used at 320 px and with the keyboard only, Then everything is reachable, nothing overflows and the automated accessibility check finds no violation.
+- **AC17** Given any answer the phone receives, When it is inspected, Then it holds no Cloudinary address or key; and a photo's address at Cloudinary, opened without Waxline, does not show the photo.
+- **AC18** Given Cloudinary is unavailable, When a customer's page opens or a vehicle is saved, Then both work and the photos show a clear message.
+- **AC19** Given the form, the edit drawer and the enlarged photo, When used at 320 px and with the keyboard only, Then everything is reachable, nothing overflows and the automated accessibility check finds no violation.
 
 ## Cost, for the owner's decision
-Prices read on Google's page on 2026-12-30, in US dollars, for the region the app already uses. The free amounts came from a summary of that page, and the price for South America is the closest row, not one that names it.
+Read on Cloudinary's pages on 2026-12-30, in US dollars.
 
-| What | Price |
+| What | Figure |
 | --- | --- |
-| Keeping photos | About 0.02 per GB per month; the first 5 GB are listed as free |
-| Sending photos to phones | About 0.12 per GB |
-| Each upload or view | 0.005 per 1,000 uploads; 0.0004 per 1,000 views |
+| Free plan | 25 credits a month, no card required |
+| One credit | 1 GB kept, or 1 GB sent, or 1,000 image changes |
+| Going over | Described as a soft limit: they ask the account to upgrade. No automatic charge was found |
+| Next plan | 99 a month, 225 credits |
 
-Example at the maximum: 1,000 vehicles with 6 photos of 1 MB are 6 GB, about 0.12 a month to keep without counting the free part. Viewing 5,000 photos in a month adds about 0.60. The total stays under 1 dollar a month.
+Example at the maximum: 1,000 vehicles with 6 photos of 1 MB use 6 credits to keep. Viewing 5,000 photos in a month uses up to 10, because private delivery is described as counting twice. That is 16 of the 25 free credits.
+
+Photos also travel from Waxline's own server to the phone, which Google bills at about 0.12 per GB, about 0.60 in the same example.
+
+Photos are kept in the United States; choosing another region needs an Enterprise plan.
+
+## What is needed from the owner
+1. A Cloudinary account in their own name. They create it and accept its terms themselves.
+2. Its three values: cloud name, API key and API secret. The owner stores them in the project's secret store; they are never written in a chat.
+
+Neither is needed to build: automated checks use a stand-in. AC7, AC13 and AC17 are checked against the real account before the release, with a test photo.
+
+## Clarifications
+- 2026-12-30: Where are the photos kept? → Cloudinary, not Google Cloud. Decided by the owner after seeing the Google Cloud version of this text.
 
 ## Points to clarify
 - **suposición tomada** — "Modelo" keeps its label and becomes the year or version. *Base:* the owner said that with plate and model there was no place for "Fiat Cronos". *Riesgo:* if it means something else to other staff, only its label changes.
 - **suposición tomada** — plate and type cannot be edited. *Base:* appointments are found by plate and stock forecasts use the type. *Riesgo:* a plate typed wrong still cannot be corrected.
 - **suposición tomada** — picking a vehicle fills the appointment's model with name and model together. *Base:* otherwise the agenda would show only "2022". *Riesgo:* low, the field stays editable.
 - **suposición tomada** — any staff member can delete photos. *Base:* the app has no roles among staff. *Riesgo:* a photo kept as proof can be deleted by anyone.
+- **suposición tomada** — photos always reach the phone through Waxline, never by a direct Cloudinary link. *Base:* Cloudinary's signed links are not described as expiring and can be passed on, and its expiring ones by token need a paid plan. *Riesgo:* a little slower, and the traffic is paid twice.
+- **suposición tomada** — private downloads through the server are available on the free plan. *Base:* the page names no plan restriction. *Riesgo:* if they are not, the way the server fetches photos changes; checked first with the real account.
 - **decisión diferida** — how long photos are kept when a customer stops coming. Nothing is deleted on its own in this change.
