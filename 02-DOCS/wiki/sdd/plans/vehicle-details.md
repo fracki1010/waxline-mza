@@ -42,7 +42,7 @@ phone: choose → reduce to JPEG → PUT photo ─┐
   - `put(key, jpeg) -> void`, never overwrites; `get(key) -> Buffer | null`; `remove(key) -> void`, succeeds when it is already gone.
   - Any other result, or no answer in 10 s, throws `PhotoStoreError`, which carries no detail.
   - Built with `fetch` and `node:crypto`, no Cloudinary package: three signed requests do not justify one.
-- **Clean image** (`services/clean-photo.ts`): `cleanPhoto(bytes) -> Buffer | null`. Decodes with `sharp`, applies the orientation, fits it in 1600 px, and writes a JPEG without metadata. `null` when it is not an image, is over 25 megapixels, or stays over 1 MB. `sharp` is the one new dependency: checking and rewriting a hostile image by hand is not safe.
+- **Clean image** (`services/clean-photo.ts`): `cleanPhoto(bytes) -> Buffer | null`. Decodes with `sharp`, applies the orientation, fits it in 1600 px, and writes a JPEG without metadata. `null` when it is not an image, is over 10 megapixels (the app sends at most 1600 by 1600; four larger decodes at once came near the server's memory), or stays over 1 MB. `sharp` is the one new dependency: checking and rewriting a hostile image by hand is not safe.
 - **Decision that matters:** photos pass through the API in both directions. Direct links would be cheaper, but Cloudinary's signed links are not described as expiring.
 
 ## 3. Interfaces
