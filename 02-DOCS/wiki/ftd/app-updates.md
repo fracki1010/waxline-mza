@@ -31,7 +31,7 @@ The check does not depend on the number, so a release that forgets to raise it i
 - [x] `rsc risk` tier 1 rules, one fresh reviewer, 2026-12-31: no blocker. Fixed: the button did not wait for photo uploads. Dismissed: overflow at 320 px, seen fitting in the capture. The fix had no second review
 - [x] Frontend 585/585, end-to-end 32/32, lint, types and build clean, 2026-12-31. The backend tests were not run: the backend did not change. The dependency audit has 3 warnings in development tools only, there before this change
 - [ ] Seen on a real iPhone, after two releases that have it
-- [ ] The owner sees the captures and decides on the commit
+- [x] The owner approved the commit, on this computer only, 2026-12-31
 
 ## Known limits
 - Screen readers may not announce the button when it appears; they reach it in the header.
@@ -39,4 +39,4 @@ The check does not depend on the number, so a release that forgets to raise it i
 - A tap without connection opens the same version again; the button comes back once there is connection.
 
 ## Next
-The owner looks at the captures and decides on the commit.
+The owner decides on push and release. Then see the button on a real iPhone, from the second release that has it.

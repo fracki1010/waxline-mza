@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-12-31 — Worklog of the skeletons, the logo inside the app and the update button
+
+- Source: [2026-12-31 worklog](../raw/worklog/2026-12-31-skeletons-in-app-logo-and-update-button.md).
+- Added [app updates](ftd/app-updates.md) and its row in the [index](index.md); the release page now asks to raise the version.
+
 ## 2026-12-30 — Worklog of the header logo and the vehicle details
 
 - Source: [2026-12-30 worklog](../raw/worklog/2026-12-30-header-logo-and-vehicle-details.md).
