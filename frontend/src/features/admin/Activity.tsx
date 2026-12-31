@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
 import { NetworkError } from "../../shared/api";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useActivity, type ActivityEntry } from "./activity";
 import { Blank } from "./Blank";
 import { formatDate } from "./companies";
 import { panelMessages as t } from "./messages";
 import { PanelAlert } from "./PanelAlert";
-import { ActionButton, LoadingRows } from "./pieces";
+import { ActionButton } from "./pieces";
 
 const WHAT: Record<ActivityEntry["action"], [icon: string, text: (account: string) => string]> = {
   "create-company": ["domain_add", t.createdCompany],
@@ -119,7 +120,21 @@ export function Activity() {
           </ActionButton>
         </Blank>
       ) : !entries ? (
-        <LoadingRows label={t.activityLoading} />
+        <Skeleton
+          label={t.activityLoading}
+          className="grid gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:bg-surface-container-lowest md:shadow-sm"
+        >
+          {times(3, () => (
+            <div className="flex gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:rounded-none md:px-5 md:py-3 md:shadow-none md:not-first:border-t md:not-first:border-surface-container-high">
+              <Bar className="h-10 w-10 shrink-0 rounded-full" />
+              <div className="grid min-w-0 flex-1 gap-1 md:grid-cols-[1fr_auto] md:gap-x-4">
+                <Bar text="text-title-md" className="w-3/5" />
+                <Bar text="text-body-md" className="w-4/5 md:col-start-1" />
+                <Bar text="text-body-md" className="w-1/3 md:col-start-2 md:row-start-1 md:w-36" />
+              </div>
+            </div>
+          ))}
+        </Skeleton>
       ) : count === 0 ? (
         <Blank icon="history" title={t.noActivity} hint={t.noActivityHint} />
       ) : (

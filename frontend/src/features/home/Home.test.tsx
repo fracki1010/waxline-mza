@@ -87,6 +87,17 @@ describe("Home", () => {
     expect(screen.getByText("Por atender").nextElementSibling).toHaveTextContent("2");
   });
 
+  it("shows the two figures as shapes until the agenda arrives", async () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Cargando…")).toBeInTheDocument();
+    await screen.findByText("Citas hoy");
+    expect(screen.queryByText("Cargando…")).toBeNull();
+  });
+
   it("tints the queue tile while changes wait, and in the error colour when one was refused", async () => {
     const tile = () => screen.getByRole("button", { name: /Pendientes/ });
     render(

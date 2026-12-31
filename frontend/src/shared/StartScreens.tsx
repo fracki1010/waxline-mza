@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { PanelSkeleton } from "../features/admin/CompaniesSkeleton";
+import { HomeSkeleton } from "../features/home/HomeSkeleton";
 import logo from "./logo.svg";
 import { messages } from "./messages";
 import { goTo } from "./navigate";
@@ -6,24 +8,26 @@ import { useScreenFocus } from "./useScreenFocus";
 
 // A Retry puts the query back to pending, so this screen replaces the Retry button: focus moves
 // to the heading instead of dropping to <body>. A fast cold start must not steal focus.
-export function Loading({ focus }: { focus: boolean }) {
+export function Loading({ focus, panel = false }: { focus: boolean; panel?: boolean }) {
   const heading = useScreenFocus(focus);
   return (
-    <main className="loading-screen">
-      <div className="screen-enter flex flex-col items-center gap-4">
-        <img src={logo} alt="" className="h-20 w-20" />
-        <h1 ref={heading} tabIndex={-1} className="mb-0 text-center outline-none">
+    <>
+      <header className="app-top">
+        <img src={logo} alt="" className="h-10 w-10 shrink-0" />
+        <h1 ref={heading} tabIndex={-1} className="app-brand outline-none">
           {messages.appName}
         </h1>
-        <span
-          aria-hidden="true"
-          className="h-6 w-6 animate-spin rounded-full border-2 border-outline-variant border-t-primary motion-reduce:animate-none"
-        />
-        <p role="status" className="font-body-sm text-body-sm text-on-surface-variant">
-          {messages.loading}
-        </p>
-      </div>
-    </main>
+      </header>
+      {panel ? (
+        <main className="mx-auto box-border max-w-[60rem] px-4 pt-[5.25rem] md:px-8 md:pt-24">
+          <PanelSkeleton />
+        </main>
+      ) : (
+        <main className="screen app-main">
+          <HomeSkeleton />
+        </main>
+      )}
+    </>
   );
 }
 
@@ -31,6 +35,7 @@ export function LoadError({ text, onRetry }: { text: string; onRetry: () => void
   const heading = useScreenFocus();
   return (
     <main className="screen">
+      <img src={logo} alt="" className="block h-20 w-20" />
       <h1 ref={heading} tabIndex={-1}>
         {messages.appName}
       </h1>
@@ -46,5 +51,5 @@ export function LoadError({ text, onRetry }: { text: string; onRetry: () => void
 // without a session change, because both ask the server for the same answer.
 export function Redirect({ path }: { path: string }) {
   useEffect(() => goTo(path), [path]);
-  return <Loading focus={false} />;
+  return <Loading focus={false} panel={path === "/admin"} />;
 }

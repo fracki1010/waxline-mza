@@ -4,6 +4,7 @@ import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages, paymentChannelNames } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { marginLabel } from "../../shared/margin";
 import { Segments } from "../../shared/Segments";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -79,7 +80,7 @@ export function SalesScreen() {
       <Drawer open={creating} title={messages.newSale} onClose={closeCreating}>
         <SaleForm onDone={closeCreating} />
       </Drawer>
-      {sales.isPending && <p role="status">{messages.loading}</p>}
+      {sales.isPending && <SalesSkeleton />}
       {sales.isError && <p role="alert">{messages.genericError}</p>}
       {sales.data?.length === 0 && (
         <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptySales}</p>
@@ -108,6 +109,46 @@ export function SalesScreen() {
   );
 }
 
+const SALE_CARD =
+  "box-border flex min-h-[44px] w-full flex-col items-start gap-space-xs rounded-xl border-0 p-space-md text-left shadow-sm";
+
+// The cash box and the sale cards, built from the same classes as the real ones.
+function SalesSkeleton() {
+  return (
+    <Skeleton>
+      <div className="skeleton-on-primary flex flex-col gap-space-xs rounded-xl bg-primary-fixed p-space-md shadow-sm">
+        <Bar text="text-label-md" className="w-1/4" />
+        <Bar text="text-headline-lg" className="w-1/3" />
+        <Bar text="text-body-sm" className="w-1/5" />
+      </div>
+      {times(3, () => (
+        <div className={`${SALE_CARD} bg-surface-container-lowest`}>
+          <Bar text="text-title-md" className="w-4/5" />
+          <Bar text="text-body-sm" className="w-3/5" />
+          <Bar text="text-body-sm" className="w-2/5" />
+          <div className="flex items-center gap-space-xs">
+            <Bar className="h-6 w-6 rounded-full" />
+            <Bar text="text-body-sm" className="w-32" />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
+// A row of the item list in the new-sale sheet.
+function ItemRowSkeleton() {
+  return (
+    <div className="sheet-row">
+      <div className="grid min-w-0 flex-1 gap-1">
+        <Bar text="text-body-md" className="w-3/5" />
+        <Bar text="text-body-md" className="w-2/5" />
+      </div>
+      <Bar className="h-11 w-11 shrink-0 rounded-full" />
+    </div>
+  );
+}
+
 function SaleRow({
   sale,
   customer,
@@ -131,7 +172,7 @@ function SaleRow({
         type="button"
         autoFocus={restoreFocus}
         onClick={onOpen}
-        className={`box-border flex min-h-[44px] w-full flex-col items-start gap-space-xs rounded-xl border-0 p-space-md text-left shadow-sm ${cancelled ? "bg-surface-container-low" : "bg-surface-container-lowest"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.99]`}
+        className={`${SALE_CARD} ${cancelled ? "bg-surface-container-low" : "bg-surface-container-lowest"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.99]`}
       >
         <span className="font-title-md text-title-md text-on-surface">
           {[time, customer].filter(Boolean).join(" · ")} ·{" "}
@@ -315,15 +356,15 @@ function SaleForm({ onDone }: { onDone: () => void }) {
               />
             ))}
           </ul>
+        ) : list.isPending ? (
+          <Skeleton className="sheet-list">{times(3, ItemRowSkeleton)}</Skeleton>
         ) : (
           <p role="status" className="m-0 px-1 font-body-md text-body-md text-on-surface-variant">
-            {list.isPending
-              ? messages.loading
-              : list.isError
-                ? messages.genericError
-                : kind === "service"
-                  ? messages.noPricedServices
-                  : messages.productsEmpty}
+            {list.isError
+              ? messages.genericError
+              : kind === "service"
+                ? messages.noPricedServices
+                : messages.productsEmpty}
           </p>
         )}
       </div>

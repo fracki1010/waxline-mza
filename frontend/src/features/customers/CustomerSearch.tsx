@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { vehicleLabel, type Customer, type Vehicle } from "./customers";
 
 // Finds a car by plate or customer. The results show only while something is typed.
@@ -81,13 +82,21 @@ export function CustomerSearch({
                   ],
             )}
           </ul>
+        ) : results.isPending ? (
+          <Skeleton className="sheet-list">
+            {times(2, () => (
+              <div className="sheet-row">
+                <Bar className="h-9 w-20 shrink-0 rounded-[0.4375rem]" />
+                <div className="grid min-w-0 flex-1 gap-1">
+                  <Bar text="text-body-md" className="w-3/5" />
+                  <Bar text="text-body-md" className="w-2/5" />
+                </div>
+              </div>
+            ))}
+          </Skeleton>
         ) : (
           <p role="status" className="m-0 px-1 font-body-md text-body-md text-on-surface-variant">
-            {results.isPending
-              ? messages.loading
-              : results.isError
-                ? messages.genericError
-                : messages.customersEmpty}
+            {results.isError ? messages.genericError : messages.customersEmpty}
           </p>
         ))}
     </div>

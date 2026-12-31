@@ -14,7 +14,7 @@ export function start(pathname: string, container: HTMLElement): Root {
   const root = createRoot(container);
   const render = (app: ReactNode) => root.render(<StrictMode>{app}</StrictMode>);
   if (/^\/admin(\/|$)/.test(pathname)) {
-    render(<Loading focus={false} />);
+    render(<Loading focus={false} panel />);
     import("./features/admin/PanelApp").then(
       ({ PanelApp }) => render(<PanelApp />),
       // Offline on a first visit, or a version that a new deploy replaced.

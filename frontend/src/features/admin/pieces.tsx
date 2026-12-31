@@ -62,21 +62,3 @@ export function StatusPill({
     </span>
   );
 }
-
-export function LoadingRows({ label }: { label: string }) {
-  return (
-    <div role="status" className="grid gap-3">
-      <span className="sr-only">{label}</span>
-      {["w-3/5", "w-2/5", "w-3/4"].map((width) => (
-        <div
-          key={width}
-          aria-hidden="true"
-          className="grid gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm"
-        >
-          <span className={`h-3.5 rounded bg-surface-container-high ${width}`} />
-          <span className="h-3.5 w-1/3 rounded bg-surface-container-high" />
-        </div>
-      ))}
-    </div>
-  );
-}

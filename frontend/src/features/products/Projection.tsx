@@ -3,6 +3,7 @@ import { apiFetch } from "../../shared/api";
 import { refusalOf } from "../../shared/apiRefusal";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 
 export interface ProjectedProduct {
   id: string;
@@ -29,16 +30,28 @@ export function useProjection() {
   });
 }
 
+const ROW =
+  "flex flex-col gap-space-xs rounded-xl bg-surface-container-lowest p-space-md shadow-sm";
+
+function ProjectionSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={ROW}>
+          <Bar text="text-title-md" className="w-1/2" />
+          <Bar text="text-body-sm" className="w-4/5" />
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
 export function Projection() {
   const projection = useProjection();
   const products = projection.data?.products;
   return (
     <section aria-label={messages.projectionTitle} className="flex flex-col gap-space-md pb-6">
-      {projection.isPending && (
-        <p role="status" className="font-body-md text-body-md text-on-surface-variant">
-          {messages.loading}
-        </p>
-      )}
+      {projection.isPending && <ProjectionSkeleton />}
       {projection.isError && (
         <p role="alert" className="font-body-md text-body-md text-error">
           {messages.genericError}
@@ -59,10 +72,7 @@ export function Projection() {
       )}
       <ul className="flex flex-col gap-space-sm">
         {products?.map((p) => (
-          <li
-            key={p.id}
-            className="flex flex-col gap-space-xs rounded-xl bg-surface-container-lowest p-space-md shadow-sm"
-          >
+          <li key={p.id} className={ROW}>
             <span className="font-title-md text-title-md text-on-surface">{p.name}</span>
             <span className="font-body-sm text-body-sm text-on-surface-variant">
               {messages.currentQtyLabel}: <span>{formatQuantity(p.currentQty)}</span> {p.unit} ·{" "}

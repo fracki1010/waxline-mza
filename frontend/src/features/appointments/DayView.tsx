@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useStaff } from "../services/services";
 import { AppointmentDetail } from "./AppointmentDetail";
@@ -16,6 +17,32 @@ const CARD =
 const TIME_BLOCK =
   "flex shrink-0 flex-col items-center justify-center rounded-lg bg-primary-fixed px-2.5 py-2 text-on-primary-fixed min-w-[58px]";
 const ACTION = "min-h-[44px] px-space-sm font-label-lg text-label-lg text-primary border-0";
+
+// The shape of an appointment card, built from the same classes as the real one.
+function AppointmentsSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={CARD}>
+          <div className="flex min-w-0 items-center gap-space-sm">
+            <Bar className="h-11 w-[78px] shrink-0 rounded-lg" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Bar text="text-headline-sm" className="w-1/2" />
+              <Bar text="text-body-sm" className="w-3/4" />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-space-xs">
+            {["w-14", "w-10", "w-20"].map((width) => (
+              <div key={width} className="flex min-h-[44px] items-center px-space-sm">
+                <Bar text="text-label-lg" className={width} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
 
 // 24-hour clock, matching the time inputs and the fixed slot list.
 const time = (iso: string) =>
@@ -156,7 +183,7 @@ export function DayView() {
           />
         )}
       </Drawer>
-      {appointments.isPending && <p role="status">{messages.loading}</p>}
+      {appointments.isPending && <AppointmentsSkeleton />}
       {appointments.isError && <p role="alert">{messages.genericError}</p>}
       {appointments.data?.length === 0 && (
         <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptyDay}</p>

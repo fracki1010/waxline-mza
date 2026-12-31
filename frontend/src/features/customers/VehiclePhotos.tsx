@@ -15,6 +15,7 @@ const CROSS = (
 // (the API answers no-store and the service worker never touches /api/).
 export function PhotoImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   // A photo that failed for lack of signal is asked for again when the signal returns.
   useEffect(() => {
     if (!failed) return;
@@ -30,7 +31,16 @@ export function PhotoImage({ src, alt }: { src: string; alt: string }) {
       </span>
     );
   }
-  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      data-loading={loaded ? undefined : ""}
+      onLoad={() => setLoaded(true)}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export const photoAltOf = (vehicle: Vehicle, position: number, total: number) =>

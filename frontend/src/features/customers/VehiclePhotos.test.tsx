@@ -144,4 +144,15 @@ describe("photos on the customer's page", () => {
     fireEvent(dialog, new Event("cancel", { cancelable: true }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+
+  it("pulses a photo tile until its image loads or fails", async () => {
+    const first = await openPage();
+    const second = screen.getByRole("img", { name: "Foto 2 de 2 de Fiat Cronos (AB123CD)" });
+    expect(first).toHaveAttribute("data-loading");
+    fireEvent.load(first);
+    expect(first).not.toHaveAttribute("data-loading");
+    fireEvent.error(second);
+    expect(screen.queryByRole("img", { name: /Foto 2 de 2/ })).toBeNull();
+    expect(document.querySelector("[data-loading]")).toBeNull();
+  });
 });

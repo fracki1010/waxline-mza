@@ -4,11 +4,10 @@ import { SIGN_IN_INPUT, SIGN_IN_LABEL } from "../../shared/formClasses";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Blank } from "./Blank";
+import { COLUMNS, CompaniesSkeleton } from "./CompaniesSkeleton";
 import { formatDate, useCompanies, type Company } from "./companies";
 import { panelMessages } from "./messages";
-import { ActionButton, LoadingRows, StatusPill } from "./pieces";
-
-const COLUMNS = "md:grid md:grid-cols-[2.4fr_1.1fr_1.1fr_1.1fr_1.5rem] md:items-center md:gap-3";
+import { ActionButton, StatusPill } from "./pieces";
 
 // "san martin" finds "San Martín".
 const searchable = (text: string) =>
@@ -135,7 +134,7 @@ export function Companies({
           </button>
         </Blank>
       ) : !found ? (
-        <LoadingRows label={panelMessages.companiesLoading} />
+        <CompaniesSkeleton label={panelMessages.companiesLoading} />
       ) : found.length === 0 ? (
         <Blank
           icon="search_off"

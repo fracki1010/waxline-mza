@@ -118,7 +118,7 @@ function PanelGate() {
   const { data, error, isPending, refetch } = usePanelSession();
   const [retried, setRetried] = useState(false);
   useRecheckOnRestore(PANEL_SESSION);
-  if (isPending) return <Loading focus={retried} />;
+  if (isPending) return <Loading focus={retried} panel />;
   // A failed background check keeps the panel: data is only missing on a failed first load.
   if (error && data === undefined) {
     return (

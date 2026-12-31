@@ -1,4 +1,5 @@
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useVehicleTypes } from "./vehicleTypes";
 
 // The icon follows the type's name; a type without a known name gets the car icon.
@@ -22,6 +23,13 @@ export function VehicleTypeSelect({
   return (
     <fieldset>
       <legend className="sheet-legend">{messages.vehicleTypeLabel}</legend>
+      {types.isPending && (
+        <Skeleton className="grid grid-cols-3 gap-2">
+          {times(3, () => (
+            <Bar className="h-[58px] rounded-[0.875rem]" />
+          ))}
+        </Skeleton>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {active.map((type) => {
           const chosen = selected === type.id;

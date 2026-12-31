@@ -4,6 +4,7 @@ import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { initialsOf } from "../../shared/initials";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useVehicleTypes } from "../vehicleTypes/vehicleTypes";
 import { CustomerDetail } from "./CustomerDetail";
@@ -45,6 +46,31 @@ function NewCustomerForm({ onDone }: { onDone: () => void }) {
         </button>
       </DrawerFoot>
     </form>
+  );
+}
+
+// The shape of a customer card, built from the same classes as the real one.
+function CustomersSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={CARD}>
+          <div className="flex min-w-0 items-center gap-space-sm">
+            <Bar className="h-11 w-11 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Bar text="text-title-md" className="w-1/2" />
+              <Bar text="text-body-sm" className="w-1/3" />
+            </div>
+          </div>
+          <div className="rounded-lg bg-surface-container-low px-space-sm py-space-xs">
+            <Bar text="text-label-lg" className="w-3/4" />
+          </div>
+          <div className="flex min-h-[44px] items-center px-space-sm">
+            <Bar text="text-label-lg" className="w-20" />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
   );
 }
 
@@ -147,7 +173,7 @@ export function CustomerList() {
       <Drawer open={creating} title={messages.newCustomer} onClose={closeCreating}>
         <NewCustomerForm onDone={closeCreating} />
       </Drawer>
-      {customers.isPending && <p role="status">{messages.loading}</p>}
+      {customers.isPending && <CustomersSkeleton />}
       {customers.isError && <p role="alert">{messages.genericError}</p>}
       {customers.data?.length === 0 && (
         <p className="font-body-md text-body-md text-on-surface-variant">

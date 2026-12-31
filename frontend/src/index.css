@@ -60,17 +60,7 @@ body {
   margin: 0 auto;
   padding: 1rem;
 }
-/* Full-height centred layout for the cold-start loading screen. */
-.loading-screen {
-  display: flex;
-  min-height: 100dvh;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1rem;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-}
-/* Entrance for the sign-in card and the loading screen: starts from a small offset, never from scale(0). */
+/* Entrance for the sign-in card: starts from a small offset, never from scale(0). */
 @keyframes screen-enter {
   from {
     opacity: 0;
@@ -1429,6 +1419,12 @@ select:focus-visible {
   backdrop-filter: blur(20px);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
 }
+/* The start screen puts the app name in an h1 inside the header. */
+h1.app-brand {
+  margin: 0;
+  line-height: normal;
+  letter-spacing: normal;
+}
 .app-brand {
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
   font-size: 1.125rem;
@@ -1730,4 +1726,48 @@ select:focus-visible {
   float: left;
   width: 100%;
   margin-bottom: 0.5rem;
+}
+
+/* Loading shapes. The group stays invisible for 150 ms (its space is reserved) so a quick answer never
+   flashes; the bars then pulse in opacity only. Reduced motion keeps them visible and still. */
+@keyframes skeleton-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+.skeleton,
+.skeleton * {
+  /* This sheet has no global border-box: without it padding adds to the sizes copied from real buttons. */
+  box-sizing: border-box;
+}
+.skeleton {
+  animation: skeleton-show 200ms ease-out 150ms backwards;
+}
+.skeleton-bar,
+.photo-tile > img[data-loading],
+.photo-open > img[data-loading],
+.photo-large > img[data-loading] {
+  background: var(--md-sys-color-outline-variant);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+/* The enlarged photo has no height of its own until it arrives. */
+.photo-large > img[data-loading] {
+  min-height: 12rem;
+}
+/* Bars on a tinted block (the cash box, the primary tile) need their own tone to show. */
+.skeleton-on-primary .skeleton-bar {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bar,
+  .photo-tile > img[data-loading],
+  .photo-open > img[data-loading],
+  .photo-large > img[data-loading] {
+    animation: none;
+  }
 }

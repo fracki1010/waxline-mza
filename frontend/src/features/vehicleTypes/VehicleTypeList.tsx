@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { FIELD, INPUT } from "../../shared/formClasses";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import {
   useAddVehicleType,
@@ -102,6 +103,20 @@ function WeightRow({ type }: { type: VehicleType }) {
   );
 }
 
+function VehicleTypesSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={CARD}>
+          <Bar text="text-title-md" className="w-1/3" />
+          <Bar text="text-body-sm" className="w-1/4" />
+          <Bar className="h-10 w-32 rounded-lg" />
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
+
 export function VehicleTypeList() {
   const heading = useScreenFocus();
   const types = useVehicleTypes();
@@ -130,11 +145,7 @@ export function VehicleTypeList() {
       <h1 ref={heading} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface">
         {messages.vehicleTypesTitle}
       </h1>
-      {types.isPending && (
-        <p role="status" className="font-body-md text-body-md text-on-surface-variant">
-          {messages.loading}
-        </p>
-      )}
+      {types.isPending && <VehicleTypesSkeleton />}
       {types.isError && (
         <p role="alert" className="font-body-md text-body-md text-error">
           {messages.genericError}

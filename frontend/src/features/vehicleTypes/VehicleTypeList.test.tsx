@@ -61,6 +61,13 @@ function renderList() {
 }
 
 describe("VehicleTypeList", () => {
+  it("shows list shapes while loading and swaps them for the rows", async () => {
+    renderList();
+    expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+    await screen.findByText("camioneta");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("lists each vehicle type with its weight", async () => {
     renderList();
     const row = (await screen.findByText("camioneta")).closest("li") as HTMLElement;

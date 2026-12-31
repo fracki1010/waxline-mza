@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { marginLabel } from "../../shared/margin";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { useCustomers, vehicleLabel } from "../customers/customers";
 import { PaymentMark } from "./PaymentMark";
@@ -32,6 +33,42 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// The fields, the lines and the total, from the same classes as the real ones.
+function SaleDetailSkeleton() {
+  return (
+    <Skeleton className="flex flex-col gap-space-lg">
+      <div className={`m-0 grid gap-space-md p-space-md ${CARD}`}>
+        {times(4, () => (
+          <div className="flex flex-col gap-0.5">
+            <Bar text="text-label-md" className="w-1/4" />
+            <Bar text="text-body-lg" className="w-1/2" />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-space-sm">
+        <Bar text="text-headline-sm" className="w-1/3" />
+        {times(2, () => (
+          <div className={`flex items-start justify-between gap-space-sm p-space-md ${CARD}`}>
+            <div className="min-w-0 flex-1">
+              <Bar text="text-title-md" className="w-3/5" />
+              <Bar text="text-body-sm" className="mt-0.5 w-2/5" />
+            </div>
+            <Bar text="text-title-md" className="w-14 shrink-0" />
+          </div>
+        ))}
+      </div>
+      <div className={`m-0 grid gap-space-md p-space-md ${CARD}`}>
+        {times(2, () => (
+          <div className="flex items-baseline justify-between gap-space-sm">
+            <Bar text="text-label-md" className="w-1/4" />
+            <Bar text="text-body-lg" className="w-1/5" />
+          </div>
+        ))}
+      </div>
+    </Skeleton>
+  );
+}
+
 export function SaleDetail({ saleId, onBack }: { saleId: string; onBack: () => void }) {
   const heading = useScreenFocus();
   const { sale, notFound, isError } = useSale(saleId);
@@ -55,7 +92,6 @@ export function SaleDetail({ saleId, onBack }: { saleId: string; onBack: () => v
         </span>
         {messages.backToSales}
       </button>
-      {!sale && !isError && <p role="status">{messages.loading}</p>}
       {!sale && isError && (
         <p role="alert">{notFound ? messages.saleNotFound : messages.genericError}</p>
       )}
@@ -66,6 +102,7 @@ export function SaleDetail({ saleId, onBack }: { saleId: string; onBack: () => v
       >
         {messages.saleDetailTitle}
       </h1>
+      {!sale && !isError && <SaleDetailSkeleton />}
       {sale && (
         <>
           <dl className={`m-0 grid gap-space-md p-space-md ${CARD}`}>

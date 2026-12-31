@@ -4,6 +4,7 @@ import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { formatQuantity } from "../../shared/formatQuantity";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { NewProduct } from "./NewProduct";
 import { Projection } from "./Projection";
@@ -34,6 +35,39 @@ const CARD =
   "rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-4 shadow-sm transition-all";
 const CARD_INACTIVE =
   "rounded-xl border border-outline-variant/60 bg-surface-container-lowest/80 p-4 opacity-80 shadow-sm transition-all";
+
+// The shape of a product card, built from the same classes as the real one.
+function ProductsSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={CARD}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <Bar className="h-11 w-11 shrink-0 rounded-xl" />
+              <div className="min-w-0 flex-1">
+                <Bar text="text-title-md" className="w-3/5" />
+                <Bar text="text-body-sm" className="mt-1 w-1/2" />
+                <Bar text="text-body-sm" className="w-1/3" />
+              </div>
+            </div>
+            <Bar className="h-[22px] w-16 shrink-0 rounded-full" />
+          </div>
+          <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-surface-container pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Bar className="h-11 w-[8.5rem] rounded-xl" />
+              <Bar className="h-11 w-28 rounded-xl" />
+            </div>
+            <div className="flex min-h-[44px] items-center gap-2 pl-2">
+              <Bar text="text-label-sm" className="w-12" />
+              <Bar className="h-6 w-11 rounded-full" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </Skeleton>
+  );
+}
 
 function ProductRow({ product, onAdjust }: { product: Product; onAdjust: (p: Product) => void }) {
   const setActive = useSetProductActive();
@@ -290,7 +324,7 @@ export function ProductList() {
         {messages.projectionButton}
       </button>
       {showProjection && <Projection />}
-      {products.isPending && <p role="status">{messages.loading}</p>}
+      {products.isPending && <ProductsSkeleton />}
       {products.isError && <p role="alert">{messages.genericError}</p>}
       {products.data?.length === 0 && (
         <p className="font-body-md text-body-md text-on-surface-variant">

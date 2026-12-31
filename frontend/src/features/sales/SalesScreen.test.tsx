@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { messages } from "../../shared/messages";
 import { createQueryClient } from "../../shared/queryClient";
 import { SalesScreen } from "./SalesScreen";
 
@@ -263,6 +264,54 @@ describe("SalesScreen", () => {
       expect(screen.getByText("Raúl Sosa")).toBeVisible();
       expect(screen.getByText("Sin vehículos cargados.")).toBeVisible();
       expect(screen.queryByRole("button", { name: /Raúl Sosa/ })).toBeNull();
+    });
+
+    describe("the lists it needs", () => {
+      const answerWith = (customersAnswer: () => unknown, servicesAnswer: () => unknown) => {
+        const usual = vi.mocked(fetch).getMockImplementation()!;
+        vi.mocked(fetch).mockImplementation((async (path: string, init?: RequestInit) =>
+          path === "/api/customers"
+            ? customersAnswer()
+            : path === "/api/services"
+              ? servicesAnswer()
+              : usual(path, init)) as typeof fetch);
+      };
+      const open = () => {
+        renderScreen();
+        press("Nueva venta");
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ana" } });
+        return screen.getByRole("dialog");
+      };
+
+      it("show shapes, not an empty message, while they load", () => {
+        const never = () => new Promise(() => {});
+        answerWith(never, never);
+        const sheet = open();
+        expect(sheet.querySelectorAll(".skeleton")).toHaveLength(2);
+        expect(sheet).not.toHaveTextContent(messages.customersEmpty);
+        expect(sheet).not.toHaveTextContent(messages.noPricedServices);
+      });
+
+      it("say so when they are empty", async () => {
+        answerWith(
+          () => json({ customers: [] }),
+          () => json({ services: [] }),
+        );
+        const sheet = open();
+        await waitFor(() => expect(sheet).toHaveTextContent(messages.noPricedServices));
+        expect(sheet).toHaveTextContent(messages.customersEmpty);
+        expect(sheet.querySelector(".skeleton")).toBeNull();
+      });
+
+      it("say so when they fail", async () => {
+        const refused = () => json({ error: { code: "NOT_FOUND", message: "x" } }, 404);
+        answerWith(refused, refused);
+        const sheet = open();
+        await waitFor(() =>
+          expect(within(sheet).getAllByText(messages.genericError)).toHaveLength(2),
+        );
+        expect(sheet.querySelector(".skeleton")).toBeNull();
+      });
     });
 
     it("lists only what can be sold", async () => {

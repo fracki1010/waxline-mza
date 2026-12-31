@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
@@ -71,6 +72,31 @@ function NewServiceForm({ onDone }: { onDone: () => void }) {
         </button>
       </DrawerFoot>
     </form>
+  );
+}
+
+// The shape of a service card, built from the same classes as the real one.
+function ServicesSkeleton() {
+  return (
+    <Skeleton>
+      {times(3, () => (
+        <div className={CARD}>
+          <div className="flex min-w-0 flex-1 items-center gap-space-sm">
+            <Bar className="h-11 w-11 shrink-0 rounded-xl" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Bar text="text-title-md" className="w-3/5" />
+              <div className="mt-0.5 flex items-center gap-space-sm">
+                <Bar text="text-body-sm" className="w-12" />
+                <Bar text="text-label-lg" className="w-14" />
+              </div>
+            </div>
+          </div>
+          <div className="flex h-11 w-12 shrink-0 items-center justify-end">
+            <Bar className="h-7 w-12 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </Skeleton>
   );
 }
 
@@ -218,7 +244,7 @@ export function ServiceList() {
           </span>
         )}
       </div>
-      {services.isPending && <p role="status">{messages.loading}</p>}
+      {services.isPending && <ServicesSkeleton />}
       {services.isError && <p role="alert">{messages.genericError}</p>}
       {all.length === 0 && services.isSuccess && (
         <p className="font-body-md text-body-md text-on-surface-variant">{messages.noServices}</p>

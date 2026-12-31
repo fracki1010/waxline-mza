@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NetworkError } from "../../shared/api";
 import { messages } from "../../shared/messages";
+import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 import { Blank } from "./Blank";
 import { ChangeDialog, Note, type ChangeDialogProps } from "./ChangeDialog";
@@ -14,7 +15,7 @@ import {
 } from "./companies";
 import { panelMessages } from "./messages";
 import { PanelAlert } from "./PanelAlert";
-import { ActionButton, BackButton, LoadingRows, StatusPill } from "./pieces";
+import { ActionButton, BackButton, StatusPill } from "./pieces";
 
 const TEXT_BUTTON = "border-transparent bg-transparent px-2!";
 
@@ -166,7 +167,40 @@ export function CompanyDetail({ company, onBack }: { company: Company; onBack: (
           </ActionButton>
         </Blank>
       ) : !data ? (
-        <LoadingRows label={panelMessages.companyLoading} />
+        <Skeleton label={panelMessages.companyLoading} className="flex flex-col gap-4">
+          <div className="m-0 grid gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-2">
+            {times(2, () => (
+              <div className="flex justify-between gap-4 md:block">
+                <Bar text="text-body-md" className="w-1/4" />
+                <Bar text="text-body-md" className="w-1/5 md:w-1/2" />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Bar className="h-11 w-24 rounded-full" />
+            <Bar className="h-11 w-24 rounded-full" />
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <Bar text="text-headline-sm" className="w-1/4" />
+            <Bar className="h-11 w-32 rounded-full" />
+          </div>
+          <div className="grid gap-3 md:gap-0 md:overflow-hidden md:rounded-xl md:bg-surface-container-lowest md:shadow-sm">
+            {times(2, () => (
+              <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:grid-cols-[1fr_1fr_8.5rem_17.5rem] md:rounded-none md:px-5 md:py-1.5 md:shadow-none md:not-first:border-t md:not-first:border-surface-container-high">
+                <Bar text="text-title-md" className="w-3/5" />
+                <Bar text="text-body-md" className="row-start-2 w-1/2 md:row-start-auto" />
+                <Bar className="col-start-2 row-start-1 h-6 w-20 rounded-full justify-self-start md:col-start-auto md:row-start-auto" />
+                <div className="col-span-2 -mb-2 -ml-2 flex flex-wrap items-center md:col-span-1 md:m-0">
+                  {times(2, () => (
+                    <div className="flex h-11 items-center px-2">
+                      <Bar text="text-label-lg" className="w-24" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Skeleton>
       ) : (
         <>
           {!active && <Note icon="lock">{panelMessages.suspendedNote}</Note>}

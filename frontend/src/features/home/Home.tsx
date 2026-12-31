@@ -13,6 +13,7 @@ import { OutboxScreen } from "../queue/OutboxScreen";
 import { SyncStatus } from "../queue/SyncStatus";
 import { SettingsScreen } from "../settings/SettingsScreen";
 import { useOutbox } from "../../shared/useOutbox";
+import { HOME_ROW, STAT_CARD, StatCardsSkeleton, TILE } from "./HomeSkeleton";
 import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -70,20 +71,20 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: "sales", label: messages.salesButton, icon: "receipt" },
 ];
 
-const tileClass =
-  "flex min-h-[88px] flex-col items-center justify-center gap-space-sm rounded-xl border-0 bg-surface-container-lowest p-3.5 font-label-md text-label-md text-on-surface shadow-sm transition-transform active:scale-95";
+const tileClass = TILE;
 const tileIconClass = "flex h-10 w-10 items-center justify-center rounded-xl";
 
 // Today's figures from the agenda; shows nothing until the agenda data is known.
 function TodaySummary() {
   const today = useAppointments(todayLocal());
+  // A paused query (no connection, nothing cached) shows nothing instead of waiting behind shapes.
+  if (today.isPending && today.fetchStatus === "fetching") return <StatCardsSkeleton />;
   if (!today.data) return null;
   // The agenda feed returns active appointments only, so cancelled ones cannot be counted here.
   const active = today.data.filter((a) => a.status === "active");
   const now = Date.now();
   const upcoming = active.filter((a) => new Date(a.start).getTime() > now).length;
-  const card =
-    "flex flex-col justify-between gap-1 p-3.5 rounded-xl bg-surface-container-lowest shadow-sm";
+  const card = STAT_CARD;
   return (
     <dl className="m-0 grid grid-cols-2 gap-gutter">
       <div className={card}>
@@ -116,7 +117,7 @@ function HomeRow({
     <li>
       <button
         type="button"
-        className={`flex w-full min-h-[44px] items-center justify-between gap-space-sm border-0 p-3.5 rounded-xl bg-surface-container-lowest shadow-sm text-left font-label-lg text-label-lg text-on-surface active:scale-[0.99] transition-transform ${className ?? ""}`}
+        className={`${HOME_ROW} active:scale-[0.99] transition-transform ${className ?? ""}`}
         onClick={onClick}
       >
         <span>{label}</span>
