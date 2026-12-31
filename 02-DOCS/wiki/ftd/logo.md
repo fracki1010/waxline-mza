@@ -24,6 +24,8 @@ In: the installed icon, the iPhone icon, the browser tab, and the three entry sc
 
 Added the same day, at the owner's request ("Cambiar el de arriba"): the header of the signed-in app and of the super admin panel, where the full drawing at 40 px replaces the round W.
 
+Added 2026-12-31, because the owner saw the logo only in the icons and wants it inside the app: a navy strip with the large logo and the greeting on Home, the same strip on the loading screen, the logo above the text of the empty screens (day, sales, customers, products, services, pending changes) and at the foot of the settings. Out: the super admin panel, which keeps its header, and small lists inside a drawer.
+
 ## Checklist
 - [x] Logo drawn and rendered at every size
 - [x] Entry screens, tab, manifest and iPhone icon
@@ -35,6 +37,10 @@ Added the same day, at the owner's request ("Cambiar el de arriba"): the header 
 - [x] Header: full gate again (507/507, 742/742, 30/30) and one fresh reviewer (`rsc risk` tier 1), no findings, 2026-12-29
 - [x] Header: the owner approved its commit, without push or release, 2026-12-30
 - [ ] Header: the owner decides on its release
+- [x] Inside the app: seen at 320, 375 and 1280 px, no overflow, no page errors, axe clean; the figures below the strip sit at the same height while loading and after
+- [x] Inside the app: frontend 575/575, end-to-end 32/32, lint and types clean, 2026-12-31. The backend tests and the audits were not run: neither the backend nor the dependencies changed
+- [ ] Inside the app: one fresh reviewer
+- [ ] Inside the app: the owner sees the captures and decides on the commit
 
 ## Release
 2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.
