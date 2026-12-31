@@ -38,8 +38,8 @@ Added 2026-12-31, because the owner saw the logo only in the icons and wants it 
 - [x] Header: the owner approved its commit, without push or release, 2026-12-30
 - [ ] Header: the owner decides on its release
 - [x] Inside the app: seen at 320, 375 and 1280 px, no overflow, no page errors, axe clean; the figures below the strip sit at the same height while loading and after
-- [x] Inside the app: frontend 575/575, end-to-end 32/32, lint and types clean, 2026-12-31. The backend tests and the audits were not run: neither the backend nor the dependencies changed
-- [ ] Inside the app: one fresh reviewer
+- [x] Inside the app: frontend 576/576, end-to-end 32/32, lint and types clean, 2026-12-31. The backend tests and the audits were not run: neither the backend nor the dependencies changed
+- [x] Inside the app: one fresh reviewer, 2026-12-31, no blocker. Fixed: no test covered the logo on the real screens. Dismissed: a long name does break (`overflow-wrap: anywhere` on `h1` in `index.css`), and the strip is 104 px with one line or two (seen at 375 px)
 - [ ] Inside the app: the owner sees the captures and decides on the commit
 
 ## Release
