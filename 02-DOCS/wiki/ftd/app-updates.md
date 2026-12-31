@@ -26,3 +26,17 @@ Out: a list of what changed, forcing the update, a sign on the sign-in screen, t
 The check does not depend on the number, so a release that forgets to raise it is still offered. Phones get the button only after they load the first release that has it.
 
 ## Checklist
+- [x] Component tests: same version, new version, server failure, a page that is not ours, no connection, asking again, waiting while something is saved, and a photo upload that goes on after its drawer is closed
+- [x] A real update run locally, 2026-12-31, with two builds (1.0.0 and a pretend 1.0.1) and the real service worker: at 320, 375 and 1280 px in the staff app, and 375 and 1280 px in the panel, the button appears, one tap loads the new version and the button goes away. A change queued without connection is still there after the update. No overflow, no page errors, axe clean
+- [x] `rsc risk` tier 1 rules, one fresh reviewer, 2026-12-31: no blocker. Fixed: the button did not wait for photo uploads. Dismissed: overflow at 320 px, seen fitting in the capture. The fix had no second review
+- [x] Frontend 585/585, end-to-end 32/32, lint, types and build clean, 2026-12-31. The backend tests were not run: the backend did not change. The dependency audit has 3 warnings in development tools only, there before this change
+- [ ] Seen on a real iPhone, after two releases that have it
+- [ ] The owner sees the captures and decides on the commit
+
+## Known limits
+- Screen readers may not announce the button when it appears; they reach it in the header.
+- If the release forgets to raise the number, the button still works but the settings show the old number.
+- A tap without connection opens the same version again; the button comes back once there is connection.
+
+## Next
+The owner looks at the captures and decides on the commit.
