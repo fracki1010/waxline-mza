@@ -1759,6 +1759,14 @@ h1.app-brand {
 .photo-large > img[data-loading] {
   min-height: 12rem;
 }
+/* The navy of logo.svg, so the drawing sits on the strip without an edge. */
+.brand-card {
+  background: #0a1a2f;
+  color: #fff;
+}
+.brand-card .skeleton-bar {
+  background: rgb(255 255 255 / 0.3);
+}
 /* Bars on a tinted block (the cash box, the primary tile) need their own tone to show. */
 .skeleton-on-primary .skeleton-bar {
   background: color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);

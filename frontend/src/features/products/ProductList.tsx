@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { EmptyScreen } from "../../shared/Brand";
 import { ApiRefusal } from "../../shared/apiRefusal";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
@@ -326,11 +327,7 @@ export function ProductList() {
       {showProjection && <Projection />}
       {products.isPending && <ProductsSkeleton />}
       {products.isError && <p role="alert">{messages.genericError}</p>}
-      {products.data?.length === 0 && (
-        <p className="font-body-md text-body-md text-on-surface-variant">
-          {messages.productsEmpty}
-        </p>
-      )}
+      {products.data?.length === 0 && <EmptyScreen text={messages.productsEmpty} />}
       {products.data && products.data.length > 0 && visible.length === 0 && (
         <div className="py-10 text-center">
           <p className="font-title-md text-title-md text-on-surface">

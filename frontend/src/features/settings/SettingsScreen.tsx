@@ -1,3 +1,4 @@
+import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { initialsOf } from "../../shared/initials";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -44,6 +45,10 @@ export function SettingsScreen() {
         </span>
         {signOut.isPending ? messages.signingOut : messages.signOutButton}
       </button>
+      <div className="flex flex-col items-center gap-space-sm pt-space-lg">
+        <img src={logo} alt="" className="h-20 w-20" />
+        <span className="app-brand">{messages.appName}</span>
+      </div>
     </section>
   );
 }

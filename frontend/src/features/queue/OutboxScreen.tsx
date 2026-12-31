@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyScreen } from "../../shared/Brand";
 import { messages } from "../../shared/messages";
 import { flushOutbox } from "../../shared/syncWorker";
 import { outbox } from "../../shared/outbox";
@@ -27,9 +28,7 @@ export function OutboxScreen() {
       <h1 ref={heading} tabIndex={-1} className="font-headline-md text-headline-md text-on-surface">
         {messages.queueTitle}
       </h1>
-      {entries.length === 0 && (
-        <p className="font-body-md text-body-md text-on-surface-variant">{messages.queueEmpty}</p>
-      )}
+      {entries.length === 0 && <EmptyScreen text={messages.queueEmpty} />}
       {entries.length > 0 && (
         <button
           type="button"

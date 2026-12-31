@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
+import { EmptyScreen } from "../../shared/Brand";
 import { messages } from "../../shared/messages";
 import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -185,9 +186,7 @@ export function DayView() {
       </Drawer>
       {appointments.isPending && <AppointmentsSkeleton />}
       {appointments.isError && <p role="alert">{messages.genericError}</p>}
-      {appointments.data?.length === 0 && (
-        <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptyDay}</p>
-      )}
+      {appointments.data?.length === 0 && <EmptyScreen text={messages.emptyDay} />}
       {cancel.isError && <p role="alert">{messages.genericError}</p>}
       <ul className="flex flex-col gap-space-sm">
         {queued.map((entry) => (

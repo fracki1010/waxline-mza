@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setCompanyId } from "../../shared/currentCompany";
 import { createQueryClient } from "../../shared/queryClient";
@@ -85,6 +85,22 @@ describe("Home", () => {
     const today = await screen.findByText("Citas hoy");
     expect(today.nextElementSibling).toHaveTextContent("2");
     expect(screen.getByText("Por atender").nextElementSibling).toHaveTextContent("2");
+  });
+
+  it("shows the logo beside the greeting, on an empty screen and in the settings", async () => {
+    const { container } = render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Home />
+      </QueryClientProvider>,
+    );
+    const logoOf = () => container.querySelector("main img");
+    const greeting = await screen.findByRole("heading", { level: 1, name: /Franco/ });
+    expect(greeting).toHaveFocus();
+    expect(greeting.closest(".brand-card")).toContainElement(logoOf() as HTMLElement);
+    fireEvent.click(screen.getByRole("button", { name: "Pendientes" }));
+    expect(logoOf()).toHaveAttribute("alt", "");
+    fireEvent.click(screen.getByRole("button", { name: "Configuración" }));
+    expect(logoOf()).toHaveAttribute("alt", "");
   });
 
   it("shows the two figures as shapes until the agenda arrives", async () => {

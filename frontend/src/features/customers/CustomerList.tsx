@@ -1,4 +1,5 @@
 import { useCallback, useState, type FormEvent } from "react";
+import { EmptyScreen } from "../../shared/Brand";
 import { refusalMessage } from "../../shared/apiRefusal";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
@@ -175,11 +176,7 @@ export function CustomerList() {
       </Drawer>
       {customers.isPending && <CustomersSkeleton />}
       {customers.isError && <p role="alert">{messages.genericError}</p>}
-      {customers.data?.length === 0 && (
-        <p className="font-body-md text-body-md text-on-surface-variant">
-          {messages.customersEmpty}
-        </p>
-      )}
+      {customers.data?.length === 0 && <EmptyScreen text={messages.customersEmpty} />}
       <ul className="flex flex-col gap-space-sm">
         {customers.data?.map((customer) => (
           <CustomerRow key={customer.id} customer={customer} onOpen={setOpenId} />

@@ -1,3 +1,4 @@
+import { BrandCard } from "../../shared/Brand";
 import { Bar, Skeleton, times } from "../../shared/Skeleton";
 
 // Shared with Home so the loading shapes and the real tiles keep the same size.
@@ -28,12 +29,12 @@ export function StatCardsSkeleton() {
 export function HomeSkeleton() {
   return (
     <Skeleton className="flex flex-col gap-space-md py-space-sm">
-      {/* The real date line and heading carry browser and legacy margins; mb-4 stands for the empty offline banner slot. */}
-      <div className="mb-4 flex flex-col">
-        <Bar text="text-body-sm" className="my-[13px] w-1/3" />
-        <div className="mb-5 mt-2 flex h-7 items-center">
-          <Bar className="h-5 w-1/2 rounded" />
-        </div>
+      {/* mb-4 stands for the empty offline banner slot. */}
+      <div className="mb-4">
+        <BrandCard>
+          <Bar text="text-body-sm" className="w-1/2" />
+          <Bar text="text-headline-md" className="w-4/5" />
+        </BrandCard>
       </div>
       <div className={GRID}>{times(2, StatCardShape)}</div>
       <div className="flex h-10 items-center">

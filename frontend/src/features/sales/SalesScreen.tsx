@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type FormEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
+import { EmptyScreen } from "../../shared/Brand";
 import { Drawer, DrawerFoot } from "../../shared/Drawer";
 import { Fab } from "../../shared/Fab";
 import { formatQuantity } from "../../shared/formatQuantity";
@@ -82,9 +83,7 @@ export function SalesScreen() {
       </Drawer>
       {sales.isPending && <SalesSkeleton />}
       {sales.isError && <p role="alert">{messages.genericError}</p>}
-      {sales.data?.length === 0 && (
-        <p className="font-body-md text-body-md text-on-surface-variant">{messages.emptySales}</p>
-      )}
+      {sales.data?.length === 0 && <EmptyScreen text={messages.emptySales} />}
       {sales.data && (
         <div className="flex flex-col gap-space-xs rounded-xl bg-primary-fixed p-space-md text-on-primary-fixed shadow-sm">
           <span className="font-label-md text-label-md">{messages.cashToday}</span>

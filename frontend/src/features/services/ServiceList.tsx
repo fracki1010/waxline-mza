@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { EmptyScreen } from "../../shared/Brand";
 import { messages } from "../../shared/messages";
 import { Bar, Skeleton, times } from "../../shared/Skeleton";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -246,9 +247,7 @@ export function ServiceList() {
       </div>
       {services.isPending && <ServicesSkeleton />}
       {services.isError && <p role="alert">{messages.genericError}</p>}
-      {all.length === 0 && services.isSuccess && (
-        <p className="font-body-md text-body-md text-on-surface-variant">{messages.noServices}</p>
-      )}
+      {all.length === 0 && services.isSuccess && <EmptyScreen text={messages.noServices} />}
       {all.length > 0 && visible.length === 0 && search !== "" && (
         <div className="flex flex-col items-center justify-center gap-space-sm rounded-xl bg-surface-container-low p-space-xl text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface-variant shadow-sm">

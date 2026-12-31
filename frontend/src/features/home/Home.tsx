@@ -14,6 +14,7 @@ import { SyncStatus } from "../queue/SyncStatus";
 import { SettingsScreen } from "../settings/SettingsScreen";
 import { useOutbox } from "../../shared/useOutbox";
 import { HOME_ROW, STAT_CARD, StatCardsSkeleton, TILE } from "./HomeSkeleton";
+import { BrandCard } from "../../shared/Brand";
 import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
@@ -157,16 +158,16 @@ export function Home() {
     body = (
       <>
         <section className="flex flex-col gap-space-md py-space-sm">
-          <div className="flex min-w-0 flex-col">
-            <p className="font-body-sm text-body-sm text-on-surface-variant">{dateLabel}</p>
+          <BrandCard>
+            <p className="m-0 font-body-sm text-body-sm">{dateLabel}</p>
             <h1
               ref={heading}
               tabIndex={-1}
-              className="truncate font-headline-md text-headline-md text-on-surface outline-none"
+              className="m-0 line-clamp-2 font-headline-md text-headline-md outline-none"
             >
               {messages.welcome(data?.displayName ?? "")}
             </h1>
-          </div>
+          </BrandCard>
           <OfflineBanner />
           <TodaySummary />
           <SyncStatus />
