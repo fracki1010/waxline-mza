@@ -31,10 +31,18 @@ Plan: [../plans/vehicle-details.md](../plans/vehicle-details.md) · Spec: [../sp
 ## Before the release
 
 1. Done 2026-12-31: the owner opened the Cloudinary account and stored the value in Secret Manager as `waxline-cloudinary-url`.
-2. The service account of the API may read that secret, and `deploy/deploy-api.sh` passes it as `CLOUDINARY_URL` (not done yet).
+2. Done 2026-12-31: the service account of the API may read that secret, and `deploy/deploy-api.sh` passes it as `CLOUDINARY_URL`.
 3. Done 2026-12-31: one test photo against the real account, kept private, shown, deleted.
-4. The API is released before the web.
+4. Done 2026-12-31: the API was released before the web.
+
+## Release (2026-12-31)
+
+- With the owner's yes, from `952c18c`, pushed to `main`. It publishes the vehicle details, both logos, the loading skeletons and version 1.0.0 with the update button.
+- API: revision `waxline-api-00016-cq2`, all the traffic. Health 200; customers and photos answer 401 without a session; it starts with the Cloudinary value, no errors in its log.
+- Web: `index-cVRUyWA5.js` and `index-BSXtihO6.css`. The 12 published files are identical to the build. In a clean browser at 375 px the sign-in opens, with and without connection, without overflow or page errors.
+- To go back: the web first (previous version in Firebase Hosting, `index-CZtSLs6X.js`), then the API (revision `waxline-api-00015-8h8`). Data saved meanwhile stays; the old screens do not show it.
+- not checked: anything behind the sign-in in production, a photo through the live server, a real iPhone.
 
 ## Decision queue
 
-- `blocking` · T001 to T009 · tier 2. Question: does the owner accept the release? The owner saw the captures and asked to commit without push or release (2026-12-30). Open until the steps above are done.
+- `blocking` · T001 to T009 · tier 2. Question: does the owner accept the release? The owner saw the captures and asked to commit without push or release (2026-12-30). Closed on 2026-12-31: the owner said yes to the release after the test photo.

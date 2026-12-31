@@ -34,7 +34,7 @@ Out: buttons that say "Guardando…" or "Ingresando…", which are actions and n
 - [x] `rsc risk` tier 1, one fresh reviewer: no blocker, 3 nits, all fixed (narrow panel start, enlarged photo without a shape, untested lists). The fixes had no second review
 - [x] Full gate, 2026-12-30: backend 808/808, frontend 573/573, end-to-end 32/32, lint, types and build clean, audit 0
 - [x] The owner saw the captures and approved the commit, without push or release, 2026-12-31
-- [ ] The owner decides on its release
+- [x] Released on 2026-12-31
 
 ## Known limits
 - The number of placeholder rows is fixed, so a longer or shorter list still changes the height.
@@ -42,4 +42,4 @@ Out: buttons that say "Guardando…" or "Ingresando…", which are actions and n
 - Not looked at in a capture: photos on their way, the vehicle type picker and the customer search while they load.
 
 ## Next
-The owner decides on the release. The web build also holds the header logo and the vehicle details, so all three go out together, after the steps in the [vehicle-details progress](../sdd/progress/vehicle-details.md).
+Released on 2026-12-31 with the owner's yes, see the [release record](../sdd/progress/vehicle-details.md). The owner looks at it on the iPhone.

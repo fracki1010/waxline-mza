@@ -36,17 +36,17 @@ Added 2026-12-31, because the owner saw the logo only in the icons and wants it 
 - [x] Header: seen at 320, 375 and 1280 px in the app and the panel, no overflow, axe clean
 - [x] Header: full gate again (507/507, 742/742, 30/30) and one fresh reviewer (`rsc risk` tier 1), no findings, 2026-12-29
 - [x] Header: the owner approved its commit, without push or release, 2026-12-30
-- [ ] Header: the owner decides on its release
+- [x] Header: released on 2026-12-31
 - [x] Inside the app: seen at 320, 375 and 1280 px, no overflow, no page errors, axe clean; the figures below the strip sit at the same height while loading and after
 - [x] Inside the app: frontend 576/576, end-to-end 32/32, lint and types clean, 2026-12-31. The backend tests and the audits were not run: neither the backend nor the dependencies changed
 - [x] Inside the app: one fresh reviewer, 2026-12-31, no blocker. Fixed: no test covered the logo on the real screens. Dismissed: a long name does break (`overflow-wrap: anywhere` on `h1` in `index.css`), and the strip is 104 px with one line or two (seen at 375 px)
 - [x] Inside the app: the owner approved its commit, without push or release, 2026-12-31
-- [ ] Inside the app: the owner decides on its release
+- [x] Inside the app: released on 2026-12-31
 
 ## Release
 2026-12-29, commit `a29a78a`, Hosting only (the API did not change). Every served file is identical to the build, the sign-in screen shows the logo, health answers 200, protected routes 401, and the API has no errors in the last hour. To go back, use the previous release in the Hosting console.
 
 ## Next
-The owner decides on the release of the header and of the logo inside the app. The web build also holds the vehicle details and the loading skeletons, so releasing it publishes all of them.
+Released on 2026-12-31 with the owner's yes, see the [release record](../sdd/progress/vehicle-details.md). The owner looks at it on the iPhone.
 
 The owner checks the icon on a real phone. One that already has the app installed may keep the old icon until it is added again.

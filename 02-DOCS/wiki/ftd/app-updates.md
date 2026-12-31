@@ -39,4 +39,4 @@ The check does not depend on the number, so a release that forgets to raise it i
 - A tap without connection opens the same version again; the button comes back once there is connection.
 
 ## Next
-The owner decides on push and release. Then see the button on a real iPhone, from the second release that has it.
+Released on 2026-12-31 as 1.0.0, see the [release record](../sdd/progress/vehicle-details.md). Next, see the button on a real iPhone, from the second release that has it.
