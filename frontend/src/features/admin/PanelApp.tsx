@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { NetworkError, SessionLostError } from "../../shared/api";
 import logo from "../../shared/logo.svg";
+import { UpdateButton } from "../../shared/UpdateButton";
 import { messages } from "../../shared/messages";
 import { LoadError, Loading, Redirect } from "../../shared/StartScreens";
 import { useRecheckOnRestore } from "../../shared/useRecheckOnRestore";
@@ -95,6 +96,7 @@ function PanelHome() {
         </button>
       </header>
       <main className="mx-auto box-border flex w-full max-w-[60rem] flex-1 flex-col gap-4 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:gap-5 md:p-8">
+        <UpdateButton className="self-end" />
         {isError && (
           <div>
             <PanelAlert>{panelMessages.signOutFailed}</PanelAlert>

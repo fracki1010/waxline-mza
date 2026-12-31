@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../shared/queryClient";
+import { version } from "../../../package.json";
 import { SettingsScreen } from "./SettingsScreen";
 
 const memory = new Map<string, unknown>();
@@ -64,6 +65,11 @@ describe("SettingsScreen", () => {
     expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
     expect(screen.getByText("AP")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sincronización" })).toBeInTheDocument();
+  });
+
+  it("shows the version of the app", () => {
+    renderSettings();
+    expect(screen.getByText(`Versión ${version}`)).toBeVisible();
   });
 
   it("signs out when the sign-out button is pressed", async () => {

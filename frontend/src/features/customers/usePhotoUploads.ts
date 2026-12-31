@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { messages } from "../../shared/messages";
 import { newClientId } from "../../shared/outbox";
@@ -21,6 +21,11 @@ export function usePhotoUploads(customerId: string, needsConnection: string, kee
   const [notes, setNotes] = useState<string[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // As a mutation, an upload that outlives its closed drawer still holds back the update button.
+  const { mutateAsync: tracked } = useMutation({
+    mutationFn: (work: () => Promise<boolean>) => work(),
+    networkMode: "always",
+  });
   const urls = useRef(new Map<string, string>());
   useEffect(() => {
     const open = urls.current;
@@ -63,7 +68,7 @@ export function usePhotoUploads(customerId: string, needsConnection: string, kee
     setItems((list) => list.filter((p) => p.id !== id));
   }
 
-  async function send(vehicleId: string, photo: PendingPhoto): Promise<boolean> {
+  async function sendOne(vehicleId: string, photo: PendingPhoto): Promise<boolean> {
     mark([photo.id], "uploading");
     setFailure(null);
     try {
@@ -85,10 +90,13 @@ export function usePhotoUploads(customerId: string, needsConnection: string, kee
       photos.map((p) => p.id),
       "waiting",
     );
-    let all = true;
-    for (const photo of photos) all = (await send(vehicleId, photo)) && all;
-    return all;
+    return tracked(async () => {
+      let all = true;
+      for (const photo of photos) all = (await sendOne(vehicleId, photo)) && all;
+      return all;
+    });
   }
+  const send = (vehicleId: string, photo: PendingPhoto) => tracked(() => sendOne(vehicleId, photo));
 
   const busy = preparing || items.some((p) => p.status === "waiting" || p.status === "uploading");
   return { items, notes, preparing, busy, failure, choose, drop, send, sendAll };

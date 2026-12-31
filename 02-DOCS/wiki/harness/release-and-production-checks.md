@@ -25,9 +25,10 @@ The [move to companies](../../../deploy/move-to-companies.md) was done on 2026-1
 ## Publish
 
 1. Confirm `main` has the commits to ship and the pre-commit gate passed.
-2. Build: `npm run build` in `frontend/`.
-3. Deploy: `npx firebase deploy --only hosting --project waxline-mza`.
-4. Verify: `https://waxline-mza.web.app/` returns 200 and `https://waxline-mza.web.app/api/health` returns `{"status":"ok"}`.
+2. Raise the version: `npm version <number> --no-git-tag-version` in `frontend/`, committed before the build. The settings screen shows it; the update button does not depend on it.
+3. Build: `npm run build` in `frontend/`.
+4. Deploy: `npx firebase deploy --only hosting --project waxline-mza`.
+5. Verify: `https://waxline-mza.web.app/` returns 200 and `https://waxline-mza.web.app/api/health` returns `{"status":"ok"}`.
 
 If the build hashes match a previous deploy, the app code did not change; a docs-only commit on top is safe to ship.
 

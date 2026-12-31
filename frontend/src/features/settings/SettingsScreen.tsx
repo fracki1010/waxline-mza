@@ -1,3 +1,4 @@
+import { version } from "../../../package.json";
 import logo from "../../shared/logo.svg";
 import { messages } from "../../shared/messages";
 import { initialsOf } from "../../shared/initials";
@@ -48,6 +49,9 @@ export function SettingsScreen() {
       <div className="flex flex-col items-center gap-space-sm pt-space-lg">
         <img src={logo} alt="" className="h-20 w-20" />
         <span className="app-brand">{messages.appName}</span>
+        <span className="font-body-sm text-body-sm text-on-surface-variant">
+          {messages.version(version)}
+        </span>
       </div>
     </section>
   );

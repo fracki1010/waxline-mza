@@ -16,6 +16,7 @@ import { useOutbox } from "../../shared/useOutbox";
 import { HOME_ROW, STAT_CARD, StatCardsSkeleton, TILE } from "./HomeSkeleton";
 import { BrandCard } from "../../shared/Brand";
 import logo from "../../shared/logo.svg";
+import { UpdateButton } from "../../shared/UpdateButton";
 import { messages } from "../../shared/messages";
 import { useScreenFocus } from "../../shared/useScreenFocus";
 
@@ -257,6 +258,7 @@ export function Home() {
       <header className="app-top">
         <img src={logo} alt="" className="h-10 w-10 shrink-0" />
         <span className="app-brand">{messages.appName}</span>
+        <UpdateButton className="ml-auto" />
         <button
           type="button"
           className="app-user"
