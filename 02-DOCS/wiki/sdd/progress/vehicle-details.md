@@ -21,11 +21,18 @@ Plan: [../plans/vehicle-details.md](../plans/vehicle-details.md) · Spec: [../sp
 - deviation: the largest photo the server decodes went from 25 to 10 megapixels, for memory. The app sends at most 1600 by 1600.
 - not checked: the real Cloudinary (AC7, AC13 and AC17 against the account, and whether the free plan allows private downloads), a real phone's camera and gallery, HEIC photos, a slow connection.
 
+## Test against the real Cloudinary (2026-12-31)
+
+- status: PASS, with the owner's yes. Run from this computer with the server's own cleaning and photo store code, one invented 800 by 600 image and a made-up company and vehicle. The secret was read in memory only.
+- seen on the free account: upload; shown with the same bytes; refused with 401 without a signature, with a wrong secret and with an expired link; 404 at the public addresses; a second upload does not replace the first; deleted, 404 afterwards, and deleting again is fine. Nothing was left in the account.
+- the first two tries stopped before uploading: the stored value was incomplete, then had a wrong cloud name.
+- not checked: the running server reading the secret, a real phone's camera and gallery, HEIC photos, a slow connection.
+
 ## Before the release
 
-1. The owner opens the Cloudinary account, accepts its terms and stores `CLOUDINARY_URL` in the secret store.
-2. `deploy/deploy-api.sh` passes that secret to the service (not done yet).
-3. One test photo against the real account: kept private, shown, deleted.
+1. Done 2026-12-31: the owner opened the Cloudinary account and stored the value in Secret Manager as `waxline-cloudinary-url`.
+2. The service account of the API may read that secret, and `deploy/deploy-api.sh` passes it as `CLOUDINARY_URL` (not done yet).
+3. Done 2026-12-31: one test photo against the real account, kept private, shown, deleted.
 4. The API is released before the web.
 
 ## Decision queue

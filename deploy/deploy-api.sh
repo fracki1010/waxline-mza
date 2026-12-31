@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys the API to Cloud Run from backend/ (built by backend/Dockerfile). Run from anywhere.
-# Prerequisite: Secret Manager secret `waxline-mongodb-uri` already exists (this script does not create it)
-# and the Cloud Run runtime service account can read it.
+# Prerequisite: Secret Manager secrets `waxline-mongodb-uri` and `waxline-cloudinary-url` already exist (this script does not create them)
+# and the Cloud Run runtime service account can read them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,5 +23,5 @@ gcloud run deploy waxline-api \
   --min-instances 0 \
   --ingress all \
   --allow-unauthenticated \
-  --set-secrets MONGODB_URI=waxline-mongodb-uri:latest \
+  --set-secrets MONGODB_URI=waxline-mongodb-uri:latest,CLOUDINARY_URL=waxline-cloudinary-url:latest \
   --set-env-vars "^|^ALLOWED_ORIGINS=${ALLOWED_ORIGINS}"
