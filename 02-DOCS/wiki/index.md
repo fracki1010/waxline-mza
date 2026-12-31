@@ -32,6 +32,7 @@
 | Feature — Drawers redesign | `02-DOCS/wiki/ftd/drawers-redesign.md` |
 | Feature — Waxline logo | `02-DOCS/wiki/ftd/logo.md` |
 | Feature — Loading skeletons | `02-DOCS/wiki/ftd/loading-skeletons.md` |
+| Feature — Version number and update button | `02-DOCS/wiki/ftd/app-updates.md` |
 | Spec — Vehicle name, description and photos | `02-DOCS/wiki/sdd/specs/vehicle-details.md` |
 | Plan — Vehicle name, description and photos | `02-DOCS/wiki/sdd/plans/vehicle-details.md` |
 | Verification — Vehicle details, before the commit | `02-DOCS/wiki/sdd/verifications/vehicle-details-2026-12-30.md` |

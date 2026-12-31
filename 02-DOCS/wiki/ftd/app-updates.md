@@ -1,0 +1,28 @@
+---
+type: feature
+title: Version number and update button
+description: The app shows its version, notices when a newer one was released and offers a small "Actualizar" button.
+tags: [ftd, pwa, release]
+timestamp: 2026-12-31T12:30:00Z
+topic: ftd
+author: Franco
+branch: main
+status: in-progress
+---
+# Version number and update button
+
+## Intent
+The owner wants the app to always have a version, and anyone with the app installed to see a small sign that says "Actualizar" when there is a new one, so that updating is quick (2026-12-31). Today the phone downloads the new version by itself, but an app left open keeps running the old one until it is closed. An installed iPhone app can stay that way for days.
+
+## Scope
+In:
+- The version comes from `frontend/package.json`, starts at 1.0.0 and shows at the foot of the settings.
+- The app asks the server for its start page when it opens, when the person comes back to it and every 30 minutes. If that page names a file this one did not load, there is a new version.
+- A small "Actualizar" button: in the header of the staff app, and above the content in the super admin panel. It opens the app again, which loads the new version.
+- It never reloads by itself, because a half-filled form would be lost. While something is being saved the button waits. Changes queued without connection live on the phone and survive the update.
+
+Out: a list of what changed, forcing the update, a sign on the sign-in screen, the version in the panel. The service worker does not change.
+
+The check does not depend on the number, so a release that forgets to raise it is still offered. Phones get the button only after they load the first release that has it.
+
+## Checklist
